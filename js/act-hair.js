@@ -23,8 +23,8 @@
     .hair .hv-steps i { width: 35px; height: 35px; font-size: 18px; }
     .hair .hv-steps i.done::after { margin: 20px 0 0 20px; font-size: 12px; }
   }
-  .hair.hv-on .dice, .hair.hv-on .drawer, .hair.hv-on .mini-me, .hair.hv-on .stage > .char-svg, .hair.hv-on .hv-mbtn { display: none; }
-  .hair:not(.hv-on) .dice { position: absolute; left: calc(env(safe-area-inset-left) + 10px); top: calc(env(safe-area-inset-top) + 76px); z-index: 6; }
+  .hair.hv-on .dice, .hair.hv-on .drawer, .hair.hv-on .mini-me, .hair.hv-on .stage > .char-svg { display: none; }
+  .hair:not(.hv-on) .dice { position: absolute; left: calc(env(safe-area-inset-left) + 10px); top: calc(env(safe-area-inset-top) + 96px); z-index: 6; }
   .hair .hv { position: absolute; inset: 0; z-index: 4; display: none; touch-action: none; overflow: hidden; --tray: 150px; }
   .hair.hv-on .hv { display: block; }
   .hair .hv.wash { background: linear-gradient(rgba(255,255,255,.0), rgba(255,255,255,.35)), repeating-linear-gradient(90deg, transparent 0 58px, rgba(255,255,255,.55) 58px 61px), repeating-linear-gradient(0deg, transparent 0 58px, rgba(255,255,255,.55) 58px 61px), linear-gradient(#bdeee3, #d9f7ef); }
@@ -76,8 +76,16 @@
   @keyframes hvsnip { 0% { transform: translate(-140%, -50%) rotate(0) scale(.6); opacity: 0; } 15% { opacity: 1; } 25%, 55% { transform: translate(-90%, -50%) rotate(-25deg) scale(1.1); } 40%, 70% { transform: translate(-20%, -50%) rotate(15deg) scale(1.1); } 100% { transform: translate(60%, -50%) rotate(0) scale(.8); opacity: 0; } }
   .hair .hv-snip.paint { animation: hvpaint 1s ease-out forwards; }
   @keyframes hvpaint { 0% { transform: translate(-50%, -50%) scale(.3) rotate(-30deg); } 30% { transform: translate(-50%, -50%) scale(1.3) rotate(10deg); } 70% { transform: translate(-50%, -50%) scale(1.1) rotate(-6deg); opacity: 1; } 100% { transform: translate(-50%, -90%) scale(.8); opacity: 0; } }
-  .hair .hv-mbtn { position: absolute; left: 10px; top: 72px; z-index: 6; width: 64px; height: 64px; font-size: 34px; }
-  .hair .hv-mbtn.glow { filter: drop-shadow(0 0 10px #ffe066); animation: glowpop 1s ease-in-out infinite; }
+  .hair .hv-mtool { z-index: 7; }
+  .hair.hv-on .hv-mtool { display: none; }
+  /* every tool is alive: a gentle bob while it waits, a squash when it is picked up */
+  .hair .tool > svg { transform-origin: 50% 70%; animation: hvidle 2.6s ease-in-out infinite; filter: drop-shadow(0 6px 6px rgba(90, 40, 110, .22)); }
+  .hair .tool.held > svg { animation: hvgrab .35s ease-out; filter: none; }
+  .lowfx .hair .tool > svg { filter: none; }
+  .hair .tool.off > svg, .lowfx .hair .tool:not(.held) > svg { animation: none; }
+  @keyframes hvidle { 0%, 100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-5px) rotate(2deg); } }
+  @keyframes hvgrab { 40% { transform: scale(1.12, .9); } 75% { transform: scale(.96, 1.05); } }
+  .hair .hv-towel-g { cursor: grab; }
   .hair .hv-hm { position: absolute; left: 70%; top: 72%; z-index: 7; width: min(42vw, 34vh, 240px); aspect-ratio: 200 / 300; transform: translate(-50%, -50%) rotate(-12deg); animation: hvhm .6s cubic-bezier(.3,1.5,.5,1); cursor: pointer; filter: drop-shadow(0 14px 20px rgba(90,40,110,.35)); }
   .hair .hv-hm.out { transition: transform .35s, opacity .35s; transform: translate(-50%, 30%) scale(.5) rotate(20deg); opacity: 0; }
   .hair .hv-hm svg { width: 100%; height: 100%; overflow: visible; }
@@ -100,10 +108,23 @@
 
   const ov = document.createElement('div'); ov.className = 'hv';
   stage.appendChild(ov);
-  const mbtn = document.createElement('button');
-  mbtn.className = 'btn-round hv-mbtn'; mbtn.setAttribute('aria-label', 'Done'); mbtn.innerHTML = TT.icon('check');
-  stage.appendChild(mbtn);
-  mbtn.addEventListener('click', () => { Sfx.init(); handMirror(); });
+  // the hand mirror: take it to her face to see the new look
+  const MIRROR = `<svg viewBox="0 0 100 150"><rect x="42" y="88" width="16" height="58" rx="8" fill="#ff8fc7" stroke="${shade('#ff8fc7', -0.3)}" stroke-width="3"/>
+    <ellipse cx="50" cy="50" rx="44" ry="48" fill="#ffe066" stroke="#c99a1e" stroke-width="3"/><ellipse cx="50" cy="50" rx="35" ry="39" fill="#e6f6ff" stroke="#c99a1e" stroke-width="2.5"/>
+    <path d="M30,34 L48,18 M28,50 L60,20" stroke="#fff" stroke-width="6" opacity=".7" stroke-linecap="round"/><path d="${TT.HEART}" transform="translate(50 120) scale(10)" fill="#fff" opacity=".8"/></svg>`;
+  const mbtn = TT.Act.tool(stage, {
+    html: MIRROR, w: 74, h: 111, grab: [.5, .3], cls: 'hv-mtool off',
+    x: 'calc(env(safe-area-inset-left) + 12px)', y: 'calc(50% - 56px)',
+    move(p) { const c = charEl(); if (!c) return; const q = TT.Act.stageToSvg(c, p.x, p.y); if (Math.hypot(q.x - 150, q.y - 140) < 110) charExpr('surprised'); },
+    up(p) {
+      const c = charEl(); if (!c || V.step < 5) return false;
+      const q = TT.Act.stageToSvg(c, p.x, p.y);
+      if (Math.hypot((q.x - 150) / 1.2, q.y - 150) < 130) { mbtn.classList.remove('glow'); handMirror(); }
+      else charExpr(null);
+      return false;
+    },
+  });
+  TT.Act.target(mbtn, () => headPt());
 
   /* ================= helpers ================= */
   const V = { step: -1, timers: [], held: null, last: 0 };
@@ -174,7 +195,7 @@
       up(p) { touch(); const h = V.held; V.held = null; look({ x: ovPt(150, 148).x, y: ovPt(150, 148).y }); return o.up ? o.up(h ? h.p : tgt(p)) : false; },
     });
     const tgt = p => ({ x: p.x + (o.tgt[0] - o.grab[0]) * o.w, y: p.y + (o.tgt[1] - o.grab[1]) * o.h });
-    V.tools.push(t);
+    V.tools.push(t); t.classList.add('glow');
     TT.Act.target(t, () => ovPt(150, 95)); // hints show it going onto her hair
     return t;
   }
@@ -392,7 +413,7 @@
       up() { sq = 0; return false; },
     });
     hintSoon(bottle);
-    later(() => emote('🧴❓', 226, 112), 300);
+    later(() => emote('🧴❓', 226, 112, 2000, true), 300);
     V.tick = () => {
       const h = V.held; if (!h || V.step !== 1 || V.dols >= 3) return;
       const q = toSvg(h.p);
@@ -414,8 +435,9 @@
     V.scrub = TT.Act.scrubber(); V.foamAcc = 0; V.bubAcc = 0;
     emote('🫧👆', 196, 96, 2000, true);
     const d = V.svg.querySelector('.hv-dol');
-    if (d) later(() => TT.Act.hint(d, ov), 400);
-    V.idleHint = () => { const d2 = V.svg.querySelector('.hv-dol') || V.svg.querySelector('.hv-fringe'); if (d2) TT.Act.hint(d2, ov); };
+    const rubTo = () => ovPt(212, 40);
+    if (d) later(() => TT.Act.hint(d, ov, rubTo), 400);
+    V.idleHint = () => { const d2 = V.svg.querySelector('.hv-dol') || V.svg.querySelector('.hv-fringe'); if (d2) TT.Act.hint(d2, ov, rubTo); };
   }
   function addFoam(x, y, big) {
     if (V.foamN > 240) return;
@@ -440,8 +462,14 @@
   function svgDown(e) {
     Sfx.init(); touch();
     const q = TT.Act.stageToSvg(V.svg, ...stXY(e));
-    if (V.turbanTap && V.towelG.firstChild && (q.y < 120 && Math.abs(q.x - 150) < 90)) { V.turbanTap(); return; }
-    if (V.scrub && V.step === 1 && inHair(q.x, q.y)) {
+    if (V.turbanOff && V.towelG.firstChild && (q.y < 140 && Math.abs(q.x - 150) < 100)) {
+      try { V.svg.setPointerCapture(e.pointerId); } catch (_) { }
+      V.tdrag = { x: e.clientX, y: e.clientY }; TT.Act.unhint(); setExpr('giggle');
+      V.svg.querySelectorAll('.hv-hf').forEach(g => { g.style.opacity = ''; });
+      Sfx.tone(420, .12, 'sine', .05, 0, 1.4);
+      return;
+    }
+    if (V.scrub && V.step === 1 && (inHair(q.x, q.y) || !inFace(q))) { // rubbing can start anywhere, it only lathers on the hair
       try { V.svg.setPointerCapture(e.pointerId); } catch (_) { }
       V.rub = { x: e.clientX, y: e.clientY }; TT.Act.unhint(); setExpr('happy');
       return;
@@ -450,6 +478,13 @@
   }
   const stXY = e => { const r = stage.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
   function svgMove(e) {
+    if (V.tdrag && V.turbanOff) { // the towel follows the finger
+      touch();
+      const dx = e.clientX - V.tdrag.x, dy = e.clientY - V.tdrag.y, k = svgScale();
+      V.towelG.setAttribute('transform', `translate(${(dx / k).toFixed(1)} ${(dy / k).toFixed(1)})`);
+      if (Math.hypot(dx, dy) > Math.max(90, ov.clientHeight * .16)) V.turbanOff();
+      return;
+    }
     if (!V.rub || !V.scrub) return;
     touch();
     const dx = e.clientX - V.rub.x, dy = e.clientY - V.rub.y; V.rub = { x: e.clientX, y: e.clientY };
@@ -472,6 +507,10 @@
     if (fr > .8 && V.scrub.flips >= 8) foamDone();
   }
   function svgUp() {
+    if (V.tdrag) { // not far enough: the towel slides back on
+      V.tdrag = null; V.towelG.removeAttribute('transform'); V.svg.querySelectorAll('.hv-hf').forEach(g => { g.style.opacity = '0'; }); setExpr(null);
+      later(() => V.idleHint && V.idleHint(), 600); return;
+    }
     if (!V.rub) return; V.rub = null;
     if (V.step === 1 && V.scrub) later(() => { if (!V.rub && V.step === 1) setExpr(null); }, 700);
   }
@@ -491,7 +530,7 @@
     setStep(2); setExpr(null);
     const all = () => [...V.svg.querySelectorAll('.hv-f:not(.gone)')];
     V.foam0 = Math.max(1, all().length);
-    later(() => emote('🚿❓', 226, 112), 200);
+    later(() => emote('🚿❓', 226, 112, 2000, true), 200);
     const t = mkTool({ html: SHOWER, w: 112, h: 158, grab: [.86, .08], tgt: [.37, .96] });
     hintSoon(t);
     V.tick = () => {
@@ -521,7 +560,7 @@
       <path d="M86,128 C92,112 108,104 124,102" stroke="#fff" stroke-width="5" fill="none" opacity=".85" stroke-linecap="round"/><path d="${TT.HEART}" transform="translate(178 58) scale(16)" fill="#fff"/></g>`;
   function stepTowel() {
     setStep(3);
-    later(() => emote('🧺❓', 226, 112), 200);
+    later(() => emote('🧺❓', 226, 112, 2000, true), 200);
     const t = mkTool({
       html: TOWEL, w: 124, h: 96, grab: [.5, .5], tgt: [.5, .5],
       up(p) {
@@ -545,23 +584,27 @@
       V.towelG.innerHTML = turban(true);
       V.svg.querySelectorAll('.hv-hf').forEach(g => { g.style.opacity = '0'; });
       setExpr('happy', 900);
+      // pull the towel off her head and drop it in the basket below
+      V.towelG.classList.add('hv-towel-g');
       let done = false;
-      V.turbanTap = () => {
-        if (done) return; done = true; V.turbanTap = null; TT.Act.unhint();
+      V.turbanOff = () => {
+        if (done) return; done = true; V.turbanOff = null; V.tdrag = null; TT.Act.unhint(); V.idleHint = null;
         const tw = V.svg.querySelector('.hv-towel'); if (tw) tw.classList.add('off');
         Sfx.poof(); const p = ovPt(150, 60), r = ov.getBoundingClientRect(); TT.sparkle(r.left + p.x, r.top + p.y, 10);
         V.svg.querySelectorAll('.hv-hf').forEach(g => { g.style.opacity = ''; });
-        later(() => { V.towelG.innerHTML = ''; stepDry(); }, 400);
+        setExpr('happy', 900);
+        later(() => { V.towelG.innerHTML = ''; V.towelG.removeAttribute('transform'); V.towelG.classList.remove('hv-towel-g'); stepDry(); }, 400);
       };
-      later(() => { const tw = V.svg.querySelector('.hv-towel'); if (tw && !done) TT.Act.hint(tw, ov); }, 700);
-      later(() => V.turbanTap && V.turbanTap(), 3600);
+      const basket = () => ({ x: ov.clientWidth / 2, y: ov.clientHeight - 74 });
+      V.idleHint = () => { const tw = V.svg && V.svg.querySelector('.hv-towel'); if (tw && !done) TT.Act.hint(tw, ov, basket); };
+      later(() => V.idleHint && V.idleHint(), 700);
     }, 1500);
   }
 
   /* ================= 5. blow-dry ================= */
   function stepDry() {
     setStep(4); setExpr(null); V.flatDrawn = 0;
-    later(() => emote('💨❓', 222, 74), 200);
+    later(() => emote('💨❓', 222, 74, 2000, true), 200);
     const t = mkTool({
       html: DRYER, w: 122, h: 148, grab: [.86, .2], tgt: [.39, 1],
       down() { Sfx.whoosh(); },
@@ -606,18 +649,44 @@
 
   /* ================= 6. style: the drawer opens ================= */
   function goStyle(skipped) {
-    clearTimers(); dropTools(); V.tick = null; V.scrub = null; V.rub = null; V.turbanTap = null; V.idleHint = null;
+    clearTimers(); dropTools(); V.tick = null; V.scrub = null; V.rub = null; V.turbanOff = null; V.tdrag = null; V.idleHint = null;
     ov.querySelectorAll('.hv-bub').forEach(b => b.remove());
     setStep(5);
     sec.classList.remove('hv-on');
     ov.innerHTML = ''; V.svg = null; V.faceG = null;
     V.prev = snap(); V.styled = 0;
-    mbtn.classList.remove('glow');
+    mbtn.classList.remove('glow'); mbtn.classList.add('off');
     if (orig.drawer) orig.drawer.show(orig.drawer.cur);
     orig.render();
     charExpr(skipped ? null : 'happy', 1200);
-    later(() => { const p = headPt(); TT.emote(stage, '✂️💇‍♀️❓', p.x + 70, p.y - 10, { ms: 2200 }); }, skipped ? 300 : 600);
-    later(() => mbtn.classList.add('glow'), 9000);
+    later(() => { const p = headPt(); TT.emote(stage, '✂️💇‍♀️❓', p.x + 70, p.y - 10, { ms: 2200, think: true }); }, skipped ? 300 : 600);
+    later(hintStyle, skipped ? 900 : 1400);
+    later(mirrorReady, 15000); // nothing is locked: the mirror wakes up on its own too
+  }
+  // show a style card being carried onto her
+  function hintStyle() {
+    if (V.step !== 5 || !orig.drawer) return;
+    const items = [...orig.drawer.car.querySelectorAll('.item:not(.on)')];
+    const it = items.find(i => { const r = i.getBoundingClientRect(), cr = orig.drawer.car.getBoundingClientRect(); return r.left >= cr.left - 2 && r.right <= cr.right + 2; }) || items[0];
+    if (it) TT.Act.hint(it, stage, () => charEl() || headPt());
+  }
+  function mirrorReady() {
+    if (V.step < 5 || sec.classList.contains('hv-on')) return;
+    const first = mbtn.classList.contains('off');
+    mbtn.classList.remove('off'); mbtn.classList.add('glow');
+    if (first || !TT.Guide.cur) TT.Act.hint(mbtn, stage, () => headPt());
+  }
+  // styles are dragged onto her (a tap just shows how)
+  if (orig.drawer) {
+    const dr = orig.drawer, apply0 = dr.apply;
+    dr.apply = function (k, drop, el) {
+      if (!drop && V.step >= 5 && el && sec.classList.contains('active')) {
+        Sfx.tap(); el.classList.remove('nudge'); void el.offsetWidth;
+        TT.Act.hint(el, stage, () => charEl() || headPt());
+        return false;
+      }
+      return apply0.call(this, k, drop, el);
+    };
   }
   const snap = () => ({ style: S().hair.style, color: S().hair.color, acc: S().outfit.hairacc, hat: S().outfit.hat });
   const charEl = () => stage.querySelector('.char-svg');
@@ -674,7 +743,7 @@
   /* ================= the visit ================= */
   function cleanup() {
     clearTimers(); clearInterval(V.loop); dropTools();
-    V.tick = null; V.drip = null; V.scrub = null; V.rub = null; V.turbanTap = null; V.idleHint = null;
+    V.tick = null; V.drip = null; V.scrub = null; V.rub = null; V.turbanOff = null; V.tdrag = null; V.idleHint = null;
     clearTimeout(V.exprT); clearTimeout(V.cexprT); V.expr = null; V.cexpr = null;
     ov.innerHTML = ''; V.svg = null; V.faceG = null;
     stage.querySelectorAll('.hv-hm, .hv-snip').forEach(x => x.remove());
@@ -697,7 +766,7 @@
   }
 
   // test hook: jump straight to the blow-dry (used by the performance check)
-  TT.hairDebug = { dry() { clearTimers(); dropTools(); V.tick = null; V.idleHint = null; buildChair(); flatten(0); stepDry(); } };
+  TT.hairDebug = { state: () => ({ step: V.step, wet: V.pts && avg('w'), foam: V.pts && frac(p => p.f >= 1), flips: V.scrub && V.scrub.flips, rub: !!V.rub }), dry() { clearTimers(); dropTools(); V.tick = null; V.idleHint = null; buildChair(); flatten(0); stepDry(); } };
 
   A.SCENES.hair = Object.assign({}, orig, {
     enter(from) {
@@ -718,7 +787,7 @@
         const p = headPt();
         setTimeout(() => TT.emote(stage, ['😍', '🥰', '🤩', '💖'][Math.floor(Math.random() * 4)], p.x + 80, p.y - 4, { ms: 1300 }), 500);
         charExpr('happy', 1100);
-        if (V.styled >= 1) later(() => mbtn.classList.add('glow'), 2500);
+        if (V.styled >= 1) later(mirrorReady, 1800);
       } else if (V.cexpr) { const c = charEl(); if (c) c.innerHTML = TT.renderCharacter(S(), { expr: V.cexpr }); }
       V.prev = now;
     },

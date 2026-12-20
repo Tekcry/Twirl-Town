@@ -135,7 +135,10 @@
   .tool.wob .ck-ti { animation: ckwob .25s ease; }
   @keyframes ckwob { 30% { transform: rotate(-14deg); } 70% { transform: rotate(10deg); } }
   .tool.gone, .ck-gone { display: none !important; }
-  .ckg { filter: drop-shadow(0 0 8px #ffe066) drop-shadow(0 0 3px #ffcf4a); animation: ckglow 1s ease-in-out infinite; }
+  /* glow without a filter (a filter around animating parts is redrawn every frame on older iPads) */
+  .ckg { animation: ckglow 1s ease-in-out infinite; }
+  .ckg::before { content: ''; position: absolute; inset: -16%; z-index: -1; border-radius: 50%; background: radial-gradient(closest-side, rgba(255,224,102,.9), rgba(255,224,102,0)); pointer-events: none; }
+  .ck-card.ckg::before { display: none; }
   @keyframes ckglow { 50% { scale: 1.08; } }
   .ck-chef { position: absolute; z-index: 4; pointer-events: none; }
   .ck-chef svg, .ck-diner svg { width: 100%; height: 100%; overflow: visible; }
@@ -188,7 +191,21 @@
   @keyframes ckflip { 0% { transform: translateY(0) scaleY(1); } 45% { transform: translateY(-90px) scaleY(-1); } 100% { transform: translateY(0) scaleY(1); } }
   .ck-in { animation: ckin .45s cubic-bezier(.3,1.6,.5,1); }
   @keyframes ckin { from { transform: scale(.3) translateY(-30px); opacity: 0; } }
-  .ck-knob, .ck-lever { cursor: grab; touch-action: none; }
+  .ck-knob, .ck-lever, .ck-switch, .ck-ohand { cursor: grab; touch-action: none; }
+  .karr { display: none; }
+  .ck-knob.ckg .karr { display: inline; animation: ckarr 1.4s ease-in-out infinite; transform-box: view-box; transform-origin: 30px 30px; }
+  @keyframes ckarr { 0% { transform: rotate(-40deg); opacity: 0; } 30% { opacity: 1; } 100% { transform: rotate(40deg); opacity: 0; } }
+  .ck-knob.ckg .kw { animation: ckknob 1.4s ease-in-out infinite; transform-box: view-box; transform-origin: 30px 30px; }
+  @keyframes ckknob { 50% { transform: rotate(28deg); } }
+  /* every tool is alive: a gentle bob while it waits, a squash when it is picked up */
+  .ck-layer .tool:not(.ck-keep) > .ck-ti > svg, .ck-layer .tool:not(.ck-keep) > svg { transform-origin: 50% 70%; animation: ckidle 2.6s ease-in-out infinite; filter: drop-shadow(0 6px 6px rgba(90, 40, 110, .22)); }
+  .ck-layer .tool.held > .ck-ti > svg, .ck-layer .tool.held > svg, .lowfx .ck-layer .tool > .ck-ti > svg, .lowfx .ck-layer .tool > svg { filter: none; }
+  .ck-layer .tool:nth-child(2n) > .ck-ti > svg { animation-delay: -1.2s; }
+  .ck-layer .tool.held > .ck-ti > svg, .ck-layer .tool.held > svg { animation: ckgrab .35s ease-out; }
+  .ck-layer .tool.off > .ck-ti > svg, .ck-layer .tool.off > svg, .lowfx .ck-layer .tool:not(.held) > .ck-ti > svg, .lowfx .ck-layer .tool:not(.held) > svg,
+  .lowfx .ck-knob .karr, .lowfx .ck-knob .kw { animation: none; }
+  @keyframes ckidle { 0%, 100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-5px) rotate(2deg); } }
+  @keyframes ckgrab { 40% { transform: scale(1.1, .9); } 75% { transform: scale(.96, 1.04); } }
   .ck-btn { cursor: pointer; touch-action: none; }
   .ck-hot { filter: drop-shadow(0 0 10px rgba(255,140,60,.75)); animation: ckhot .8s ease-in-out infinite alternate; }
   @keyframes ckhot { to { scale: 1.015; } }
@@ -376,7 +393,7 @@
     STOVE.b.map(([x, y]) => C(x, y, 64, '#5e4a6e', '#4a3a58', 'stroke-width="3"') + C(x, y, 50, 'none', '#7a6690', 'stroke-width="4"') + C(x, y, 30, 'none', '#7a6690', 'stroke-width="4"') + C(x, y, 10, '#7a6690')).join('') +
     `${orr(4, 170, 312, 66, 22, '#ffd6ea', 'stroke-width="4"')}${STOVE.k.map(([x, y]) => C(x, y, 24, '#ffffff', '#e0559c', 'stroke-width="3"')).join('')}</svg>`;
   const flameSvg = () => { let s = ''; for (let i = 0; i < 14; i++) { const a = i / 14 * 360; s += `<g transform="rotate(${a}) translate(0 -60)"><path class="ck-flame" style="animation-delay:${(i % 3) * .06}s" d="M-7,4 Q-6,-6 0,-16 Q6,-6 7,4 Z" fill="#5aa0ff" stroke="#ffb347" stroke-width="2"/></g>`; } return `<svg viewBox="-80 -80 160 160">${s}</svg>`; };
-  const knobSvg = () => `<svg viewBox="0 0 60 60">${C(30, 30, 27, '#ffffff', '#c2407e', 'stroke-width="3"')}<g class="kd">${C(30, 30, 19, '#ff8fc7', '#c2407e')}${R(27, 9, 6, 20, 3, '#ffffff')}</g>${[0, 60, 120, 180].map(a => `<circle cx="${30 + Math.sin(a / 57.3) * 25}" cy="${30 - Math.cos(a / 57.3) * 25}" r="1.8" fill="#c2407e"/>`).join('')}</svg>`;
+  const knobSvg = () => `<svg viewBox="0 0 60 60"><g class="karr"><path d="M30,-6 A36,36 0 0 1 64,22" fill="none" stroke="#ff6fb5" stroke-width="5" stroke-linecap="round" stroke-dasharray="7 6"/><path d="M58,16 L66,26 L70,13 Z" fill="#ff6fb5"/></g>${C(30, 30, 27, '#ffffff', '#c2407e', 'stroke-width="3"')}<g class="kw"><g class="kd">${C(30, 30, 19, '#ff8fc7', '#c2407e')}${R(27, 9, 6, 20, 3, '#ffffff')}</g></g>${[0, 60, 120, 180].map(a => `<circle cx="${30 + Math.sin(a / 57.3) * 25}" cy="${30 - Math.cos(a / 57.3) * 25}" r="1.8" fill="#c2407e"/>`).join('')}</svg>`;
   // a frying pan from the top (240x200; pan centre 100,100)
   const panSvg = () => `<svg viewBox="0 0 240 200">${orr(172, 90, 66, 20, 10, '#ff8fc7', 'stroke-width="3"')}${C(100, 100, 82, '#8a7ea0', '#5e5274', 'stroke-width="4"')}${C(100, 100, 70, '#4a4258')}${E(70, 66, 22, 8, '#ffffff', '', 'opacity=".12" transform="rotate(-30 70 66)"')}</svg>`;
   // a pot from the top (240x200). W = { water, hot, pasta, cook, sauce, toms }
@@ -424,7 +441,9 @@
       `${P('M28,36 L132,36 L120,214 L40,214 Z', 'rgba(220,240,255,.28)', '#8fc0e6', 'stroke-width="4"')}${L('M44,52 L52,196', '#ffffff', 5, 'opacity=".7"')}${orr(130, 70, 22, 90, 10, '#bfe6ff', 'stroke-width="3" fill-opacity=".6"')}${C(80, 214, 7, '#9aa4bc')}`;
     return `<svg viewBox="0 0 160 300"><defs><clipPath id="${cid}"><path d="M32,40 L128,40 L117,212 L43,212 Z"/></clipPath></defs>` + (mode !== 'jug' ? base : '') + (mode !== 'base' ? jug : '') + '</svg>';
   }
-  const btnSvg = on => `<svg viewBox="0 0 60 60">${C(30, 32, 26, '#c2407e')}${C(30, 28, 26, on ? '#7de3c4' : '#ffffff', '#c2407e', 'stroke-width="3"')}${P('M24,18 L40,28 L24,38 Z', on ? '#ffffff' : '#ff6fb5')}</svg>`;
+  // blender lid (120x50) and the slide switch (100x40; the knob slides 56 to the right)
+  const lidSvg = () => `<svg viewBox="0 0 120 50">${orr(4, 18, 112, 26, 12, '#ff9fd0', 'stroke-width="3"')}${orr(44, 2, 32, 20, 8, '#ffc4e1', 'stroke-width="3"')}${L('M16,26 L60,26', '#ffffff', 4, 'opacity=".6"')}</svg>`;
+  const switchSvg = () => `<svg viewBox="0 0 100 40">${orr(4, 6, 92, 28, 14, '#ffffff', 'stroke-width="3"')}${R(10, 12, 80, 16, 8, '#ffe1f0')}${R(66, 12, 24, 16, 8, '#7de3c4')}<path d="M70,20 L86,20 M80,14 L86,20 L80,26" stroke="#ffffff" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/><g class="swk">${oc(22, 20, 17, '#ff6fb5', 'stroke-width="3"')}${C(18, 15, 5, '#ffffff', '', 'opacity=".6"')}</g></svg>`;
   // toaster (240x210): slots at x 50..110 / 130..190 (top y 64), lever track x 216..234 y 92..176
   const toasterSvg = (hot) => `<svg viewBox="0 0 240 210">${R(14, 192, 212, 14, 7, 'rgba(120,60,140,.16)')}${orr(10, 60, 212, 138, 40, '#ff9fd0', 'stroke-width="4"')}${R(24, 74, 184, 18, 9, '#ffc4e1')}` +
     `${R(48, 56, 64, 16, 8, hot ? '#ff7a3a' : '#5e4a6e', '#c2407e', 'stroke-width="3"')}${R(128, 56, 64, 16, 8, hot ? '#ff7a3a' : '#5e4a6e', '#c2407e', 'stroke-width="3"')}${R(214, 88, 20, 92, 10, '#e7c6da', '#c2407e', 'stroke-width="3"')}${at(HEART, 116, 140, 24, '#ffffff', 'none', 0, 'opacity=".7"')}${[64, 96, 128, 160].map(x => C(x, 176, 4, hot ? '#ff5f5f' : '#ffe1f0')).join('')}</svg>`;
@@ -570,8 +589,12 @@
   .ck-oven.open .ck-odoor { transform: rotateX(-102deg); }
   .ck-dial { position: absolute; width: 19%; aspect-ratio: 1; left: 76%; top: 1.5%; z-index: 3; border-radius: 50%; }
   .ck-otimer { position: absolute; width: 17%; aspect-ratio: 1; left: 6%; top: 2.5%; z-index: 3; pointer-events: none; }
-  .ck-keep.off { opacity: 1 !important; filter: drop-shadow(0 6px 8px rgba(90,40,110,.25)) !important; }
+  .ck-keep.off { opacity: 1 !important; filter: none !important; }
   .ck-bread { z-index: 2 !important; transition: transform .35s ease; }
+  .ck-ohand { position: absolute; z-index: 4; display: grid; place-items: center; }
+  .ck-ohand i { width: 70%; height: 30%; max-height: 22px; border-radius: 12px; background: #c9a7ff; border: 3px solid #9b6bff; box-shadow: inset 0 3px 0 rgba(255,255,255,.5); }
+  .ck-oven.open .ck-ohand { display: block; }
+  .ck-oven.open .ck-ohand i { position: absolute; left: 7%; width: 86%; top: 88%; height: 10%; max-height: none; }
   `);
 
   /* ======================================================================
@@ -660,6 +683,7 @@
   }
   function want(el, to, also = []) {
     if (!R0) return;
+    if (to === undefined && el && el._to) to = el._to;
     if (cur && cur.el && cur.el !== el) cur.el.classList.remove('glow', 'ckg');
     cur = el ? { el, to } : null;
     R0.tools.forEach(t => { if (!t._free) t.classList.toggle('off', t !== el && !also.includes(t)); });
@@ -833,10 +857,12 @@
     return t;
   }
 
-  /* ---------- mini game: turn a knob (twist it, or tap it a few times) ---------- */
+  /* ---------- mini game: turn a knob round with a finger ---------- */
   function knob(k, onDone) {
     let ang = 0, dd = null, fin = false;
     k.innerHTML = knobSvg(); k.classList.add('ck-knob');
+    // hints carry it round from the top to the right side
+    k._to = () => { const b = elB(k); return { x: b.x + b.w * 1.15, y: b.y + b.h * .95 }; };
     const set = a => { ang = a; k.querySelector('.kd').setAttribute('transform', `rotate(${a.toFixed(0)} 30 30)`); };
     const turn = da => { if (fin) return; set(Math.min(170, ang + da)); if (Math.random() < .5) K.tick(1); if (ang >= 150) { fin = true; k.classList.remove('ckg'); K.click(); onDone(); } };
     k.addEventListener('pointerdown', e => {
@@ -851,7 +877,7 @@
       const a = Math.atan2(e.clientY - dd.cy, e.clientX - dd.cx); let da = a - dd.a; da = ((da + Math.PI * 3) % (Math.PI * 2)) - Math.PI; dd.a = a;
       dd.moved += Math.abs(da); turn(Math.abs(da) * 57.3);
     });
-    const up = () => { if (!dd) return; if (dd.moved < .3) turn(55); dd = null; R0.hold = false; };
+    const up = () => { if (!dd) return; dd = null; R0.hold = false; if (!fin) { T.after(400, () => { if (!fin && isCur(k)) hintNow(); }); } };
     k.addEventListener('pointerup', up); k.addEventListener('pointercancel', up);
     return k;
   }
@@ -1638,15 +1664,41 @@
     T.after(500, () => chef.think('🍓🍌🫐', 2200));
   }
   function smoothieBlend(z) {
-    const bl = el(''), btn = el(btnSvg(false), 'ck-btn'), cid = uid('bl'), B = z.B;
+    const bl = el(''), cid = uid('bl'), B = z.B, lidOn = np(lidSvg()), sw = el(switchSvg(), 'ck-switch');
     const draw = () => { bl.innerHTML = blenderSvg(B, cid); };
-    let holding = false, iv = 0, n = 0, bb = null;
+    let holding = false, iv = 0, n = 0, bb = null, lidB = null, swB = null, dd = null, pos = 0, hasLid = false;
     B.level = B.level || .78;
-    btn.addEventListener('pointerdown', e => {
+    lidOn.style.display = 'none'; lidOn.style.zIndex = 4; sw.style.zIndex = 4;
+    // 1. the lid goes on first
+    const lid = tool({
+      html: `<div class="ck-ti">${lidSvg()}</div>`, w: 120, h: 50, big: 1.2,
+      up(p) {
+        if (!inB(p, { x: lidB.x, y: lidB.y - lidB.h * 2, w: lidB.w, h: lidB.h * 4 }, 30)) return false;
+        hasLid = true; lid.classList.add('gone'); lidOn.style.display = ''; bump(lidOn); K.clunk(); want(null);
+        chef.happy('👍'); T.after(500, () => want(sw, swTo)); return true;
+      },
+    });
+    // 2. slide the switch over and hold it there while it whizzes
+    const knobEl = () => sw.querySelector('.swk');
+    const setPos = f => { pos = clamp(f, 0, 1); knobEl().setAttribute('transform', `translate(${(pos * 56).toFixed(1)} 0)`); };
+    const swTo = () => ({ x: swB.x + swB.w * .82, y: swB.y + swB.h / 2 });
+    sw.addEventListener('pointerdown', e => {
       e.preventDefault(); e.stopPropagation(); Sfx.init(); TT.Act.unhint();
-      if (!isCur(btn)) { if (cur) hintNow(); return; }
-      try { btn.setPointerCapture(e.pointerId); } catch (_) { }
-      holding = true; R0.hold = true; btn.innerHTML = btnSvg(true); btn.classList.remove('ckg'); B.spin = true; bl.classList.add('ck-buzz'); chef.setExpr('surprised');
+      if (!hasLid || !isCur(sw) || B.mixed >= 1) { if (cur) hintNow(); return; }
+      try { sw.setPointerCapture(e.pointerId); } catch (_) { }
+      dd = { x: e.clientX }; R0.hold = true; sw.classList.remove('ckg'); K.click();
+    });
+    // the knob follows the finger along the track (grab it anywhere)
+    sw.addEventListener('pointermove', e => {
+      if (!dd) return;
+      const r = sw.getBoundingClientRect(); setPos(((e.clientX - r.left) / r.width * 100 - 22) / 56);
+      const on = pos > .75;
+      if (on && !holding) start(); else if (!on && holding) stop();
+    });
+    const swUp = () => { if (!dd) return; dd = null; stop(); setPos(0); R0.hold = false; if (B.mixed < 1) { sw.classList.add('ckg'); T.after(500, () => { if (B.mixed < 1) hintNow(); }); } };
+    sw.addEventListener('pointerup', swUp); sw.addEventListener('pointercancel', swUp);
+    function start() {
+      holding = true; B.spin = true; bl.classList.add('ck-buzz'); lidOn.classList.add('ck-buzz'); chef.setExpr('surprised'); K.click();
       if (!iv) iv = T.every(60, () => {
         if (!holding) return;
         B.mixed = Math.min(1, B.mixed + .06 / 2.6); if (n++ % 2 === 0) draw();
@@ -1654,17 +1706,17 @@
         if (Math.random() < .2) TT.floaty(layer, pick(['💗', '✨', '🍓']), bb.x + bb.w * rnd(.2, .8), bb.y + bb.h * .2, 'pop', 700);
         if (B.mixed >= 1) finish();
       });
-    });
-    const stop = () => { if (!holding) return; holding = false; R0.hold = false; B.spin = false; bl.classList.remove('ck-buzz'); btn.innerHTML = btnSvg(false); draw(); chef.setExpr(null); if (B.mixed < 1) btn.classList.add('ckg'); };
-    btn.addEventListener('pointerup', stop); btn.addEventListener('pointercancel', stop);
-    function finish() { holding = false; R0.hold = false; T.stop(iv); B.spin = false; B.mixed = 1; bl.classList.remove('ck-buzz'); btn.innerHTML = btnSvg(false); draw(); K.ding(); sparkAt(st, mid(bb), 16); want(null); chef.setExpr('love', 1500); chef.say('🍓😍'); next(1500); }
+    }
+    function stop() { if (!holding) return; holding = false; B.spin = false; bl.classList.remove('ck-buzz'); lidOn.classList.remove('ck-buzz'); draw(); chef.setExpr(null); }
+    function finish() { holding = false; dd = null; R0.hold = false; T.stop(iv); B.spin = false; B.mixed = 1; setPos(0); bl.classList.remove('ck-buzz'); lidOn.classList.remove('ck-buzz'); draw(); K.ding(); sparkAt(st, mid(bb), 16); want(null); chef.setExpr('love', 1500); chef.say('🍓😍'); next(1500); }
     draw();
     relayout = () => {
       bb = fitIn(sub(G.work, .05, 0, .9, 1), 160 / 300, .96, 1); box(bl, bb);
-      box(btn, sq(vmap(bb, 160, 300)(80, 260), bb.w * .4));
-      shelf([]);
+      const vm = vmap(bb, 160, 300), a = vm(22, 20), b = vm(138, 42); lidB = { x: a.x, y: a.y, w: b.x - a.x, h: b.y - a.y }; box(lidOn, lidB);
+      const c = vm(80, 263), sww = bb.w * .72; swB = { x: c.x - sww / 2, y: c.y - sww * .2, w: sww, h: sww * .4 }; box(sw, swB);
+      shelf([lid]);
     };
-    want(btn);
+    want(lid, () => ({ x: lidB.x + lidB.w / 2, y: lidB.y + lidB.h / 2 }));
     T.after(500, () => chef.think('🌀❓', 2000));
   }
   function smoothiePour(z) {
@@ -1735,7 +1787,7 @@
       const dy = clamp(e.clientY - dd.y, 0, lv.range); dd.m = Math.max(dd.m, dy); setLever(dy);
       if (dy > lv.range * .6) press();
     });
-    const lup = () => { if (!dd) return; const m = dd.m; dd = null; R0.hold = false; if (state === 'ready') { if (m < 10) press(); else { setLever(0); lever.classList.add('ckg'); } } };
+    const lup = () => { if (!dd) return; dd = null; R0.hold = false; if (state === 'ready') { setLever(0); lever.classList.add('ckg'); T.after(500, () => { if (state === 'ready') hintNow(); }); } };
     lever.addEventListener('pointerup', lup); lever.addEventListener('pointercancel', lup);
     function press() {
       state = 'toast'; dd = null; R0.hold = false; setLever(lv.range); want(null); K.clunk(); K.click();
@@ -1868,13 +1920,15 @@
     const ov = el(`${ovenSvg()}<div class="ck-cav"><div class="ck-oglow"></div><div class="ck-otray"></div></div><div class="ck-odoor">${ovenDoorSvg()}</div><div class="ck-otimer">${timerSvg(0)}</div><div class="ck-dial"></div>`);
     ov.className = 'ck-oven open';
     const otray = ov.querySelector('.ck-otray'), door = ov.querySelector('.ck-odoor'), timer = ov.querySelector('.ck-otimer'), dial = ov.querySelector('.ck-dial');
-    let state = 'empty', cavB = null;
+    // the door handle: pull it up to shut the door, down to open it
+    const hand = div('ck-ohand', '<i></i>', ov);
+    let state = 'empty', cavB = null, ob = null;
     const trayT = tool({
       html: `<div class="ck-ti">${traySvg(z.cookies, 0)}</div>`, w: 300, h: 200, big: 1.6, keep: true,
       up(p) {
         if (state !== 'empty' || !inB(p, cavB, 40)) return false;
         state = 'in'; trayT.classList.add('gone'); otray.innerHTML = traySvg(z.cookies, 0); otray.classList.add('in'); K.clunk(); want(null);
-        T.after(400, () => want(ov)); return false;
+        T.after(400, () => want(hand, shutTo)); return false;
       },
     });
     const mitt = tool({
@@ -1888,16 +1942,41 @@
       },
     });
     mitt.classList.add('gone');
-    const doorTap = () => {
-      if (state === 'in') { ov.classList.remove('open'); K.clunk(); state = 'closed'; want(null); T.after(550, () => want(dial)); }
-      else if (state === 'baked') {
-        ov.classList.add('open'); K.clunk(); state = 'open'; want(null);
-        for (let i = 0; i < 5; i++) T.after(i * 120, () => puff(layer, cavB.x + cavB.w / 2 + rnd(-40, 40), cavB.y + cavB.h * .3, 'rgba(255,255,255,.9)', 50, 80));
-        T.after(500, () => { mitt.classList.remove('gone'); relayout(); want(mitt, () => mid(cavB)); });
-      }
+    const isOpen = () => ov.classList.contains('open');
+    const handB = () => elB(hand), shutTo = () => { const h = handB(); return { x: ob.x + h.x + h.w / 2, y: ob.y + ob.h * .3 }; };
+    const openTo = () => { const h = handB(); return { x: ob.x + h.x + h.w / 2, y: ob.y + ob.h * 1.12 }; };
+    const shut = () => { ov.classList.remove('open'); K.clunk(); state = 'closed'; want(null); T.after(550, () => want(dial)); };
+    const openUp = () => {
+      ov.classList.add('open'); K.clunk(); state = 'open'; want(null);
+      for (let i = 0; i < 5; i++) T.after(i * 120, () => puff(layer, cavB.x + cavB.w / 2 + rnd(-40, 40), cavB.y + cavB.h * .3, 'rgba(255,255,255,.9)', 50, 80));
+      T.after(500, () => { mitt.classList.remove('gone'); relayout(); want(mitt, () => mid(cavB)); });
     };
-    // while the door hangs open its middle is low on the screen, so the whole oven answers a tap
-    ov.addEventListener('pointerdown', e => { if (e.target.closest('.ck-dial')) return; e.preventDefault(); Sfx.init(); if (isCur(ov) || isCur(door)) { TT.Act.unhint(); doorTap(); } else if (cur) hintNow(); });
+    // the door swings with the finger (0 = shut, 1 = wide open)
+    let dd = null;
+    const swing = f => { door.style.transition = 'none'; door.style.transform = `rotateX(${(-102 * clamp(f, 0, 1)).toFixed(1)}deg)`; };
+    hand.addEventListener('pointerdown', e => {
+      e.preventDefault(); e.stopPropagation(); Sfx.init(); TT.Act.unhint();
+      if (!isCur(hand)) { if (cur) hintNow(); return; }
+      try { hand.setPointerCapture(e.pointerId); } catch (_) { }
+      dd = { y: e.clientY, open: isOpen() }; R0.hold = true; hand.classList.remove('ckg');
+    });
+    hand.addEventListener('pointermove', e => {
+      if (!dd) return;
+      const f = clamp((dd.open ? 1 : 0) + (e.clientY - dd.y) / (ob.h * .55), 0, 1); dd.f = f; swing(f);
+    });
+    const hup = () => {
+      if (!dd) return; const f = dd.f === undefined ? (dd.open ? 1 : 0) : dd.f, was = dd.open; dd = null; R0.hold = false;
+      door.style.transition = ''; door.style.transform = '';
+      if (was && state === 'in' && f < .7) shut();
+      else if (!was && state === 'baked' && f > .3) openUp();
+      else { hand.classList.add('ckg'); T.after(500, hintNow); }
+      place();
+    };
+    hand.addEventListener('pointerup', hup); hand.addEventListener('pointercancel', hup);
+    // the handle sits on the door's top bar: up on the oven when shut, low in front when open
+    const place = () => { if (isOpen()) Object.assign(hand.style, { left: '8%', width: '84%', top: '94%', height: '52%' }); else Object.assign(hand.style, { left: '16%', width: '68%', top: '26%', height: '11%' }); };
+    new MutationObserver(place).observe(ov, { attributes: true, attributeFilter: ['class'] });
+    place();
     knob(dial, () => {
       state = 'baking'; ov.classList.add('hot'); K.hum(); want(null); chef.think('🍪❓', 2400);
       const t0 = Date.now(); let n = 0;
@@ -1909,12 +1988,13 @@
         if (f >= 1) {
           T.stop(iv); ov.classList.remove('hot'); state = 'baked'; otray.innerHTML = traySvg(z.cookies, 1); K.ding();
           const r = timer.getBoundingClientRect(), sr = st.getBoundingClientRect(); TT.floaty(layer, '🔔', r.left - sr.left + r.width / 2, r.top - sr.top, 'pop', 1200);
-          chef.think('🍪✨', 1800); T.after(500, () => want(door));
+          chef.think('🍪✨', 1800); T.after(500, () => want(hand, openTo));
         }
       });
     });
     relayout = () => {
-      const ob = fitIn(G.work, 300 / 270, .96, .5); box(ov, ob);
+      ob = fitIn(sub(G.work, 0, 0, 1, .64), 300 / 270, .96, 0); box(ov, ob); // room below for the open door
+      ov.style.perspective = (ob.h * 2.75).toFixed(0) + 'px'; // the open door looks the same at every size
       cavB = { x: ob.x + ob.w * .087, y: ob.y + ob.h * .285, w: ob.w * .826, h: ob.h * .625 };
       shelf([trayT, mitt]);
     };
@@ -1930,7 +2010,7 @@
       art: ART.jar(), w: 80, h: 100, tilt: 160, area: () => tb(trayT), step: 9,
       bit(x) {
         const T0 = tb(trayT); let best = 0, bd = 1e9;
-        SPOTS.forEach(([sx], i) => { const d = Math.abs(T0.x + sx / 300 * T0.w - x) + z.cookies[i].spr.length * 7; if (d < bd) { bd = d; best = i; } });
+        SPOTS.forEach(([sx], i) => { if (z.cookies[i].spr.length >= 14) return; const d = Math.abs(T0.x + sx / 300 * T0.w - x) + z.cookies[i].spr.length * 16; if (d < bd) { bd = d; best = i; } });
         const c = z.cookies[best], a = rnd(0, 6.28), r = rnd(0, 18), lx = Math.cos(a) * r, ly = Math.sin(a) * r, ci = Math.floor(Math.random() * SPRC.length);
         if (c.spr.length < 14) c.spr.push([+lx.toFixed(1), +ly.toFixed(1), Math.round(rnd(0, 180)), ci]);
         later(draw);
@@ -1945,7 +2025,8 @@
       box(plate, fitIn(sub(G.work, .12, .66, .76, .34), 200 / 88, .95));
       shelf([jar]);
     };
-    want(jar, () => mid(tb(trayT)));
+    // the hint points at the cookie that still wants sprinkles
+    want(jar, () => { const T0 = tb(trayT); let k = 0; z.cookies.forEach((c, i) => { if (c.spr.length < z.cookies[k].spr.length) k = i; }); return { x: T0.x + SPOTS[k][0] / 300 * T0.w, y: T0.y + SPOTS[k][1] / 200 * T0.h - jar.offsetHeight * .6 }; });
     T.after(500, () => chef.think('🌈✨', 2000));
   }
   RECIPES.cookies = {
@@ -1986,12 +2067,14 @@
   window.addEventListener('resize', () => { if (act.sec.classList.contains('active') && R0) doLayout(); });
   // a peek for automated tests: what should happen next (screen px)
   TT._cook = {
+    // jump straight to a step of a recipe (tests only): jump('cookies', 2, { cookies: [...] })
+    jump(id, ph, patch) { if (!R0) return; T.clear(); layer.innerHTML = ''; startRecipe(id); if (patch) Object.assign(R0.z, typeof patch === 'function' ? patch(R0.z) : patch); if (ph) go(ph); },
     state() {
       if (!R0) return null;
       const sr = st.getBoundingClientRect(), c = e => { const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; };
       let to = cur && cur.to; if (typeof to === 'function') to = to();
       if (to instanceof Element) to = c(to); else if (to && typeof to.x === 'number') to = { x: to.x + sr.left, y: to.y + sr.top };
-      return { rec: R0.rec && R0.rec.emo, ph: R0.ph, done: !!R0.done, hold: R0.hold, cur: cur && cur.el.isConnected ? { at: c(cur.el), to: to || null, tool: cur.el.classList.contains('tool'), cls: cur.el.className } : null };
+      return { rec: R0.rec && R0.rec.emo, ph: R0.ph, done: !!R0.done, hold: R0.hold, cur: cur && cur.el.isConnected ? { eat: R0.station === 'table', at: c(cur.el), to: to || null, tool: cur.el.classList.contains('tool'), cls: cur.el.className } : null };
     },
   };
 })(window.TT);
