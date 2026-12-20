@@ -450,7 +450,7 @@ svg { display: block; }
 @keyframes gfade { from { opacity: 0; } }
 .guide-head { position: absolute; width: 0; height: 0; transform: rotate(var(--a)); animation: gfade .4s ease-out .3s backwards; }
 .guide-head::before { content: ''; position: absolute; left: -30px; top: -17px; border-left: 30px solid #ff5fa2; border-top: 17px solid transparent; border-bottom: 17px solid transparent; filter: drop-shadow(0 0 0 #fff) drop-shadow(0 2px 3px rgba(0,0,0,.2)); }
-.guide-ring { position: absolute; width: 74px; height: 74px; margin: -37px 0 0 -37px; border-radius: 50%; border: 5px dashed #ff5fa2; background: rgba(255,255,255,.35); animation: gring 1.2s ease-in-out infinite; }
+.guide-ring { display: none; position: absolute; width: 74px; height: 74px; margin: -37px 0 0 -37px; border-radius: 50%; border: 5px dashed #ff5fa2; background: rgba(255,255,255,.35); animation: gring 1.2s ease-in-out infinite; }
 .guide-ring.pop { background: rgba(255,95,162,.3); }
 @keyframes gring { 50% { transform: scale(1.15) rotate(20deg); } }
 .guide-ghost { position: absolute; transform: translate(-50%, -50%) rotate(-6deg); opacity: .55; filter: drop-shadow(0 6px 8px rgba(0,0,0,.25)); }
@@ -507,3 +507,18 @@ svg { display: block; }
 .btn-round.exit-btn .ic, .btn-round.home-btn .ic, .btn-round.g-back .ic { width: 62%; height: 62%; stroke-width: 3.4; }
 .btn-round.exit-btn:active, .btn-round.home-btn:active, .btn-round.g-back:active { box-shadow: 0 1px 0 #c93d82; }
 @media (max-height: 560px) { .btn-round.exit-btn, .btn-round.home-btn, .btn-round.g-back { width: 54px; height: 54px; } }
+
+/* guide fades in and out; a faint outline marks where the item goes */
+.guide { animation: gfadein .3s ease-out; transition: opacity .25s ease; }
+.guide.out { opacity: 0; }
+@keyframes gfadein { from { opacity: 0; } }
+/* the item's own picture, faded and outlined, waiting where it has to go (static: the filter is drawn once) */
+.guide-spot { position: fixed; left: 0; top: 0; z-index: 8999; pointer-events: none; opacity: 0; transition: opacity .4s ease, transform .3s ease; translate: -50% -50%; }
+.guide-spot > * { width: 100%; height: 100%; display: block; position: static !important; transform: none !important; left: auto !important; top: auto !important; animation: none !important;
+  filter: grayscale(.35) brightness(1.15) drop-shadow(0 0 1.5px #ff5fa2) drop-shadow(0 0 1.5px #ff5fa2); }
+.guide-spot.in { opacity: .42; }
+.guide-spot * { animation: none !important; }
+/* the old arrow-and-hand strip under drawers confused kids: the guide hand shows what to do instead */
+.drawer .hint { display: none !important; }
+.morph { animation: morph .4s ease-out; }
+@keyframes morph { 0% { opacity: .55; transform: scale(.97); } 100% { opacity: 1; transform: none; } }

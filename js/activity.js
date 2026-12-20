@@ -154,21 +154,23 @@
       TT.Act.unhint();
       if (!el) return;
       const g = TT.Guide;
-      g.cur = { el, stage, to: to !== undefined ? to : el._to, plays: 0, at: performance.now() };
-      g.play(g.cur);
+      const cur = g.cur = { el, stage, to: to !== undefined ? to : el._to, plays: 0, at: performance.now() };
+      // give the child half a second to try first, then fade the help in
+      TT.Act._hintDelay = setTimeout(() => { if (g.cur !== cur) return; cur.at = performance.now(); g.play(cur); g.spot(cur); }, 500);
       TT.Act._hintT = setInterval(() => {
         const c = g.cur; if (!c) return;
         // gone for good (removed, or the scene was left): stop. Just busy (held, dimmed): wait and try again.
         const sec = c.el.isConnected && c.el.closest('.scene');
         if (!c.el.isConnected || (sec && !sec.classList.contains('active'))) { TT.Act.unhint(); return; }
+        g.spotMove(c);
         if (!g.usable(c.el)) return;
         const idle = performance.now() - g.lastTouch, gap = c.plays < 4 ? 4500 : 9500;
         if (idle > gap && performance.now() - (c.at || 0) > gap) { c.at = performance.now(); g.play(c); }
       }, 1000);
     },
     unhint() {
-      clearInterval(TT.Act._hintT); clearTimeout(TT.Act._hintT);
-      TT.Guide.cur = null; TT.Guide.stop();
+      clearInterval(TT.Act._hintT); clearTimeout(TT.Act._hintT); clearTimeout(TT.Act._hintDelay);
+      TT.Guide.cur = null; TT.Guide.stop(); TT.Guide.spotOff();
       if (TT.Act._hint) { TT.Act._hint.remove(); TT.Act._hint = null; }
     },
     // remember where a tool should be taken, for hints
@@ -225,7 +227,49 @@
     clearTimeout(el._nudgeT); el._nudgeT = setTimeout(() => el.classList.remove(cls), 1000);
   };
 
-  G.stop = () => { cancelAnimationFrame(G.raf); if (G.layer) { G.layer.remove(); G.layer = null; } };
+  // fade the helping hand and arrow out rather than cutting them off
+  // a see-through copy of just the item's picture (never its card)
+  G.copy = (el, cls) => {
+    const r = el.getBoundingClientRect();
+    if (!(r.width < 260 && r.height < 260) || r.width < 2) return null;
+    const ghost = document.createElement('div'); ghost.className = cls;
+    const src = el.classList.contains('item') && el.querySelector('svg') || el;
+    const cl = src.cloneNode(true); cl.removeAttribute('id'); cl.classList.remove('nudge', 'nudge-svg', 'glow', 'held', 'off');
+    if (el instanceof SVGElement && !(el instanceof SVGSVGElement)) {
+      const owner = el.ownerSVGElement, vb = el.getBBox ? el.getBBox() : null;
+      if (!owner || !vb) return null;
+      const sv = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); sv.setAttribute('viewBox', `${vb.x} ${vb.y} ${vb.width} ${vb.height}`); cl.removeAttribute('transform'); sv.appendChild(cl); ghost.appendChild(sv);
+    } else { cl.style.cssText = ''; cl.style.width = '100%'; cl.style.height = '100%'; ghost.appendChild(cl); }
+    ghost.style.width = r.width + 'px'; ghost.style.height = r.height + 'px';
+    return ghost;
+  };
+
+  G.stop = () => {
+    cancelAnimationFrame(G.raf);
+    const l = G.layer; G.layer = null;
+    if (l) { l.classList.add('out'); setTimeout(() => l.remove(), 260); }
+  };
+
+  /* A faded outline of the item stays on the spot where it has to go, for as long as the step waits,
+     so kids can always see the goal (it follows the spot if it moves, e.g. her mouth). */
+  G.spot = c => {
+    G.spotOff();
+    const a = G.usable(c.el) ? centre(c.el) : null, b = resolve(c.to, c.stage);
+    if (!b || (a && Math.hypot(b.x - a.x, b.y - a.y) < 30)) return;
+    // a faded outline of the actual item, sitting where it has to go
+    const d = G.copy(c.el, 'guide-spot'); if (!d) return;
+    d.style.transform = `translate(${b.x}px, ${b.y}px)`;
+    document.body.appendChild(d); G.spotEl = d;
+    requestAnimationFrame(() => d.classList.add('in'));
+  };
+  G.spotMove = c => {
+    const d = G.spotEl; if (!d) return;
+    const sec = c.el.isConnected && c.el.closest('.scene');
+    const b = sec && sec.classList.contains('active') ? resolve(c.to, c.stage) : null;
+    if (!b) { d.classList.remove('in'); return; }
+    d.classList.add('in'); d.style.transform = `translate(${b.x}px, ${b.y}px)`;
+  };
+  G.spotOff = () => { const d = G.spotEl; G.spotEl = null; if (!d) return; d.classList.remove('in'); setTimeout(() => d.remove(), 320); };
 
   G.play = c => {
     if (!G.usable(c.el)) return;
@@ -252,20 +296,8 @@
     head.style.left = b.x + 'px'; head.style.top = b.y + 'px'; head.style.setProperty('--a', ang + 'deg');
     lay.appendChild(head);
     const ring = document.createElement('div'); ring.className = 'guide-ring'; ring.style.left = b.x + 'px'; ring.style.top = b.y + 'px'; lay.appendChild(ring);
-    let ghost = null;
-    const r = c.el.getBoundingClientRect();
-    if (r.width < 260 && r.height < 260) {
-      ghost = document.createElement('div'); ghost.className = 'guide-ghost';
-      // drawer cards: carry just the picture, never the card around it
-      const src = c.el.classList.contains('item') && c.el.querySelector('svg') || c.el;
-      const cl = src.cloneNode(true); cl.removeAttribute('id'); cl.classList.remove('nudge', 'nudge-svg', 'glow');
-      if (c.el instanceof SVGElement && !(c.el instanceof SVGSVGElement)) {
-        const owner = c.el.ownerSVGElement, vb = c.el.getBBox ? c.el.getBBox() : null;
-        if (owner && vb) { const sv = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); sv.setAttribute('viewBox', `${vb.x} ${vb.y} ${vb.width} ${vb.height}`); cl.removeAttribute('transform'); sv.appendChild(cl); ghost.appendChild(sv); }
-      } else { cl.style.cssText = ''; cl.style.width = '100%'; cl.style.height = '100%'; ghost.appendChild(cl); }
-      ghost.style.width = r.width + 'px'; ghost.style.height = r.height + 'px';
-      lay.appendChild(ghost);
-    }
+    const ghost = G.copy(c.el, 'guide-ghost');
+    if (ghost) lay.appendChild(ghost);
     lay.appendChild(hand);
     const t0 = performance.now(), TRIP = 1500, LOOPS = 2;
     const at = t => { const u = 1 - t; return { x: u * u * a.x + 2 * u * t * mx + t * t * b.x, y: u * u * a.y + 2 * u * t * my + t * t * b.y }; };

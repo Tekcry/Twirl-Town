@@ -208,6 +208,9 @@
         TT.sparkle(px, py);
       } else Sfx.tap();
       this.onChange(it.rebuild);
+      // ease the change in instead of snapping: a quick soft fade-and-settle on the picture
+      const pic = this.scene.querySelector('.stage > svg, .stage .char-svg, .stage svg');
+      if (pic) { pic.classList.remove('morph'); void pic.getBoundingClientRect(); pic.classList.add('morph'); clearTimeout(pic._mt); pic._mt = setTimeout(() => pic.classList.remove('morph'), 450); }
       return true;
     }
   }
