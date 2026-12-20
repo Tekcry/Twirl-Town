@@ -14,7 +14,10 @@
       makeup: { shadow: null, blush: null, lips: null, lashes: 'natural', sticker: null },
       nails: { shape: 'round', list: [0, 1, 2, 3, 4].map(() => ({ c: '#ff8fc7', art: null, gem: null })) },
       outfit: { top: 'top_tee_0', bottom: 'bottom_skater_0', dress: null, jacket: null, shoes: 'shoes_sneaker_0', socks: 'socks_ankle_0', hat: null, neck: null, hand: null, eyewear: null, back: null, hairacc: 'hairacc_bow_0' },
-      house: TT.defaultHouse(),
+      buddy: { name: 'Bella', needs: { food: 70, clean: 80, energy: 85, fun: 60 }, t: 0, bg: 0, voice: 'squeaky', met: 0 },
+      games: { bubbles: 0, memory: 0, stars: 0, copy: 0 },
+      houseId: 'family',
+      houses: Object.fromEntries(TT.HOUSE_ORDER.map(id => [id, TT.HOUSES[id].make()])),
       phone: { c1: '#ff8fc7', c2: '#ffffff', pat: 'hearts', strokes: [], stickers: [{ u: 1, k: 'heart', x: 200, y: 260, s: 1.2, r: -10 }, { u: 2, k: 'star', x: 110, y: 380, s: 1, r: 12 }, { u: 3, k: 'rainbow', x: 186, y: 450, s: 1.1, r: 0 }], charm: 'pompom', uid: 4 },
     };
   }
@@ -26,11 +29,17 @@
     let S = defaults();
     try {
       const raw = localStorage.getItem(SAVE_KEY);
-      if (raw) S = merge(defaults(), JSON.parse(raw));
+      if (raw) {
+        const saved = JSON.parse(raw);
+        // saves from before there were several houses: the old house becomes the Family Home
+        if (saved.house && !saved.houses) { saved.houses = { family: saved.house }; delete saved.house; }
+        S = merge(defaults(), saved);
+      }
     } catch (e) { /* storage blocked or broken: play without saving */ }
     for (const k in S.outfit) if (S.outfit[k] && !TT.ITEMS[S.outfit[k]]) S.outfit[k] = null;
     if (!TT.HAIR_STYLES[S.hair.style]) S.hair.style = 'long';
-    S.house.items = S.house.items.filter(i => TT.FURN[i.id]);
+    if (!TT.HOUSES[S.houseId]) S.houseId = 'family';
+    for (const id in S.houses) { const h = S.houses[id]; h.items = (h.items || []).filter(i => TT.FURN[i.id]); delete h.night; }
     return S;
   }
   let saveT = 0;
@@ -164,7 +173,7 @@
     const sec = shell('nails', 'Nail Salon');
     sec.querySelector('.hint').innerHTML = '👆 Swipe to look &middot; hold &amp; drag onto a nail!';
     const stage = sec.querySelector('.stage');
-    stage.innerHTML = `<div class="cushion"></div><svg class="hand-svg char-svg" viewBox="0 10 350 470"></svg>` + miniMe();
+    stage.innerHTML = `<div class="cushion"></div><svg class="hand-svg char-svg" viewBox="-20 50 400 500"></svg>` + miniMe();
     const L = () => S().nails.list;
     const setNails = (drop, fn) => {
       const nailEl = drop && drop.target.closest('[data-nail]');
@@ -319,66 +328,61 @@
     SCENES.phone = { drawer, enter() { drawer.show(drawer.cur); }, leave() { setPaint(false); }, render() { svg.innerHTML = TT.renderCase(Ph()); drawMini(sec); } };
   })();
 
-  /* ================= HOUSE ================= */
+  /* ================= HOUSE (four houses) ================= */
   (function () {
-    const sec = shell('house', 'My House', '<button class="btn-round night-btn" aria-label="Day or night">🌙</button><button class="btn-round deco-btn" aria-label="Decorate">🪄</button>');
+    const sec = shell('house', 'My House', '<button class="btn-round houses-btn" aria-label="Choose a house">🏘️</button><button class="btn-round deco-btn" aria-label="Show or hide the furniture drawer">🪄</button>');
     const stage = sec.querySelector('.stage');
     stage.innerHTML = `<svg class="house-svg" data-drop="house" preserveAspectRatio="xMidYMid slice"></svg>
       <button class="walk-btn left" aria-label="Walk left">◀</button><button class="walk-btn right" aria-label="Walk right">▶</button>
-      <div class="trash" aria-label="Bin">🗑️</div><div class="room-name"></div>`;
+      <div class="trash" aria-label="Bin">🗑️</div><div class="room-name"></div>
+      <div class="house-picker"><div class="hp-box"><h3>Which house?</h3><div class="hp-grid"></div></div></div>`;
     sec.querySelector('.hint').innerHTML = '👆 Swipe to look &middot; hold &amp; drag into a room!';
     const svg = stage.querySelector('.house-svg');
     const trash = stage.querySelector('.trash');
-    const HH = 640, RW = TT.ROOM_W, NR = TT.ROOMS.length, WORLD = RW * NR;
-    const Hs = () => S().house;
+    const picker = stage.querySelector('.house-picker');
+    const HH = 640, RW = TT.ROOM_W;
+    const Hs = () => S().houses[S().houseId];
+    const Hdef = () => TT.HOUSES[S().houseId];
+    const NR = () => Hs().rooms.length, WORLD = () => RW * NR();
     const cam = { x: 0, vw: 800 };
     const me = { x: Hs().x, target: Hs().x, face: 1, walking: false };
-    let panning = false, vel = 0, holdDir = 0, raf = 0, lastT = 0, hopT = 0;
+    let panning = false, vel = 0, holdDir = 0, raf = 0, lastT = 0;
 
     const toWorld = (x, y) => { const p = svg.createSVGPoint(); p.x = x; p.y = y; const m = svg.getScreenCTM(); return m ? p.matrixTransform(m.inverse()) : { x: 0, y: 0 }; };
-    const clampCam = () => { cam.x = Math.max(-30, Math.min(WORLD - cam.vw + 30, cam.x)); if (cam.vw > WORLD) cam.x = (WORLD - cam.vw) / 2; };
+    const clampCam = () => { cam.x = Math.max(-30, Math.min(WORLD() - cam.vw + 30, cam.x)); if (cam.vw > WORLD()) cam.x = (WORLD() - cam.vw) / 2; };
     const setView = () => svg.setAttribute('viewBox', `${cam.x.toFixed(1)} 0 ${cam.vw.toFixed(1)} ${HH}`);
     function measure() { const r = svg.getBoundingClientRect(); if (r.height > 0) cam.vw = HH * r.width / r.height; clampCam(); setView(); }
 
-    function furnMarkup(it, night) {
+    function furnMarkup(it) {
       const d = TT.FURN[it.id]; const fx = it.f ? -1 : 1;
-      return `<g class="furn" data-u="${it.u}" transform="translate(${it.x} ${it.y}) scale(${(it.s * fx).toFixed(2)} ${it.s.toFixed(2)}) translate(${-d.w / 2} ${-d.h})">${TT.drawFurn(it.id, it.w, night)}<rect x="-6" y="-6" width="${d.w + 12}" height="${d.h + 12}" fill="transparent"/></g>`;
-    }
-    function glowMarkup(it, night) {
-      const d = TT.FURN[it.id]; if (!d.light || !it.on) return '';
-      const L = d.light; const fx = it.f ? -1 : 1;
-      const gx = it.x + (L.x - d.w / 2) * it.s * fx, gy = it.y + (L.y - d.h) * it.s;
-      return `<circle cx="${gx.toFixed(1)}" cy="${gy.toFixed(1)}" r="${(L.r * it.s * (night ? 1.25 : .8)).toFixed(1)}" fill="${TT.radial('l' + L.c.slice(1), L.c, .95)}" opacity="${night ? 1 : .35}"/>`;
+      return `<g class="furn" data-u="${it.u}" transform="translate(${it.x} ${it.y}) scale(${(it.s * fx).toFixed(2)} ${it.s.toFixed(2)}) translate(${-d.w / 2} ${-d.h})">${TT.drawFurn(it.id, it.w)}<rect x="-6" y="-6" width="${d.w + 12}" height="${d.h + 12}" fill="transparent"/></g>`;
     }
     function charMarkup() { return `<g id="hchar"><g class="hflip"><g class="walkbob"><g transform="translate(-150 -556)">${TT.renderCharacter(S())}</g></g></g></g>`; }
     const CHAR_Y = 612;
 
     function render() {
-      const h = Hs(), night = h.night;
+      const h = Hs(), [pil, pilD] = Hdef().trim, n = NR();
       let s = '';
       h.rooms.forEach((r, i) => {
         const x0 = i * RW;
-        s += `<g class="room" data-room="${i}"><rect x="${x0}" y="0" width="${RW}" height="446" fill="${TT.wallFill(r.wall)}"/>`;
-        s += `<rect x="${x0}" y="0" width="${RW}" height="16" fill="#ffffff" opacity=".7"/>`;
+        s += `<g class="room" data-room="${i}">${TT.wallMarkup(r.wall, x0)}`;
+        s += `<rect x="${x0}" y="0" width="${RW}" height="16" fill="${pil}" opacity=".85"/>`;
         s += `<rect x="${x0}" y="446" width="${RW}" height="${HH - 446}" fill="${TT.floorFill(r.floor)}"/>`;
         s += `<rect x="${x0}" y="446" width="${RW}" height="20" fill="#000" opacity=".06"/>`;
-        s += `<rect x="${x0}" y="430" width="${RW}" height="18" fill="#fff" stroke="#e4d4ee" stroke-width="2"/></g>`;
+        s += `<rect x="${x0}" y="430" width="${RW}" height="18" fill="${pil}" stroke="${pilD}" stroke-width="2"/></g>`;
       });
-      for (let i = 0; i <= NR; i++) s += `<rect x="${i * RW - 16}" y="0" width="32" height="${HH}" fill="#fff4fa" stroke="#e4d4ee" stroke-width="3"/><rect x="${i * RW - 22}" y="0" width="44" height="24" rx="6" fill="#ffffff" stroke="#e4d4ee" stroke-width="3"/>`;
-      // rugs first, then everything (and me) sorted by how far forward it stands
+      for (let i = 0; i <= n; i++) s += `<rect x="${i * RW - 16}" y="0" width="32" height="${HH}" fill="${pil}" stroke="${pilD}" stroke-width="3"/><rect x="${i * RW - 22}" y="0" width="44" height="24" rx="6" fill="${pil}" stroke="${pilD}" stroke-width="3"/>`;
+      if (S().houseId === 'pink') for (let i = 0; i <= n; i++) s += `<path d="${TT.HEART}" transform="translate(${i * RW} 300) scale(18)" fill="#ffffff"/>`;
       const items = h.items.slice();
       const rugs = items.filter(i => TT.FURN[i.id].mount === 'rug').sort((a, b) => a.y - b.y);
       const rest = items.filter(i => TT.FURN[i.id].mount !== 'rug').sort((a, b) => a.y - b.y);
-      s += rugs.map(i => furnMarkup(i, night)).join('');
+      s += rugs.map(furnMarkup).join('');
       let placed = false;
-      rest.forEach(i => { if (!placed && i.y > CHAR_Y) { s += charMarkup(); placed = true; } s += furnMarkup(i, night); });
+      rest.forEach(i => { if (!placed && i.y > CHAR_Y) { s += charMarkup(); placed = true; } s += furnMarkup(i); });
       if (!placed) s += charMarkup();
-      if (night) s += `<rect x="-200" y="-100" width="${WORLD + 400}" height="${HH + 200}" fill="#140e3c" opacity=".55" pointer-events="none"/>`;
-      s += `<g class="glows" pointer-events="none">${items.map(i => glowMarkup(i, night)).join('')}</g>`;
       svg.innerHTML = s;
       placeMe();
-      sec.querySelector('.night-btn').textContent = night ? '☀️' : '🌙';
-      stage.classList.toggle('night', night);
+      sec.querySelector('.title').textContent = Hdef().name;
     }
     function placeMe() {
       const g = svg.querySelector('#hchar'); if (!g) return;
@@ -387,20 +391,21 @@
       g.classList.toggle('walking', me.walking);
     }
     function roomName() {
-      const i = Math.max(0, Math.min(NR - 1, Math.floor((cam.x + cam.vw / 2) / RW)));
-      const el = stage.querySelector('.room-name'); const r = TT.ROOMS[i];
+      const i = Math.max(0, Math.min(NR() - 1, Math.floor((cam.x + cam.vw / 2) / RW)));
+      const el = stage.querySelector('.room-name'); const r = Hdef().rooms[i] || { icon: '🏠', name: 'Room' };
       const t = `${r.icon} ${r.name}`; if (el.textContent !== t) el.textContent = t;
     }
 
     function tick(t) {
       const dt = Math.min(50, t - (lastT || t)); lastT = t;
-      if (holdDir) me.target = Math.max(60, Math.min(WORLD - 60, me.x + holdDir * 200));
+      const W = WORLD();
+      if (holdDir) me.target = Math.max(60, Math.min(W - 60, me.x + holdDir * 200));
       if (!panning && Math.abs(vel) > 0.02) { cam.x += vel * dt; vel *= Math.pow(0.9, dt / 16); clampCam(); me.target = cam.x + cam.vw / 2; }
       else if (!panning) { vel = 0; const want = me.x - cam.vw / 2; cam.x += (want - cam.x) * Math.min(1, dt * 0.004); clampCam(); }
-      me.target = Math.max(60, Math.min(WORLD - 60, me.target));
+      me.target = Math.max(60, Math.min(W - 60, me.target));
       const dx = me.target - me.x;
       const wasWalking = me.walking;
-      if (Math.abs(dx) > 3) { const step = Math.sign(dx) * Math.min(Math.abs(dx), 0.32 * dt); me.x += step; me.face = Math.sign(dx); me.walking = true; }
+      if (Math.abs(dx) > 3) { me.x += Math.sign(dx) * Math.min(Math.abs(dx), 0.32 * dt); me.face = Math.sign(dx); me.walking = true; }
       else me.walking = false;
       setView(); placeMe(); roomName();
       if (wasWalking && !me.walking) { Hs().x = Math.round(me.x); save(); }
@@ -417,23 +422,18 @@
       if (f) {
         const it = Hs().items.find(i => i.u === +f.dataset.u);
         act = { mode: 'item', it, el: f, ox: p.x - it.x, oy: p.y - it.y, x0: e.clientX, y0: e.clientY, moved: false, cx: e.clientX, cy: e.clientY };
-      } else if (e.target.closest('#hchar')) {
-        act = { mode: 'me', x0: e.clientX, y0: e.clientY, camx0: cam.x, moved: false, lx: e.clientX, lt: performance.now() };
       } else {
-        act = { mode: 'pan', x0: e.clientX, y0: e.clientY, camx0: cam.x, moved: false, lx: e.clientX, lt: performance.now() };
+        act = { mode: e.target.closest('#hchar') ? 'me' : 'pan', x0: e.clientX, y0: e.clientY, camx0: cam.x, moved: false, lx: e.clientX, lt: performance.now() };
         vel = 0;
       }
     });
     svg.addEventListener('pointermove', e => {
       if (!act) return;
-      const dist = Math.hypot(e.clientX - act.x0, e.clientY - act.y0);
-      if (!act.moved && dist > 7) { act.moved = true; if (act.mode === 'item') { trash.classList.add('show'); act.el.classList.add('dragging'); Sfx.pop(); } }
+      if (!act.moved && Math.hypot(e.clientX - act.x0, e.clientY - act.y0) > 7) { act.moved = true; if (act.mode === 'item') { trash.classList.add('show'); act.el.classList.add('dragging'); Sfx.pop(); } }
       if (!act.moved) return;
       const k = cam.vw / svg.getBoundingClientRect().width;
-      if (act.mode === 'item') {
-        act.cx = e.clientX; act.cy = e.clientY;
-        moveItem();
-      } else {
+      if (act.mode === 'item') { act.cx = e.clientX; act.cy = e.clientY; moveItem(); }
+      else {
         panning = true;
         cam.x = act.camx0 - (e.clientX - act.x0) * k; clampCam();
         const now = performance.now(); const dt = Math.max(1, now - act.lt);
@@ -444,8 +444,8 @@
     function moveItem() {
       if (!act || act.mode !== 'item') return;
       const p = toWorld(act.cx, act.cy); const it = act.it;
-      it.x = Math.round(p.x - act.ox); it.y = Math.round(Math.max(40, Math.min(HH + 30, p.y - act.oy)));
-      it.x = Math.max(20, Math.min(WORLD - 20, it.x));
+      it.x = Math.round(Math.max(20, Math.min(WORLD() - 20, p.x - act.ox)));
+      it.y = Math.round(Math.max(40, Math.min(HH + 30, p.y - act.oy)));
       const d = TT.FURN[it.id];
       act.el.setAttribute('transform', `translate(${it.x} ${it.y}) scale(${(it.s * (it.f ? -1 : 1)).toFixed(2)} ${it.s.toFixed(2)}) translate(${-d.w / 2} ${-d.h})`);
       const r = trash.getBoundingClientRect();
@@ -473,7 +473,7 @@
         Sfx.sparkle(); const g = svg.querySelector('#hchar .walkbob'); g.classList.remove('jump'); void g.getBoundingClientRect(); g.classList.add('jump');
         const r = g.getBoundingClientRect(); TT.sparkle(r.left + r.width / 2, r.top + 20, 10);
       } else if (!a.moved && e.type === 'pointerup') {
-        const p = toWorld(e.clientX, e.clientY); me.target = p.x; Sfx.tap();
+        me.target = toWorld(e.clientX, e.clientY).x; Sfx.tap();
       }
     };
     svg.addEventListener('pointerup', up); svg.addEventListener('pointercancel', up);
@@ -481,15 +481,13 @@
     function showItemTools(it, el) {
       const r = el.getBoundingClientRect(); const d = TT.FURN[it.id];
       const upd = () => { save(); render(); const ne = svg.querySelector(`.furn[data-u="${it.u}"]`); if (ne) showItemTools(it, ne); };
-      const btns = [
+      TT.Toolbar.show(r.left + r.width / 2, r.top, [
         ['➕', () => { it.s = Math.min(2.2, +(it.s + .15).toFixed(2)); upd(); }, 'Bigger'],
         ['➖', () => { it.s = Math.max(.4, +(it.s - .15).toFixed(2)); upd(); }, 'Smaller'],
         ['↔️', () => { it.f = it.f ? 0 : 1; upd(); }, 'Flip'],
         ['🎨', () => { it.w = (it.w + 1) % d.ways.length; upd(); }, 'Colour'],
-      ];
-      if (d.light) btns.push([it.on ? '💡' : '🔅', () => { it.on = it.on ? 0 : 1; upd(); }, 'Light on/off']);
-      btns.push(['🗑️', () => { Hs().items = Hs().items.filter(i => i !== it); TT.Toolbar.hide(); Sfx.poof(); TT.poof(r.left + r.width / 2, r.top + r.height / 2); save(); render(); }, 'Remove']);
-      TT.Toolbar.show(r.left + r.width / 2, r.top, btns);
+        ['🗑️', () => { Hs().items = Hs().items.filter(i => i !== it); TT.Toolbar.hide(); Sfx.poof(); TT.poof(r.left + r.width / 2, r.top + r.height / 2); save(); render(); }, 'Remove'],
+      ]);
     }
 
     // walk buttons
@@ -498,21 +496,36 @@
       b.addEventListener('pointerdown', e => { e.preventDefault(); Sfx.init(); holdDir = dir; vel = 0; try { b.setPointerCapture(e.pointerId); } catch (_) { } });
       ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => b.addEventListener(ev, () => { if (holdDir === dir) { holdDir = 0; me.target = me.x; } }));
     });
-    sec.querySelector('.night-btn').addEventListener('click', () => { Sfx.init(); Hs().night = !Hs().night; Sfx.sparkle(); save(); render(); });
     sec.querySelector('.deco-btn').addEventListener('click', () => { Sfx.tap(); sec.classList.toggle('drawer-closed'); setTimeout(measure, 280); });
 
+    // choosing a house
+    function openPicker() {
+      picker.querySelector('.hp-grid').innerHTML = TT.HOUSE_ORDER.map(id => `<button class="hp-card${id === S().houseId ? ' on' : ''}" data-h="${id}">${TT.houseCard(id)}<span>${TT.HOUSES[id].icon} ${TT.HOUSES[id].name}</span></button>`).join('');
+      picker.classList.add('show');
+    }
+    sec.querySelector('.houses-btn').addEventListener('click', () => { Sfx.init(); Sfx.pop(); picker.classList.contains('show') ? picker.classList.remove('show') : openPicker(); });
+    picker.addEventListener('click', e => {
+      const c = e.target.closest('.hp-card');
+      if (!c) { if (e.target === picker) picker.classList.remove('show'); return; }
+      Hs().x = Math.round(me.x);
+      S().houseId = c.dataset.h; picker.classList.remove('show');
+      me.x = me.target = Hs().x; vel = 0; measure(); cam.x = me.x - cam.vw / 2; clampCam();
+      Sfx.sparkle(); save(); render(); drawer.refresh(true);
+      TT.toast(`${Hdef().icon} Welcome to the ${Hdef().name}!`);
+    });
+
     // drawer: furniture, walls, floors
-    const roomAtCam = () => Math.max(0, Math.min(NR - 1, Math.floor((cam.x + cam.vw / 2) / RW)));
+    const roomAtCam = () => Math.max(0, Math.min(NR() - 1, Math.floor((cam.x + cam.vw / 2) / RW)));
     const furnTab = (cat, icon, label) => ({
       icon, label, zone: ['house'], items: () => {
         const out = [];
         (TT.FURN_CATS.find(c => c[0] === cat) || [0, []])[1].forEach(id => TT.FURN[id].ways.forEach((w, wi) => out.push({
-          thumb: () => TT.thumb(TT.drawFurn(id, wi, false)),
+          thumb: () => TT.thumb(TT.drawFurn(id, wi)),
           apply: d => {
             const df = TT.FURN[id]; let x, y;
             if (d) { const p = toWorld(d.x, d.y - 25); x = p.x; y = p.y + df.h / 2; }
             else { x = cam.x + cam.vw / 2 + (Math.random() * 160 - 80); y = { floor: 592, wall: 300, ceiling: df.h, rug: 612 }[df.mount]; }
-            const h = Hs(); h.items.push({ u: h.uid++, id, x: Math.round(Math.max(20, Math.min(WORLD - 20, x))), y: Math.round(Math.max(40, Math.min(HH + 30, y))), w: wi, s: 1, f: 0, on: 1 });
+            const h = Hs(); h.items.push({ u: h.uid++, id, x: Math.round(Math.max(20, Math.min(WORLD() - 20, x))), y: Math.round(Math.max(40, Math.min(HH + 30, y))), w: wi, s: 1, f: 0, on: 1 });
             if (h.items.length > 260) h.items.shift();
           }
         })));
@@ -520,38 +533,43 @@
       }
     });
     const tabs = [
-      furnTab('beds', '🛏️', 'Beds'), furnTab('seats', '🛋️', 'Seats'), furnTab('tables', '🗄️', 'Tables'), furnTab('lights', '💡', 'Lights'),
-      furnTab('decor', '🖼️', 'Decor'), furnTab('pets', '🐱', 'Pets'), furnTab('kitchen', '🛁', 'Kitchen & Bath'), furnTab('garden', '🌳', 'Garden'),
+      furnTab('beds', '🛏️', 'Beds'), furnTab('seats', '🛋️', 'Seats'), furnTab('tables', '🗄️', 'Tables'), furnTab('decor', '🖼️', 'Decor'),
+      furnTab('pets', '🐱', 'Pets'), furnTab('kitchen', '🛁', 'Kitchen & Bath'), furnTab('garden', '🌳', 'Garden'),
+      furnTab('beach', '🏖️', 'Beach'), furnTab('luxury', '🌆', 'Penthouse'), furnTab('pink', '💖', 'Pink Palace'),
       {
         icon: '🧱', label: 'Walls', zone: ['house'], items: () => TT.WALLS.map((w, i) => ({
-          thumb: () => TT.thumb(`<rect x="6" y="6" width="88" height="88" rx="14" fill="${TT.wallFill(i)}" stroke="#e4d4ee" stroke-width="3"/>`, '0 0 100 100'),
-          apply: d => { const r = d ? Math.floor(toWorld(d.x, d.y).x / RW) : roomAtCam(); if (r < 0 || r >= NR) return false; Hs().rooms[r].wall = i; }
+          thumb: () => w[0] === 'scene' ? TT.thumb(`<g>${TT.wallMarkup(i, 0)}</g>`, '280 0 446 446') : TT.thumb(`<rect x="6" y="6" width="88" height="88" rx="14" fill="${TT.wallFill(i)}" stroke="#e4d4ee" stroke-width="3"/>`, '0 0 100 100'),
+          on: () => Hs().rooms[roomAtCam()].wall === i,
+          apply: d => { const r = d ? Math.floor(toWorld(d.x, d.y).x / RW) : roomAtCam(); if (r < 0 || r >= NR()) return false; Hs().rooms[r].wall = i; }
         }))
       },
       {
         icon: '🟫', label: 'Floors', zone: ['house'], items: () => TT.FLOORS.map((w, i) => ({
           thumb: () => TT.thumb(`<rect x="6" y="6" width="88" height="88" rx="14" fill="${TT.floorFill(i)}" stroke="#e4d4ee" stroke-width="3"/>`, '0 0 100 100'),
-          apply: d => { const r = d ? Math.floor(toWorld(d.x, d.y).x / RW) : roomAtCam(); if (r < 0 || r >= NR) return false; Hs().rooms[r].floor = i; }
+          on: () => Hs().rooms[roomAtCam()].floor === i,
+          apply: d => { const r = d ? Math.floor(toWorld(d.x, d.y).x / RW) : roomAtCam(); if (r < 0 || r >= NR()) return false; Hs().rooms[r].floor = i; }
         }))
       },
     ];
-    const drawer = new TT.Drawer(sec, tabs, () => { save(); render(); });
+    const drawer = new TT.Drawer(sec, tabs, () => { save(); render(); drawer.refresh(); });
     const ro = new ResizeObserver(() => measure()); ro.observe(stage);
     TT.House = { reset() { me.x = me.target = Hs().x; } };
     SCENES.house = {
       drawer,
       enter() { drawer.show(drawer.cur); me.x = me.target = Hs().x; measure(); cam.x = me.x - cam.vw / 2; clampCam(); lastT = 0; cancelAnimationFrame(raf); raf = requestAnimationFrame(tick); },
-      leave() { cancelAnimationFrame(raf); Hs().x = Math.round(me.x); save(); },
+      leave() { cancelAnimationFrame(raf); picker.classList.remove('show'); Hs().x = Math.round(me.x); save(); },
       render() { measure(); render(); },
     };
   })();
+
+  TT.App = { shell, SCENES, renderAll, save, charSvg, miniMe, drawMini, go, S };
 
   /* ================= start ================= */
   updateSoundBtns();
   document.addEventListener('visibilitychange', () => { if (document.hidden) { try { localStorage.setItem(SAVE_KEY, JSON.stringify(TT.state)); } catch (e) { } } });
   document.addEventListener('gesturestart', e => e.preventDefault());
   document.addEventListener('dblclick', e => e.preventDefault());
-  go(location.hash.slice(1) || 'home');
+  TT.boot = () => { updateSoundBtns(); go(location.hash.slice(1) || 'home'); };
 
   if ('serviceWorker' in navigator && /^https?:/.test(location.protocol)) {
     window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => { }));

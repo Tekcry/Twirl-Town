@@ -91,9 +91,9 @@
   function eye(x, S, dir) {
     const ec = S.eyes;
     return E(x, 148, 11.5, 13.5, '#ffffff', '#3a2a3a', 'stroke-width="1.2"') +
-      C(x, 150, 8.6, ec, shade(ec, -0.35), 'stroke-width="1.4"') +
+      `<g class="pupil">` + C(x, 150, 8.6, ec, shade(ec, -0.35), 'stroke-width="1.4"') +
       C(x, 151, 4.6, '#1d1420') +
-      C(x - 3, 146, 2.9, '#ffffff') + C(x + 3.5, 154, 1.3, '#ffffff');
+      C(x - 3, 146, 2.9, '#ffffff') + C(x + 3.5, 154, 1.3, '#ffffff') + `</g>`;
   }
   function sticker(kind) {
     switch (kind) {
@@ -113,7 +113,7 @@
   TT.sticker = sticker;
   TT.drawLashes = lashes; TT.drawEye = eye;
 
-  TT.face = function (S) {
+  TT.face = function (S, expr) {
     const sk = S.skin, d = shade(sk, -0.22), m = S.makeup;
     let s = '';
     s += E(91, 148, 10, 13, sk, d) + E(209, 148, 10, 13, sk, d) + E(91, 149, 4.5, 7, shade(sk, -0.1));
@@ -143,21 +143,51 @@
       s += L('M139,179 Q150,190 161,179', '#c0566e', 2.8);
     }
     if (m.sticker) s += sticker(m.sticker);
+    s += expression(S, expr, sk, d);
+    // talking mouth: opened by the voice code while she speaks
+    s += `<g class="talk" transform="translate(150 184)"><g class="tm" transform="scale(1 0)"><ellipse rx="9" ry="7.5" fill="#7a2140" stroke="${m.lips ? shade(base(m.lips), -0.3) : '#a0405a'}" stroke-width="1.6"/><ellipse cy="4" rx="5.5" ry="3" fill="#ff7d9b"/><rect x="-6" y="-7" width="12" height="3.2" rx="1.5" fill="#fff"/></g></g>`;
     return s;
   };
+  // faces for the talking friend: happy, sleepy, surprised, yuck, love, wink, listen
+  function expression(S, ex, sk, d) {
+    if (!ex) return '';
+    const lid = S.makeup.shadow ? base(S.makeup.shadow) : sk;
+    const cover = x => E(x, 148, 13.6, 15.4, lid, '');
+    const lc = '#2b2330';
+    let s = '';
+    if (ex === 'happy' || ex === 'love' || ex === 'giggle') s += cover(127) + cover(173) + L('M115,152 Q127,138 139,152', lc, 3.4) + L('M161,152 Q173,138 185,152', lc, 3.4);
+    if (ex === 'sleep') s += cover(127) + cover(173) + L('M115,148 Q127,158 139,148', lc, 3) + L('M161,148 Q173,158 185,148', lc, 3) + L('M118,152 l-3,4 M127,155 l0,4 M136,152 l3,4 M164,152 l-3,4 M173,155 l0,4 M182,152 l3,4', lc, 1.6);
+    if (ex === 'wink') s += cover(173) + L('M161,150 Q173,142 185,150', lc, 3.4);
+    if (ex === 'yuck') s += cover(127) + cover(173) + L('M116,144 L136,151 L116,156', lc, 3.2) + L('M184,144 L164,151 L184,156', lc, 3.2);
+    if (ex === 'love') s += at(HEART, 127, 148, 13, '#ff4f8b', '#c2285e', 1.2) + at(HEART, 173, 148, 13, '#ff4f8b', '#c2285e', 1.2);
+    if (ex === 'spicy') s += E(112, 170, 14, 9, '#ff3b3b', '', 'opacity=".55"') + E(188, 170, 14, 9, '#ff3b3b', '', 'opacity=".55"');
+    // mouths
+    const mouthBg = P('M134,176 Q150,172 166,176 Q166,196 150,197 Q134,196 134,176Z', sk, '');
+    if (ex === 'happy' || ex === 'giggle' || ex === 'love') s += mouthBg + P('M136,178 Q150,182 164,178 Q162,197 150,197 Q138,197 136,178Z', '#7a2140', '#a0405a', 'stroke-width="1.6"') + P('M140,179 Q150,182 160,179 L159,183 Q150,185 141,183Z', '#fff') + E(150, 192, 6, 3.4, '#ff7d9b');
+    if (ex === 'surprised' || ex === 'listen') s += mouthBg + E(150, 186, ex === 'listen' ? 4 : 6.5, ex === 'listen' ? 4 : 8.5, '#7a2140', '#a0405a', 'stroke-width="1.6"');
+    if (ex === 'sleep') s += mouthBg + E(150, 186, 3.4, 4, '#7a2140', '#a0405a', 'stroke-width="1.4"');
+    if (ex === 'yuck' || ex === 'spicy') s += mouthBg + P('M136,186 Q143,180 150,186 Q157,192 164,186', 'none', '#a0405a', 'stroke-width="3" stroke-linecap="round"') + (ex === 'yuck' ? P('M146,187 Q150,198 156,190 Z', '#ff7d9b', '#c0566e') : '');
+    return s;
+  }
 
   /* ---------------- nails on the full body ---------------- */
+  // little cartoon hands hanging at the sides, palms in, thumbs forward
+  const SF = [[-6.9, 8.2, 6, 4], [-2.3, 10.6, 2, 3], [2.3, 11.6, -1, 2], [6.6, 10.2, -5, 1]]; // x, length, angle, nail index
   function smallHands(S) {
     const sk = S.skin, d = shade(sk, -0.22);
-    let s = '';
-    [[89, 1], [211, -1]].forEach(([x]) => {
-      s += C(x, 350, 12.5, sk, d);
-      [-7, -2.4, 2.4, 7].forEach((dx, i) => {
-        const n = S.nails.list[i + 1] || {};
-        s += E(x + dx, 358.5, 2.2, 3, n.c ? base(n.c) : '#f6d3cf', n.c ? (isG(n.c) ? '#8f74b8' : shade(n.c, -0.3)) : d, 'stroke-width=".6"');
-      });
-    });
-    return s;
+    const palm = 'M-8.6,-3 C-10.6,4 -11,11 -9.6,17.5 Q0,21 9.2,17.5 C10.8,11 10.4,4 8.6,-3 Z';
+    const fing = ([x, len, a]) => `<rect x="-2.35" y="-3" width="4.7" height="${len + 3}" rx="2.35" transform="translate(${x} 15.5) rotate(${a})"/>`;
+    const thumb = '<rect x="-2.9" y="-1" width="5.8" height="12.5" rx="2.9" transform="translate(7.2 3.5) rotate(-30)"/>';
+    const shapes = SF.map(fing).join('') + thumb + `<path d="${palm}"/>`;
+    const nails = SF.map(([x, len, a, ni]) => {
+      const n = S.nails.list[ni] || {};
+      return `<ellipse cx="0" cy="${len - 2.4}" rx="1.65" ry="2.2" transform="translate(${x} 15.5) rotate(${a})" fill="${n.c ? base(n.c) : '#f6d3cf'}" stroke="${n.c ? (isG(n.c) ? '#8f74b8' : shade(n.c, -0.3)) : d}" stroke-width=".5"/>`;
+    }).join('');
+    const t = S.nails.list[0] || {};
+    const tn = `<ellipse cx="0" cy="9" rx="1.9" ry="2.2" transform="translate(7.2 3.5) rotate(-30)" fill="${t.c ? base(t.c) : '#f6d3cf'}" stroke="${t.c ? (isG(t.c) ? '#8f74b8' : shade(t.c, -0.3)) : d}" stroke-width=".5"/>`;
+    const one = `<g fill="${sk}" stroke="${d}" stroke-width="4.4" stroke-linejoin="round">${shapes}</g><g fill="${sk}">${shapes}</g>` +
+      `<path d="M-6,10 Q0,12.5 6,10" fill="none" stroke="${d}" stroke-width=".8" opacity=".45"/>` + nails + tn;
+    return `<g class="lhand" transform="translate(89.5 337)">${one}</g><g class="rhand" transform="translate(210.5 337) scale(-1 1)">${one}</g>`;
   }
 
   /* ---------------- whole character ---------------- */
@@ -183,7 +213,7 @@
     s += get('top')[0] + dress[1] + get('jacket')[0];
     s += smallHands(S);
     s += get('neck')[0] + get('hand')[0];
-    s += TT.face(S);
+    s += TT.face(S, opt.expr);
     s += TT.hairFront(S.hair.style, S.hair.color);
     s += get('hairacc')[0];
     s += get('hat')[0];
@@ -268,32 +298,47 @@
     return s;
   };
 
-  const FINGERS = [ // [baseX, baseY, angle, length, width]
-    [126, 318, -52, 118, 50],
-    [148, 236, -9, 140, 42],
-    [194, 224, 0, 160, 44],
-    [240, 230, 8, 146, 42],
-    [280, 250, 17, 112, 36],
+  // back of a right hand, thumb on the left, proportions taken from a real hand
+  // a child's hand: short chubby fingers, a soft round palm
+  const FINGERS = [ // [baseX, baseY, angle, length, width]  (thumb first, then index..pinky)
+    [160, 380, -56, 102, 44],
+    [154, 266, -12, 112, 38],
+    [193, 256, -2, 130, 39],
+    [231, 261, 8, 120, 37],
+    [266, 280, 18, 92, 33],
   ];
+  const fingerPath = (len, w) => { const t = w * .49; return `M${-w / 2},34 L${-t},${-len + t} A${t},${t} 0 0 1 ${t},${-len + t} L${w / 2},34 Z`; };
   TT.renderHand = function (S, prefix = 'h') {
-    const sk = S.skin, d = shade(sk, -0.24);
-    const palm = 'M108,236 Q200,200 302,244 L300,362 Q292,430 252,452 L152,452 Q112,430 104,362 Z';
-    const fingerShape = ([x, y, a, len, w], st) => `<g transform="translate(${x} ${y}) rotate(${a})"><rect x="${-w / 2}" y="${-len}" width="${w}" height="${len + 30}" rx="${w / 2}"${st}/></g>`;
-    let s = '';
-    const outline = ` fill="${sk}" stroke="${d}" stroke-width="6"`, fill = ` fill="${sk}"`;
-    s += FINGERS.map(f => fingerShape(f, outline)).join('') + `<path d="${palm}"${outline}/>`;
-    s += FINGERS.map(f => fingerShape(f, fill)).join('') + `<path d="${palm}"${fill}/>`;
-    // knuckle lines
-    s += FINGERS.slice(1).map(([x, y, a, len]) => `<g transform="translate(${x} ${y}) rotate(${a})">${L(`M-8,${-len * .45} Q0,${-len * .45 - 4} 8,${-len * .45}`, d, 2, 'opacity=".5"')}</g>`).join('');
-    s += `<rect class="hand-hit" data-drop="hand" x="90" y="40" width="230" height="420" fill="transparent"/>`;
+    const sk = S.skin, d = shade(sk, -0.26), crease = shade(sk, -0.18);
+    const palm = 'M136,262 Q190,238 252,250 Q282,258 288,286 C296,330 290,384 270,428 L162,432 C150,410 136,386 131,352 C126,320 127,288 136,262 Z';
+    const arm = 'M161,416 L273,412 C278,450 282,488 286,530 L150,530 C154,490 158,450 161,416 Z';
+    const fg = ([x, y, a, len, w]) => `<path transform="translate(${x} ${y}) rotate(${a})" d="${fingerPath(len, w)}"/>`;
+    const fingers = FINGERS.map(fg).join('');
+    const fillet = 'M100,368 C136,386 156,410 160,446 L210,446 L200,360 Z';
+    let s = `<clipPath id="${prefix}above"><path clip-rule="evenodd" d="M0,0 H400 V560 H0 Z ${palm}"/></clipPath>`;
+    s += `<g fill="${sk}" stroke="${d}" stroke-width="6" stroke-linejoin="round"><path d="${arm}"/><path d="${palm}"/><path d="${fillet}"/>${fingers}</g>`;
+    s += `<g fill="${sk}"><path d="${arm}"/><path d="${palm}"/><path d="${fillet}"/>${fingers}</g>`;
+    // outline each finger again, but only above the hand, so the gaps between fingers stay crisp
+    s += `<g clip-path="url(#${prefix}above)">${FINGERS.slice(1).map(f => `<g fill="${sk}" stroke="${d}" stroke-width="6">${fg(f)}</g><g fill="${sk}">${fg(f)}</g>`).join('')}</g>`;
+    // web of the thumb and a soft line where the thumb meets the hand
+    s += L('M150,330 Q160,352 168,378', crease, 2.2, 'opacity=".5"');
+    // knuckle bumps
+    s += [[155, 282, -12], [193, 272, -2], [231, 277, 8], [264, 296, 18]].map(([x, y, a]) => `<ellipse cx="0" cy="0" rx="4.5" ry="2.6" transform="translate(${x} ${y}) rotate(${a})" fill="${d}" opacity=".22"/>`).join('');
+    // one soft crease per finger, rosy fingertips
+    s += FINGERS.map(([x, y, a, len, w], i) => {
+      const j = -len * (i ? .5 : .46), c = w * .18;
+      return `<g transform="translate(${x} ${y}) rotate(${a})"><g opacity=".38">${L(`M${-c},${j + 2} Q0,${j - 2} ${c},${j + 2}`, crease, 1.8)}</g></g>`;
+    }).join('');
+    s += `<rect class="hand-hit" data-drop="hand" x="40" y="60" width="270" height="420" fill="transparent"/>`;
     const shape = S.nails.shape;
     FINGERS.forEach(([x, y, a, len, w], i) => {
-      const nw = w * .7, nh = w * .82;
+      const nw = w * (i ? .6 : .58), nh = w * (i ? .66 : .62);
       const n = S.nails.list[i] || {};
-      s += `<g class="nail" data-drop="nail" data-nail="${i}" transform="translate(${x} ${y}) rotate(${a}) translate(0 ${-len + 7})">${TT.drawNail(n, shape, nw, nh, `${prefix}nc${i}`, i * 7 + 1)}<rect x="${-nw / 2 - 6}" y="${-nh}" width="${nw + 12}" height="${nh * 2 + 6}" fill="transparent"/></g>`;
+      s += `<g class="nail" data-drop="nail" data-nail="${i}" transform="translate(${x} ${y}) rotate(${a}) translate(0 ${-len + 6})">${TT.drawNail(n, shape, nw, nh, `${prefix}nc${i}`, i * 7 + 1)}<rect x="${-nw / 2 - 8}" y="${-nh}" width="${nw + 16}" height="${nh * 2 + 10}" fill="transparent"/></g>`;
     });
-    // bracelet
-    s += P('M150,430 Q202,444 254,430 L256,450 Q202,464 148,450Z', base('g:gold'), '#c99a1e') + C(202, 448, 6, '#ff8fc7', '#d0569a');
+    // bracelet on the wrist, then a cosy sleeve cuff
+    s += P('M158,436 Q216,450 276,432 L278,452 Q216,470 156,456Z', base('g:gold'), '#c99a1e') + C(217, 456, 6.5, '#ff8fc7', '#d0569a');
+    s += P('M146,494 Q218,508 290,490 L294,534 L142,534 Z', '#ff9fd0', '#e0559c') + L('M166,500 L164,532 M190,503 L189,534 M214,505 L214,534 M238,503 L239,534 M262,499 L264,532', '#e0559c', 2, 'opacity=".5"');
     return s;
   };
 

@@ -4,10 +4,10 @@
   const { P, C, E, R, L, at, bow, glitter, hem } = TT.H;
   const { HEART, STAR, SPARK, FLOWER, shade, base, ol, paint } = TT;
   const O = c => ol(c);
-  const WOOD = '#d9a066', WOODD = '#a8703c';
+  const WOOD = TT.WOOD = '#d9a066', WOODD = TT.WOODD = '#a8703c';
 
   const F = {};
-  const def = (id, cat, w, h, mount, ways, draw, light) => { F[id] = { id, cat, w, h, mount, ways, draw, light }; };
+  const def = TT.defFurn = (id, cat, w, h, mount, ways, draw) => { F[id] = { id, cat, w, h, mount, ways, draw }; };
 
   /* ---------- BEDS ---------- */
   const mattress = (x, y, w, c1, c2) => R(x, y, w, 34, 14, '#ffffff', '#d8cde3') + R(x + w * .28, y - 6, w * .74, 46, 18, c1, O(c1)) + L(`M${x + w * .32},${y + 8} L${x + w},${y + 8}`, c2, 4) + E(x + 32, y - 2, 30, 15, '#fff', '#d8cde3');
@@ -69,52 +69,11 @@
     R(0, 10, 150, 240, 12, a, O(a)) + P('M0,22 Q75,-10 150,22 L150,30 L0,30Z', b, O(b)) + R(10, 36, 62, 200, 8, shade(a, .3) === a ? a : shade(a, .2), O(a)) + R(78, 36, 62, 200, 8, shade(a, .2), O(a)) + at(HEART, 41, 90, 26, b, O(b)) + at(HEART, 109, 90, 26, b, O(b)) + C(66, 140, 4, '#ffd24a') + C(84, 140, 4, '#ffd24a') + R(10, 248, 14, 12, 3, O(a)) + R(126, 248, 14, 12, 3, O(a)));
   def('vanity', 'tables', 150, 230, 'floor', [['#ffffff', '#ff8fc7'], ['#ffc4e1', '#ffffff']], (a, b) =>
     E(75, 70, 52, 64, b, O(b)) + E(75, 70, 42, 54, base('g:glass'), '#bcdcf0') + L('M54,50 L70,34 M60,70 L86,44', '#fff', 4, 'opacity=".7"') + [0, 1, 2, 3, 4, 5, 6, 7].map(i => { const t = Math.PI * (0.1 + i * 0.8 / 7) + Math.PI; return C((75 + Math.cos(t) * 58).toFixed(1), (70 + Math.sin(t) * 70).toFixed(1), 5, '#fff6b0', '#e0c060'); }).join('') +
-    R(0, 140, 150, 18, 6, a, O(a)) + R(6, 156, 50, 74, 6, a, O(a)) + R(94, 156, 50, 74, 6, a, O(a)) + R(14, 166, 34, 20, 4, b, O(b)) + R(102, 166, 34, 20, 4, b, O(b)) + R(36, 126, 10, 16, 3, '#ff4fa3') + C(110, 132, 8, '#c9a7ff', '#8b5cf6'), { x: 75, y: 70, r: 120, c: '#fff3c4' });
+    R(0, 140, 150, 18, 6, a, O(a)) + R(6, 156, 50, 74, 6, a, O(a)) + R(94, 156, 50, 74, 6, a, O(a)) + R(14, 166, 34, 20, 4, b, O(b)) + R(102, 166, 34, 20, 4, b, O(b)) + R(36, 126, 10, 16, 3, '#ff4fa3') + C(110, 132, 8, '#c9a7ff', '#8b5cf6'));
   def('toychest', 'tables', 120, 86, 'floor', [['#ff8fc7', '#ffe066'], ['#7cc8ff', '#ffffff'], ['#9b6bff', '#ffcf4a']], (a, b) =>
     C(30, 14, 14, '#ff4d5e', '#b8283a') + C(80, 10, 12, '#ffe066', '#d4a017') + R(0, 22, 120, 20, 8, a, O(a)) + R(4, 40, 112, 46, 8, a, O(a)) + at(STAR, 60, 62, 14, b, O(b), 1.5));
   def('tvstand', 'tables', 170, 150, 'floor', [['#ffffff', '#7cc8ff'], ['#3a3550', '#ff8fc7']], (a, b) =>
     R(10, 0, 150, 92, 10, '#3a3550', '#1d1a2a') + R(18, 8, 134, 76, 6, base('g:galaxy')) + at(HEART, 85, 44, 30, '#ff8fc7') + glitter(20, 10, 130, 70, 10, 3) + R(0, 102, 170, 48, 8, a, O(a)) + R(10, 112, 70, 28, 5, b, O(b)) + R(90, 112, 70, 28, 5, b, O(b)) + R(76, 92, 18, 12, 2, '#3a3550'));
-
-  /* ---------- LIGHTS ---------- */
-  const warm = '#fff1b8';
-  def('floorlamp', 'lights', 80, 240, 'floor', [['#ff8fc7', '#fff'], ['#ffe066', '#fff'], ['#7de3c4', '#fff']], (a, b) =>
-    E(40, 236, 30, 6, '#9aa0b4', '#6b7088') + L('M40,236 L40,60', '#9aa0b4', 5) + P('M14,60 L24,8 L56,8 L66,60Z', a, O(a)) + band(14, 66, 64, 4, 6, 4, a, O(a)), { x: 40, y: 40, r: 150, c: warm });
-  def('tablelamp', 'lights', 70, 100, 'floor', [['#ff8fc7', '#ffffff'], ['#7cc8ff', '#fff4dc'], ['#c9a7ff', '#ffffff']], (a, b) =>
-    P('M22,100 Q8,80 22,58 L48,58 Q62,80 48,100Z', a, O(a)) + at(HEART, 35, 80, 12, '#fff') + P('M8,58 L18,14 L52,14 L62,58Z', b, O(a)), { x: 35, y: 34, r: 100, c: warm });
-  def('chandelier', 'lights', 180, 160, 'ceiling', [['#ffcf4a', '#ffffff'], ['#d9dde8', '#c9e8ff']], (a, b) =>
-    L('M90,0 L90,50', '#c99a1e', 3) + E(90, 92, 70, 16, 'none', base('g:gold'), 'stroke-width="5"') + L('M90,50 L30,90 M90,50 L150,90 M90,50 L90,100', '#c99a1e', 3) +
-    [20, 55, 90, 125, 160].map(x => R(x - 5, 66, 10, 22, 3, '#fff', '#d8cde3') + E(x, 58, 5, 8, '#ffcf4a')).join('') + [30, 60, 90, 120, 150].map((x, i) => L(`M${x},104 L${x},${118 + i % 2 * 12}`, '#d8cde3', 1.4) + P(`M${x},${118 + i % 2 * 12} l5,8 l-5,8 l-5,-8Z`, b, '#9ac8e0', 'stroke-width="1"')).join(''), { x: 90, y: 90, r: 200, c: warm });
-  def('pendant', 'lights', 100, 230, 'ceiling', [['#ff8fc7', '#fff'], ['#ffe066', '#fff'], ['#3a3550', '#fff']], (a, b) =>
-    L('M50,0 L50,160', '#7a6a8a', 2.4) + P('M10,206 Q12,160 50,158 Q88,160 90,206Z', a, O(a)) + C(50, 210, 10, '#fff6b0', '#e0c060'), { x: 50, y: 214, r: 160, c: warm });
-  def('fairylights', 'lights', 340, 70, 'wall', [['#ff8fc7', '#ffe066'], ['#7cc8ff', '#7de3c4']], (a, b) => {
-    let s = L('M0,10 Q85,60 170,14 Q255,60 340,10', '#6b7a5a', 2);
-    const cols = ['#ff8fc7', '#ffe066', '#7cc8ff', '#7de3c4', '#c9a7ff', '#ff9a3c'];
-    for (let i = 0; i < 13; i++) { const t = i / 12; const x = t * 340; const y = (t < .5 ? 10 + Math.sin(t * 2 * Math.PI) * 36 : 14 + Math.sin((t - .5) * 2 * Math.PI) * 32) + 8; s += E(x.toFixed(1), y.toFixed(1), 6, 9, cols[i % 6], O(cols[i % 6])); }
-    return s;
-  }, { x: 170, y: 40, r: 210, c: '#ffe3f4' });
-  def('lavalamp', 'lights', 50, 110, 'floor', [['#ff4fa3', '#ffe066'], ['#7cc8ff', '#9b6bff'], ['#7de3c4', '#ff8fc7']], (a, b) =>
-    P('M14,110 L36,110 L44,90 L6,90Z', '#9aa0b4', '#6b7088') + P('M8,90 L18,14 L32,14 L42,90Z', a, O(a), 'opacity=".9"') + C(24, 70, 8, b) + C(22, 44, 5, b) + C(28, 28, 4, b) + P('M16,14 L34,14 L30,0 L20,0Z', '#9aa0b4', '#6b7088'), { x: 25, y: 50, r: 100, c: '#ffc4e8' });
-  def('starlamp', 'lights', 80, 90, 'floor', [['#ffe066', '#fff'], ['#ff8fc7', '#fff'], ['#7cc8ff', '#fff']], (a, b) =>
-    R(24, 76, 32, 14, 6, '#ffffff', '#d8cde3') + at(STAR, 40, 42, 38, a, O(a), 2) + C(32, 40, 2.4, '#5a3d6e') + C(48, 40, 2.4, '#5a3d6e') + L('M34,48 Q40,53 46,48', '#5a3d6e', 2), { x: 40, y: 42, r: 100, c: '#fff6c4' });
-  def('moonlight', 'lights', 90, 90, 'wall', [['#ffe066', '#fff'], ['#ffc4e1', '#fff']], (a, b) =>
-    P('M56,6 A40,40 0 1 0 84,72 A32,32 0 1 1 56,6Z', a, O(a)) + C(36, 44, 2.6, '#5a3d6e') + L('M30,56 Q36,60 42,56', '#5a3d6e', 2) + at(STAR, 78, 20, 7, a) + at(STAR, 70, 44, 4, a), { x: 45, y: 45, r: 110, c: '#fff6c4' });
-  def('sconce', 'lights', 60, 90, 'wall', [['#ffcf4a', '#fff'], ['#ff8fc7', '#fff']], (a, b) =>
-    R(22, 50, 16, 40, 6, base('g:gold'), '#c99a1e') + L('M30,70 Q30,50 30,40', '#c99a1e', 4) + P('M8,40 Q30,52 52,40 Q48,6 30,4 Q12,6 8,40Z', b, O(a)) + C(30, 28, 6, '#fff6b0'), { x: 30, y: 26, r: 90, c: warm });
-  def('discoball', 'lights', 100, 190, 'ceiling', [['#d9dde8', '#fff'], ['#ff8fc7', '#fff']], (a, b) => {
-    let s = L('M50,0 L50,100', '#7a6a8a', 2) + C(50, 140, 42, base('g:silver'), '#9aa0b4');
-    for (let i = -3; i <= 3; i++) s += L(`M${50 + i * 12},${100 + Math.abs(i) * 2} Q${50 + i * 16},140 ${50 + i * 12},${180 - Math.abs(i) * 2}`, '#9aa0b4', 1);
-    for (let j = 1; j < 6; j++) s += L(`M10,${100 + j * 14} L90,${100 + j * 14}`, '#9aa0b4', 1);
-    s += C(50, 140, 42, 'none', '#9aa0b4') + at(SPARK, 34, 118, 8, '#fff') + at(SPARK, 66, 156, 6, '#fff') + `<circle cx="50" cy="140" r="42" fill="${a === '#ff8fc7' ? '#ff8fc7' : 'none'}" opacity=".3"/>`;
-    return s;
-  }, { x: 50, y: 140, r: 230, c: '#e8d6ff' });
-  def('neonheart', 'lights', 130, 120, 'wall', [['#ff4fa3', '#fff'], ['#7cc8ff', '#fff'], ['#b8ff6a', '#fff']], (a, b) =>
-    R(0, 0, 130, 120, 14, '#2b2340', '#1a1428', 'opacity=".9"') + at(HEART, 65, 60, 110, 'none', a, 7) + at(HEART, 65, 60, 110, 'none', '#ffffff', 2), { x: 65, y: 60, r: 130, c: '#ff8fd0' });
-  def('mushroom', 'lights', 70, 80, 'floor', [['#ff4d5e', '#fff'], ['#c9a7ff', '#fff']], (a, b) =>
-    R(26, 40, 18, 40, 7, '#fff4dc', '#d8c3a5') + P('M2,44 Q4,2 35,2 Q66,2 68,44Z', a, O(a)) + C(20, 24, 5, '#fff') + C(42, 16, 6, '#fff') + C(52, 32, 4, '#fff'), { x: 35, y: 34, r: 90, c: '#ffe0e8' });
-  def('candles', 'lights', 80, 70, 'floor', [['#ffffff', '#ffe066'], ['#ffc4e1', '#ffe066']], (a, b) =>
-    [[16, 30], [40, 16], [64, 36]].map(([x, y]) => R(x - 8, y, 16, 70 - y, 4, a, O(a)) + P(`M${x},${y - 18} Q${x + 7},${y - 6} ${x},${y - 2} Q${x - 7},${y - 6} ${x},${y - 18}Z`, '#ffb020', '#ff8a00')).join(''), { x: 40, y: 20, r: 80, c: '#ffd98a' });
-  def('rainbowlamp', 'lights', 120, 90, 'floor', [['#ffffff', '#fff']], (a, b) =>
-    TT.GRADS.rainbow.slice(0, 5).map((c, i) => `<path d="M${14 + i * 7},76 A${46 - i * 7},${46 - i * 7} 0 0 1 ${106 - i * 7},76" fill="none" stroke="${c}" stroke-width="7"/>`).join('') + [[14, 76], [106, 76]].map(([x, y]) => C(x - 6, y, 12, '#fff', '#d8cde3') + C(x + 6, y + 2, 12, '#fff', '#d8cde3') + C(x, y - 6, 12, '#fff')).join(''), { x: 60, y: 50, r: 120, c: '#fff0f8' });
 
   /* ---------- DECOR ---------- */
   const leaves = (x, y) => [[-30, -40, -40], [0, -54, 0], [30, -40, 40], [-20, -20, -60], [22, -18, 60]].map(([dx, dy, r]) => E(x + dx, y + dy, 12, 30, '#5cc46c', '#3a9a4a', `transform="rotate(${r} ${x + dx} ${y + dy})"`)).join('');
@@ -222,7 +181,6 @@
   function band(x1, x2, y, h, n, depth, f, o) { return TT.H.band(x1, x2, y, h, n, depth, f, o); }
 
   TT.FURN = F;
-  TT.FURN_CATS = ['beds', 'seats', 'tables', 'lights', 'decor', 'pets', 'kitchen', 'garden'].map(c => [c, Object.values(F).filter(d => d.cat === c).map(d => d.id)]);
   TT.drawFurn = function (id, way, night) {
     const d = F[id]; if (!d) return '';
     const w = d.ways[way] || d.ways[0];
@@ -256,17 +214,17 @@
     const it = []; let u = 1;
     const add = (id, x, y, way = 0, s = 1) => it.push({ u: u++, id, x, y, w: way, s, f: 0, on: 1 });
     // bedroom
-    add('window', 300, 260); add('curtains', 700, 270, 0); add('ruground', 480, 600); add('bed', 300, 560); add('nightstand', 500, 560); add('tablelamp', 500, 476);
-    add('wardrobe', 820, 560); add('teddy', 160, 590); add('fairylights', 500, 130); add('cat', 640, 590, 0);
+    add('window', 300, 260); add('curtains', 700, 270, 0); add('ruground', 480, 600); add('bed', 300, 560); add('nightstand', 500, 560); 
+    add('wardrobe', 820, 560); add('teddy', 160, 590);  add('cat', 640, 590, 0);
     // living room
-    add('frame', 1300, 240); add('portrait', 1440, 250, 0); add('rugstripe', 1500, 600); add('sofa', 1400, 560, 0); add('coffeetable', 1520, 590); add('floorlamp', 1220, 560, 0);
-    add('tvstand', 1780, 560); add('plant', 1900, 560); add('chandelier', 1550, 160);
+    add('frame', 1300, 240); add('portrait', 1440, 250, 0); add('rugstripe', 1500, 600); add('sofa', 1400, 560, 0); add('coffeetable', 1520, 590); 
+    add('tvstand', 1780, 560); add('plant', 1900, 560); 
     // kitchen
-    add('fridge', 2150, 560); add('stove', 2290, 560); add('counter', 2440, 560); add('window', 2440, 280, 1); add('dining', 2760, 580); add('chair', 2660, 590, 0); add('chair', 2860, 590, 1); add('pendant', 2760, 230); add('cupcakes', 2760, 520);
+    add('fridge', 2150, 560); add('stove', 2290, 560); add('counter', 2440, 560); add('window', 2440, 280, 1); add('dining', 2760, 580); add('chair', 2660, 590, 0); add('chair', 2860, 590, 1);  add('cupcakes', 2760, 520);
     // bathroom
     add('bathtub', 3300, 560); add('toilet', 3560, 560); add('basin', 3720, 560); add('mirror', 3720, 290); add('towels', 3880, 300); add('rugheart', 3460, 600);
     // playroom
-    add('dollhouse', 4200, 560); add('toychest', 4380, 590); add('easel', 4560, 560); add('beanbag', 4720, 590, 0); add('rainbowlamp', 4880, 580); add('fairylights', 4500, 120, 1); add('unicorn', 4330, 600); add('balloons', 4880, 470);
+    add('dollhouse', 4200, 560); add('toychest', 4380, 590); add('easel', 4560, 560); add('beanbag', 4720, 590, 0);   add('unicorn', 4330, 600); add('balloons', 4880, 470);
     // garden
     add('tree', 5250, 560); add('swing', 5500, 560); add('flowerbed', 5700, 590); add('fountain', 5850, 570); add('bunny', 5620, 600); add('bush', 5110, 600);
     return { rooms: [{ wall: 0, floor: 0 }, { wall: 4, floor: 1 }, { wall: 5, floor: 4 }, { wall: 14, floor: 6 }, { wall: 1, floor: 2 }, { wall: 15, floor: 8 }], items: it, uid: u, night: false, x: 560 };

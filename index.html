@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <meta name="theme-color" content="#ff8fc7">
-  <meta name="description" content="Twirl Town - a free dress-up, salon and dollhouse game for kids. Works offline.">
+  <meta name="description" content="Twirl Town - a free dress-up, talking friend, salon, mini-game and dollhouse game for kids. Works offline.">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -26,6 +26,8 @@
       <div class="home-main">
         <div class="home-char"><svg id="homeChar" viewBox="-10 -14 320 600" aria-label="Your character"></svg></div>
         <nav class="home-btns">
+          <button data-go="buddy" class="hbtn b7 big"><span>💬</span>Play with Me</button>
+          <button data-go="games" class="hbtn b8 big"><span>🎮</span>Games</button>
           <button data-go="wardrobe" class="hbtn b1"><span>👗</span>Wardrobe</button>
           <button data-go="hair" class="hbtn b2"><span>💇‍♀️</span>Hair Salon</button>
           <button data-go="nails" class="hbtn b3"><span>💅</span>Nail Salon</button>
@@ -53,8 +55,13 @@
   <script src="js/wardrobe.js"></script>
   <script src="js/character.js"></script>
   <script src="js/house.js"></script>
+  <script src="js/houses.js"></script>
   <script src="js/phone.js"></script>
   <script src="js/ui.js"></script>
   <script src="js/app.js"></script>
+  <script src="js/voice.js"></script>
+  <script src="js/buddy.js"></script>
+  <script src="js/games.js"></script>
+  <script>TT.boot();</script>
 </body>
 </html>
