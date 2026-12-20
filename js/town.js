@@ -12,6 +12,7 @@
     ['school', 'school', '🏫', 'School', 'school'],
     ['park', 'games', '🎡', 'Playground', 'park'],
     ['pool', 'pool', '🏊‍♀️', 'Pool', 'pool'],
+    ['seaside', 'beach', '🏝️', 'Beach', 'shore'],
     ['beach', 'house', '🏖️', 'Beach House', 'beach'],
     ['penthouse', 'house', '🌆', 'Penthouse', 'tower'],
     ['pink', 'house', '💖', 'Pink Palace', 'palace'],
@@ -46,6 +47,17 @@
       s += `<rect x="${x + 70}" y="314" width="60" height="50" rx="8" fill="#ffe066" stroke="#c9a14a" stroke-width="3"/><rect x="${x + CW - 130}" y="314" width="60" height="50" rx="8" fill="#ffe066" stroke="#c9a14a" stroke-width="3"/>`;
       s += `<text x="${x + CW - 30}" y="${GROUND - 4}" text-anchor="middle" font-size="90">🌴</text>`;
       s += door(cx, '#7cc8ff', open);
+    } else if (kind === 'shore') {
+      // open beach: sea on the horizon, sand, a striped umbrella, a sandcastle and a little gate arch
+      s += `<rect x="${x}" y="300" width="${CW}" height="${GROUND - 300}" fill="#5fb8f5"/>`;
+      s += `<path d="M${x},318 ${Array.from({ length: 8 }, (_, k) => `q${CW / 16},-12 ${CW / 8},0`).join(' ')} L${x + CW},300 L${x},300Z" fill="#9fd6ff"/>`;
+      s += `<path d="M${x},${GROUND - 70} Q${x + CW * .3},${GROUND - 104} ${x + CW * .6},${GROUND - 80} T${x + CW},${GROUND - 76} L${x + CW},${GROUND} L${x},${GROUND}Z" fill="#f6dfa4" stroke="#d9b76a" stroke-width="3"/>`;
+      s += `<path d="M${x},${GROUND - 70} Q${x + CW * .3},${GROUND - 104} ${x + CW * .6},${GROUND - 80}" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".8"/>`;
+      s += `<path d="M${x + 70},${GROUND - 6} L${x + 96},${GROUND - 190}" stroke="#8a6a9e" stroke-width="6" stroke-linecap="round"/>`;
+      s += `<path d="M${x + 10},${GROUND - 168} Q${x + 100},${GROUND - 260} ${x + 186},${GROUND - 186} Z" fill="#ff6f91" stroke="#d94b74" stroke-width="4"/><path d="M${x + 66},${GROUND - 196} Q${x + 96},${GROUND - 250} ${x + 126},${GROUND - 194} Z" fill="#fff"/>`;
+      s += `<g transform="translate(${x + CW - 100} ${GROUND - 20})"><rect x="-44" y="-40" width="88" height="40" fill="#f2d28a" stroke="#c9a14a" stroke-width="3"/><rect x="-30" y="-74" width="60" height="36" fill="#f2d28a" stroke="#c9a14a" stroke-width="3"/><path d="M-30,-74 l0,-10 l10,0 l0,10 m10,0 l0,-10 l10,0 l0,10 m10,0 l0,-10 l10,0 l0,10" fill="#f2d28a" stroke="#c9a14a" stroke-width="3"/><path d="M0,-84 L0,-112 L22,-104 L0,-96" fill="#ff4fa3" stroke="#c9a14a" stroke-width="2"/><rect x="-8" y="-22" width="16" height="22" rx="8" fill="#c9a14a"/></g>`;
+      s += `<path d="M${cx - 64},${GROUND} L${cx - 64},${GROUND - 116} Q${cx},${GROUND - 170} ${cx + 64},${GROUND - 116} L${cx + 64},${GROUND}" fill="none" stroke="#7cc8ff" stroke-width="14" stroke-linecap="round"/>`;
+      s += `<circle cx="${x + CW - 50}" cy="120" r="40" fill="#ffe066" stroke="#ffc34a" stroke-width="4"/>`;
     } else if (kind === 'tower') {
       s += `<rect x="${x + 70}" y="40" width="${CW - 140}" height="${GROUND - 40}" rx="8" fill="#3a3f55" stroke="#22263a" stroke-width="4"/><rect x="${x + 60}" y="24" width="${CW - 120}" height="30" rx="8" fill="#ffd24a"/>`;
       for (let r = 0; r < 8; r++) for (let c = 0; c < 4; c++) s += `<rect x="${x + 92 + c * 42}" y="${74 + r * 44}" width="28" height="28" rx="4" fill="${(r + c) % 3 ? '#bfe6ff' : '#ffe9a8'}"/>`;
@@ -80,7 +92,7 @@
       s += `<rect x="${x + 90}" y="200" width="${CW - 180}" height="52" rx="24" fill="#fff" stroke="#33b86b" stroke-width="4"/>` + txt(cx, 238, icon, 34, '#33b86b', '#fff');
       s += `<rect x="${cx - 40}" y="${GROUND - 70}" width="80" height="70" fill="none"/>`;
     }
-    if (kind !== 'shop' && kind !== 'park') s += `<rect x="${cx - 90}" y="${GROUND - 160}" width="180" height="40" rx="20" fill="#fff" stroke="#e7b6cf" stroke-width="3"/>` + txt(cx, GROUND - 129, icon, 26, '#d94b97', '#fff');
+    if (kind !== 'shop' && kind !== 'park' && kind !== 'shore') s += `<rect x="${cx - 90}" y="${GROUND - 160}" width="180" height="40" rx="20" fill="#fff" stroke="#e7b6cf" stroke-width="3"/>` + txt(cx, GROUND - 129, icon, 26, '#d94b97', '#fff');
     s += `<g transform="translate(${cx} ${kind === 'tower' ? 80 : kind === 'shop' ? 130 : kind === 'school' ? 126 : 96})"><g class="bsign"><circle r="34" fill="#fff" stroke="#ffb3d9" stroke-width="4"/><text y="12" text-anchor="middle" font-size="36">${icon}</text></g></g>`;
     s += `<rect x="${x}" y="0" width="${CW}" height="${GROUND}" fill="transparent"/></g>`;
     return s;
@@ -156,7 +168,7 @@
   window.addEventListener('mousemove', e => { if (drag) scroller.scrollLeft = drag.s - (e.clientX - drag.x); });
   window.addEventListener('mouseup', () => { drag = null; });
 
-  const SCENE_TO_PLACE = { hair: 'hair', nails: 'nails', phone: 'phone', games: 'park' };
+  const SCENE_TO_PLACE = { hair: 'hair', nails: 'nails', phone: 'phone', games: 'park', school: 'school', yard: 'school', pool: 'pool', beach: 'seaside' };
   A.SCENES.town = {
     enter(from) {
       const id = from === 'house' ? S().houseId : SCENE_TO_PLACE[from] || (S().townX ? null : S().houseId);

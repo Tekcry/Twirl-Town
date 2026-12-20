@@ -386,6 +386,21 @@
       `<rect x="0" y="0" width="130" height="262" rx="10" fill="#fff4fa" stroke="#d8c0d8" stroke-width="3"/>` +
       (open ? `<rect x="12" y="12" width="106" height="250" fill="#bfe6ff"/><rect x="12" y="200" width="106" height="62" fill="#9be08a"/><path d="M12,12 L44,24 L44,262 L12,262Z" fill="${a}" stroke="${shade(a, -0.3)}" stroke-width="2.4"/>`
         : `<rect x="12" y="12" width="106" height="250" rx="6" fill="${a}" stroke="${shade(a, -0.3)}" stroke-width="2.4"/><rect x="26" y="28" width="78" height="80" rx="8" fill="${shade(a, .2)}" stroke="${shade(a, -0.3)}" stroke-width="2"/><rect x="26" y="124" width="78" height="112" rx="8" fill="${shade(a, .2)}" stroke="${shade(a, -0.3)}" stroke-width="2"/><path d="${TT.HEART}" transform="translate(65 68) scale(20)" fill="${b}"/><circle cx="100" cy="150" r="7" fill="#ffd24a" stroke="#c99a1e" stroke-width="2"/>`));
+    // the Beach House deck gate: an archway out onto the sand and the sea
+    TT.defFurn('beachgate', 'fixture', 160, 262, 'floor', [['#7cc8ff', '#ffffff'], ['#ff8fc7', '#ffffff']], (a, b, open) => {
+      const o = shade(a, -0.3);
+      let g = `<path d="M0,262 L0,70 Q80,-8 160,70 L160,262Z" fill="#fff8ec" stroke="#d9b76a" stroke-width="3"/>`;
+      g += `<path d="M14,262 L14,76 Q80,12 146,76 L146,262Z" fill="#bfe6ff"/>`;
+      g += `<circle cx="112" cy="70" r="14" fill="#ffe066"/>`;
+      g += `<path d="M14,150 q16,-8 33,0 t33,0 t33,0 t33,0 L146,196 L14,196Z" fill="#4ab0ff"/>`;
+      g += `<path d="M14,168 q16,-6 33,0 t33,0 t33,0 t33,0" fill="none" stroke="#fff" stroke-width="3" opacity=".7"/>`;
+      g += `<path d="M14,196 Q80,180 146,196 L146,262 L14,262Z" fill="#f6dfa4"/>`;
+      g += `<path d="M30,262 L40,236 L120,236 L130,262Z M40,236 L48,214 L112,214 L120,236" fill="#e8c98e" stroke="#c9a14a" stroke-width="2"/>`;
+      if (!open) for (let k = 0; k < 6; k++) g += `<path d="M${20 + k * 22},262 L${20 + k * 22},150 l9,-12 l9,12 L${38 + k * 22},262Z" fill="#fff" stroke="${o}" stroke-width="2"/>`;
+      if (!open) g += `<rect x="14" y="176" width="132" height="12" rx="4" fill="${a}" stroke="${o}" stroke-width="2"/><rect x="14" y="230" width="132" height="12" rx="4" fill="${a}" stroke="${o}" stroke-width="2"/>`;
+      g += `<path d="M0,70 Q80,-8 160,70" fill="none" stroke="${a}" stroke-width="10" stroke-linecap="round"/>`;
+      return g;
+    });
     // [emoji, scene, furniture that counts, furniture to add, x in room, y]
     const FX = {
       door: ['🚪', 'town', ['door'], 'door', 130, 452],
@@ -397,6 +412,7 @@
       cook: ['🍳', 'cook', ['stove'], 'stove', 430, 580],
       teeth: ['🪥', 'teeth', ['basin'], 'basin', 230, 580],
       bath: ['🛁', 'bath', ['bathtub'], 'bathtub', 640, 610],
+      shore: ['🏝️', 'beach', ['beachgate'], 'beachgate', 560, 452],
     };
     TT.FIXTURES = FX;
     const NEED_FX = { food: 'eat', clean: 'bath', teeth: 'teeth', energy: 'sleep', fun: 'chat' };
@@ -404,19 +420,19 @@
       const names = h.rooms.map((r, i) => (Hdef().rooms[i] || {}).name || '');
       const hasDressing = names.some(n => /dress/i.test(n));
       return names.map(n => /dress/i.test(n) ? ['dress', 'makeup'] : /bed/i.test(n) ? (hasDressing ? ['sleep'] : ['sleep', 'makeup', 'dress']) :
-        /kitchen/i.test(n) ? ['eat', 'cook'] : /bath/i.test(n) ? ['teeth', 'bath'] : /living|lounge/i.test(n) ? ['door', 'chat'] : []);
+        /kitchen/i.test(n) ? ['eat', 'cook'] : /bath/i.test(n) ? ['teeth', 'bath'] : /living|lounge/i.test(n) ? ['door', 'chat'] : /deck/i.test(n) ? ['shore'] : []);
     }
     function ensureFixtures(h) {
-      if (h.fxv === 2) return;
+      if (h.fxv === 3) return;
       h.items.forEach(i => { if (i.fx === 'bake') i.fx = 'cook'; }); // the stove now opens the cooking kitchen
       roomKinds(h).forEach((list, ri) => list.forEach(fx => {
         if (h.items.some(i => i.fx === fx)) return;
         const [, , ids, add, ox, oy] = FX[fx];
         const found = h.items.find(i => !i.fx && ids.includes(i.id) && Math.floor(i.x / RW) === ri);
-        if (found) { found.fx = fx; if (fx === 'door') found.y = oy; }
+        if (found) { found.fx = fx; if (fx === 'door' || fx === 'shore') found.y = oy; }
         else h.items.push({ u: h.uid++, id: add, x: ri * RW + ox, y: oy, w: 0, s: 1, f: 0, fx });
       }));
-      h.fxv = 2;
+      h.fxv = 3;
     }
 
     const toWorld = (x, y) => { const p = svg.createSVGPoint(); p.x = x; p.y = y; const m = svg.getScreenCTM(); return m ? p.matrixTransform(m.inverse()) : { x: 0, y: 0 }; };
@@ -530,7 +546,7 @@
 
     /* ---------- going to a spot ---------- */
     function goTo(it) {
-      me.pending = it; me.target = Math.max(60, Math.min(WORLD() - 60, it.x + (it.fx === 'door' ? 0 : -40)));
+      me.pending = it; me.target = Math.max(60, Math.min(WORLD() - 60, it.x + (it.fx === 'door' || it.fx === 'shore' ? 0 : -40)));
       Sfx.tap(); think(FX[it.fx][0], 0);
     }
     function arrive(it) {
@@ -538,9 +554,9 @@
       const sc = FX[it.fx][1];
       if (!SCENES[sc]) { think('🚧', 1500); return; }
       me.face = it.x >= me.x ? 1 : -1;
-      if (it.fx === 'door') {
+      if (it.fx === 'door' || it.fx === 'shore') {
         me.doorOpen = it.u; render(); Sfx.whoosh();
-        setTimeout(() => { me.doorOpen = null; Hs().x = Math.round(me.x); save(); go('town'); }, 650);
+        setTimeout(() => { me.doorOpen = null; Hs().x = Math.round(me.x); save(); go(sc); }, 650);
       } else {
         bounce('jump'); Sfx.sparkle(); think(FX[it.fx][0], 0);
         setTimeout(() => { Hs().x = Math.round(me.x); save(); go(sc); }, 520);
