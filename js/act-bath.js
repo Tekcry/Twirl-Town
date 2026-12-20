@@ -793,7 +793,7 @@
 .act.bath .bt-knob { transform-box: fill-box; transform-origin: 50% 70%; transition: transform .3s; }
 .act.bath .bt-tapg.on .bt-knob { transform: rotate(-70deg); }
 .act.bath .bt-tapg.glow .bt-knob { animation: btGlow 1s ease-in-out infinite; }
-@keyframes btGlow { 50% { transform: scale(1.25); filter: drop-shadow(0 0 4px #ffe066); } }
+@keyframes btGlow { 50% { transform: scale(1.25); } }
 .act.bath .bt-stream { opacity: 0; transition: opacity .2s; animation: btFlow .25s linear infinite; }
 .act.bath .bt-stream.on { opacity: .9; }
 @keyframes btFlow { to { stroke-dashoffset: -11; } }

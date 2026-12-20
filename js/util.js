@@ -20,6 +20,24 @@ window.TT = window.TT || {};
     return rgbToHex(r + (255 - r) * amt, g + (255 - g) * amt, b + (255 - b) * amt);
   }
   TT.shade = shade;
+
+  /* Clear drawn symbols for navigation and finishing (not emoji) */
+  const IC = {
+    back: '<path d="M20 12H5.5M11.5 5.5L5 12l6.5 6.5"/>',
+    home: '<path d="M3.5 11.5L12 4l8.5 7.5"/><path d="M6 10v10h12V10"/><path d="M10 20v-5.5h4V20"/>',
+    play: '<path d="M8 4.8v14.4L19.5 12z" fill="currentColor"/>',
+    check: '<path d="M4.5 12.8l4.8 4.8L19.8 7"/>',
+    close: '<path d="M6 6l12 12M18 6L6 18"/>',
+    left: '<path d="M15 4.5L7.5 12l7.5 7.5"/>',
+    right: '<path d="M9 4.5l7.5 7.5L9 19.5"/>',
+    replay: '<path d="M4.5 12a7.5 7.5 0 1 0 2.4-5.5"/><path d="M4 3.5v5h5"/>',
+    grid: '<rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/>',
+    edit: '<path d="M4.5 19.5l1-4.5L15.8 4.7a2 2 0 0 1 2.8 0l.7.7a2 2 0 0 1 0 2.8L9 18.5z"/><path d="M13.5 7l3.5 3.5"/>',
+    shuffle: '<path d="M4 7h3.5c4.5 0 5 10 9.5 10H20M4 17h3.5c1.6 0 2.6-1.3 3.5-3M14 9.8c.9-1.6 1.8-2.8 3-2.8H20"/><path d="M17.5 4.5L20 7l-2.5 2.5M17.5 14.5L20 17l-2.5 2.5"/>',
+    sound: '<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor"/><path d="M15.5 9a4.5 4.5 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/>',
+    mute: '<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor"/><path d="M16 9.5l5 5M21 9.5l-5 5"/>',
+  };
+  TT.icon = name => `<svg class="ic ic-${name}" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">${IC[name] || ''}</svg>`;
   // on touch screens a picked-up thing floats this far above the finger, so kids can see it
   TT.lift = e => (e && e.pointerType === 'touch' ? Math.round(Math.min(90, Math.max(64, innerHeight * .085))) : 0);
   // blend two hex colours: t = 0 gives a, t = 1 gives b
@@ -174,6 +192,11 @@ window.TT = window.TT || {};
     },
     tone(f, d, type = 'sine', vol = .15, when = 0, slide = 0) {
       const c = this.ctx; if (!c || !this.on) return;
+      // cap how many notes play at once so busy moments don't choke older tablets
+      const now = c.currentTime;
+      this.v = (this.v || []).filter(e => e > now);
+      if (this.v.length >= 14) return;
+      this.v.push(now + when + d + 0.03);
       const t = c.currentTime + when;
       const o = c.createOscillator(), g = c.createGain();
       o.type = type; o.frequency.setValueAtTime(f, t);
@@ -183,6 +206,7 @@ window.TT = window.TT || {};
       g.gain.exponentialRampToValueAtTime(0.0001, t + d);
       o.connect(g); g.connect(c.destination);
       o.start(t); o.stop(t + d + 0.03);
+      o.onended = () => { o.disconnect(); g.disconnect(); };
     },
     pop() { this.tone(480, .09, 'sine', .16, 0, 1.9); },
     tap() { this.tone(760, .05, 'triangle', .07); },

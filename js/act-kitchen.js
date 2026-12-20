@@ -387,7 +387,7 @@
   .k-oven.hot .k-cav::before { background: #ff7a3a; box-shadow: 0 0 12px 4px #ff9a3c; }
   .k-glow { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 65%, rgba(255,190,80,.85), rgba(255,130,40,.3) 60%, transparent 80%); opacity: 0; transition: opacity .6s; }
   .k-oven.hot .k-glow { opacity: 1; animation: kglw 1s ease-in-out infinite alternate; }
-  @keyframes kglw { to { filter: brightness(1.25); } }
+  @keyframes kglw { from { opacity: .75; } to { opacity: 1; } }
   .k-ovtray { position: absolute; left: 8%; right: 8%; bottom: 8%; display: none; }
   .k-ovtray.in { display: block; }
   .k-odoor { position: absolute; left: 6.2%; top: 26.5%; width: 87.6%; height: 67%; transform-origin: 50% 100%; transition: transform .55s ease; cursor: pointer; z-index: 2; }
@@ -397,8 +397,8 @@
   .k-timer { position: absolute; width: 17%; aspect-ratio: 1; left: 6%; top: 2.5%; z-index: 3; pointer-events: none; }
   .k-lamp { position: absolute; width: 5%; aspect-ratio: 1; left: 47.5%; top: 8%; border-radius: 50%; background: #e7c6da; z-index: 3; pointer-events: none; transition: background .3s; }
   .k-oven.hot .k-lamp { background: #ff5f5f; box-shadow: 0 0 10px 3px #ff8a8a; }
-  .kglow { animation: kglow2 1s ease-in-out infinite; }
-  @keyframes kglow2 { 50% { filter: drop-shadow(0 0 10px #ffe066) drop-shadow(0 0 4px #ffcf4a); } }
+  .kglow { filter: drop-shadow(0 0 8px #ffe066); animation: kglow2 1s ease-in-out infinite; }
+  @keyframes kglow2 { 50% { scale: 1.05; } }
   .k-ftray { position: absolute; z-index: 19; display: none; pointer-events: none; }
   .k-ftray.on { display: block; }
   .k-done { position: absolute; width: 76px; height: 76px; border-radius: 50%; border: none; background: #fff; font-size: 40px; box-shadow: 0 5px 0 rgba(150,90,170,.3), 0 0 0 6px #ffe066; display: none; place-items: center; z-index: 9; animation: playpulse 1.2s ease-in-out infinite; }
@@ -413,7 +413,7 @@
     const act = TT.Act.scene('eat', { back: 'house', steps: ['🧊', '🍽️', '😋'] });
     const st = act.stage, T = Clock();
     div('k-room', `<div class="k-win">${windowSvg()}</div>`, st);
-    const fr = div('k-fridge', `<div class="k-fin"><div class="k-grid"></div></div><div class="k-door"><b class="h1"></b><b class="h2"></b><span style="left:14%;top:12%">🍓</span><span style="left:18%;top:46%">⭐</span><span style="left:40%;top:64%">🌈</span><span style="left:14%;top:78%">🐱</span></div><button class="k-fclose" aria-label="Close the fridge">✖️</button>`, st);
+    const fr = div('k-fridge', `<div class="k-fin"><div class="k-grid"></div></div><div class="k-door"><b class="h1"></b><b class="h2"></b><span style="left:14%;top:12%">🍓</span><span style="left:18%;top:46%">⭐</span><span style="left:40%;top:64%">🌈</span><span style="left:14%;top:78%">🐱</span></div><button class="k-fclose" aria-label="Close the fridge">${TT.icon('close')}</button>`, st);
     const door = fr.querySelector('.k-door'), grid = fr.querySelector('.k-grid');
     const D = Diner(st, T);
     const plate = div('k-plate', plateSvg(), st);
@@ -1089,7 +1089,7 @@
     function buildDeco() {
       B.cups.forEach(c => { c.rise = 1; c.bake = 1; c.fill = 1; });
       const ccs = B.cups.map(c => div('k-cc', cupSvg(c, B.flav), layer));
-      const doneBtn = div('k-done', '😋', layer); doneBtn.setAttribute('role', 'button'); doneBtn.setAttribute('aria-label', 'Eat');
+      const doneBtn = div('k-done', TT.icon('check'), layer); doneBtn.setAttribute('role', 'button'); doneBtn.setAttribute('aria-label', 'Eat');
       doneBtn.addEventListener('click', () => { Sfx.pop(); go(4); });
       let cg = [];
       const redraw = i => { ccs[i].innerHTML = cupSvg(B.cups[i], B.flav); };

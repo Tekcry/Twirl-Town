@@ -60,14 +60,14 @@
   function shell(id, title, extraBtns = '') {
     const sec = document.createElement('section');
     sec.className = 'scene play ' + id; sec.id = 's-' + id;
-    sec.innerHTML = `<header class="topbar"><button class="btn-round home-btn" aria-label="Leave">🚪</button><h2 class="title">${title}</h2><div class="spacer"></div>${extraBtns}<button class="btn-round snd" aria-label="Sound"></button></header>
+    sec.innerHTML = `<header class="topbar"><button class="btn-round home-btn" aria-label="Leave">${TT.icon('back')}</button><h2 class="title">${title}</h2><div class="spacer"></div>${extraBtns}<button class="btn-round snd" aria-label="Sound"></button></header>
       <div class="stage"></div>
       <div class="drawer"><div class="tabs"></div><div class="carousel"></div><div class="hint">👆↔️ &nbsp; ✊ ➡️ 👧</div></div>`;
     $('#app').appendChild(sec);
     sec.querySelector('.home-btn').addEventListener('click', () => { Sfx.tap(); go(BACK[id] || 'house'); });
     return sec;
   }
-  function updateSoundBtns() { document.querySelectorAll('.snd').forEach(b => b.textContent = TT.state.sound ? '🔊' : '🔇'); }
+  function updateSoundBtns() { document.querySelectorAll('.snd').forEach(b => { b.innerHTML = TT.icon(TT.state.sound ? 'sound' : 'mute'); b.setAttribute('aria-label', TT.state.sound ? 'Sound on' : 'Sound off'); }); document.querySelectorAll('.ic-slot').forEach(e => { e.outerHTML = TT.icon(e.dataset.ic); }); }
   document.addEventListener('click', e => {
     if (e.target.closest('.snd')) { TT.state.sound = !TT.state.sound; Sfx.on = TT.state.sound; Sfx.init(); Sfx.tap(); updateSoundBtns(); save(); }
   });
@@ -84,8 +84,34 @@
     const sc = SCENES[name];
     if (sc.enter) sc.enter(from);
     renderAll();
+    checkSpeed();
   }
   TT.go = go;
+
+  /* Lighter effects for slower tablets: shortly after a scene opens, time ~1.5s of frames.
+     If it is clearly struggling, turn off purely decorative looping animations on this device. */
+  const LOWFX = 'twirltown-lowfx';
+  try { if (localStorage.getItem(LOWFX) === '1') document.documentElement.classList.add('lowfx'); } catch (_) { }
+  let speedT = 0;
+  function checkSpeed() {
+    if (document.documentElement.classList.contains('lowfx')) return;
+    clearTimeout(speedT);
+    speedT = setTimeout(() => {
+      if (document.hidden) return;
+      const f = []; let last = 0;
+      const step = t => {
+        if (last) f.push(t - last); last = t;
+        if (f.length < 90) return requestAnimationFrame(step);
+        f.sort((a, b) => a - b);
+        const mid = f[45];
+        if (mid > 24) { // under ~40 frames a second
+          document.documentElement.classList.add('lowfx');
+          try { localStorage.setItem(LOWFX, '1'); } catch (_) { }
+        }
+      };
+      requestAnimationFrame(step);
+    }, 1500);
+  }
   window.addEventListener('hashchange', () => go(location.hash.slice(1)));
 
   // everything that shows the character re-renders from the same state
@@ -121,7 +147,7 @@
 
   /* ================= WARDROBE ================= */
   (function () {
-    const sec = shell('wardrobe', '👗', '<button class="btn-round dice" aria-label="Surprise me">🎲</button>');
+    const sec = shell('wardrobe', '👗', '<button class="btn-round dice" aria-label="Surprise me">' + TT.icon('shuffle') + '</button>');
     const stage = sec.querySelector('.stage');
     stage.dataset.drop = 'char';
     stage.innerHTML = `<div class="mirror"></div><div class="podium"></div>` + charSvg('-10 -14 320 600');
@@ -153,7 +179,7 @@
 
   /* ================= HAIR SALON ================= */
   (function () {
-    const sec = shell('hair', '💇‍♀️', '<button class="btn-round dice" aria-label="Surprise me">🎲</button>');
+    const sec = shell('hair', '💇‍♀️', '<button class="btn-round dice" aria-label="Surprise me">' + TT.icon('shuffle') + '</button>');
     const stage = sec.querySelector('.stage');
     stage.dataset.drop = 'char';
     stage.innerHTML = `<div class="salon-mirror"></div>` + charSvg('20 -10 260 360') + miniMe();
@@ -335,12 +361,12 @@
 
   /* ================= HOUSE: walk around, tap a spot to do things there ================= */
   (function () {
-    const sec = shell('house', '', '<button class="btn-round deco-btn" aria-label="Decorate">🪄</button>');
+    const sec = shell('house', '', '<button class="btn-round deco-btn" aria-label="Decorate">' + TT.icon('edit') + '</button>');
     sec.classList.add('drawer-closed');
-    const homeBtn = sec.querySelector('.home-btn'); homeBtn.textContent = '⏸️'; homeBtn.setAttribute('aria-label', 'Pause');
+    const homeBtn = sec.querySelector('.home-btn'); homeBtn.innerHTML = TT.icon('home'); homeBtn.setAttribute('aria-label', 'Title');
     const stage = sec.querySelector('.stage');
     stage.innerHTML = `<svg class="house-svg" data-drop="house" preserveAspectRatio="xMidYMax slice"></svg>
-      <button class="walk-btn left" aria-label="Walk left">◀</button><button class="walk-btn right" aria-label="Walk right">▶</button>
+      <button class="walk-btn left" aria-label="Walk left">${TT.icon('left')}</button><button class="walk-btn right" aria-label="Walk right">${TT.icon('right')}</button>
       <div class="trash" aria-label="Bin">🗑️</div><div class="room-name"></div>`;
     sec.querySelector('.hint').innerHTML = '👆↔️ &nbsp; ✊ ➡️ 🏠';
     const svg = stage.querySelector('.house-svg');
@@ -397,7 +423,9 @@
     const clampCam = () => { cam.x = Math.max(-30, Math.min(WORLD() - cam.vw + 30, cam.x)); if (cam.vw > WORLD()) cam.x = (WORLD() - cam.vw) / 2; };
     // phones in portrait see more of the room, with sky and roof above it
     cam.vh = HH;
-    const setView = () => svg.setAttribute('viewBox', `${cam.x.toFixed(1)} ${(HH - cam.vh).toFixed(1)} ${cam.vw.toFixed(1)} ${cam.vh.toFixed(1)}`);
+    // only touch the picture when something actually moved (older iPads redraw the whole house otherwise)
+    let lastVB = '';
+    const setView = () => { const vb = `${cam.x.toFixed(1)} ${(HH - cam.vh).toFixed(1)} ${cam.vw.toFixed(1)} ${cam.vh.toFixed(1)}`; if (vb !== lastVB) { lastVB = vb; svg.setAttribute('viewBox', vb); } };
     function measure() {
       const r = svg.getBoundingClientRect(); if (!(r.height > 0)) return;
       const ar = r.width / r.height;
@@ -450,12 +478,16 @@
       svg.innerHTML = s;
       placeMe(); showWant();
     }
+    let lastPose = '';
     function placeMe() {
       const g = svg.querySelector('#hchar'); if (!g) return;
+      const key = `${me.x.toFixed(1)}|${me.face}|${me.walking}|${me.amt > .01 ? me.phase.toFixed(2) + me.amt.toFixed(2) : 0}`;
+      if (key === lastPose && g._placed) return;
+      lastPose = key; g._placed = true;
       g.setAttribute('transform', `translate(${me.x.toFixed(1)} ${CHAR_Y})`);
       g.firstElementChild.setAttribute('transform', `scale(${(K * me.face).toFixed(2)} ${K})`);
       g.classList.toggle('walking', me.walking);
-      TT.poseRig(g, me.phase, me.amt);
+      TT.poseRig(g, me.phase, me.amt > .01 ? me.amt : 0);
       const t = svg.querySelector('#hthink'); if (t) t.setAttribute('transform', `translate(${(me.x + 62).toFixed(1)} ${CHAR_Y - 600 * K - 6})`);
     }
     function roomIndex() { return Math.max(0, Math.min(NR() - 1, Math.floor((cam.x + cam.vw / 2) / RW))); }

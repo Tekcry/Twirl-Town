@@ -62,8 +62,9 @@
   .hair .hv-towel { transform-box: fill-box; transform-origin: 50% 80%; animation: hvwrap .5s cubic-bezier(.3,1.6,.5,1); }
   .hair .hv-towel.off { transition: transform .35s, opacity .35s; transform: translateY(-60px) scale(1.2); opacity: 0; }
   @keyframes hvwrap { from { transform: scale(.4) rotate(-20deg); opacity: 0; } }
-  .hair .hv-head { transform-box: view-box; transform-origin: 150px 200px; animation: hvbreath 3.2s ease-in-out infinite; }
-  @keyframes hvbreath { 50% { transform: translateY(-1.5px) rotate(.6deg); } }
+  .hair .hv-head { transform-box: view-box; transform-origin: 150px 200px; }
+  .hair .hv-svg { will-change: transform; animation: hvbreath 3.2s ease-in-out infinite; }
+  @keyframes hvbreath { 50% { transform: translateY(-1.5px); } }
   .hair .hv-head.giggle { animation: hvgig .9s ease; }
   @keyframes hvgig { 15%, 45%, 75% { transform: rotate(-3deg) translateY(-3px); } 30%, 60%, 90% { transform: rotate(3deg); } }
   .hair .hv-face { cursor: pointer; }
@@ -76,7 +77,7 @@
   .hair .hv-snip.paint { animation: hvpaint 1s ease-out forwards; }
   @keyframes hvpaint { 0% { transform: translate(-50%, -50%) scale(.3) rotate(-30deg); } 30% { transform: translate(-50%, -50%) scale(1.3) rotate(10deg); } 70% { transform: translate(-50%, -50%) scale(1.1) rotate(-6deg); opacity: 1; } 100% { transform: translate(-50%, -90%) scale(.8); opacity: 0; } }
   .hair .hv-mbtn { position: absolute; left: 10px; top: 72px; z-index: 6; width: 64px; height: 64px; font-size: 34px; }
-  .hair .hv-mbtn.glow { animation: toolglow 1s ease-in-out infinite; }
+  .hair .hv-mbtn.glow { filter: drop-shadow(0 0 10px #ffe066); animation: glowpop 1s ease-in-out infinite; }
   .hair .hv-hm { position: absolute; left: 70%; top: 72%; z-index: 7; width: min(42vw, 34vh, 240px); aspect-ratio: 200 / 300; transform: translate(-50%, -50%) rotate(-12deg); animation: hvhm .6s cubic-bezier(.3,1.5,.5,1); cursor: pointer; filter: drop-shadow(0 14px 20px rgba(90,40,110,.35)); }
   .hair .hv-hm.out { transition: transform .35s, opacity .35s; transform: translate(-50%, 30%) scale(.5) rotate(20deg); opacity: 0; }
   .hair .hv-hm svg { width: 100%; height: 100%; overflow: visible; }
@@ -100,7 +101,7 @@
   const ov = document.createElement('div'); ov.className = 'hv';
   stage.appendChild(ov);
   const mbtn = document.createElement('button');
-  mbtn.className = 'btn-round hv-mbtn'; mbtn.setAttribute('aria-label', 'Mirror'); mbtn.textContent = '🪞';
+  mbtn.className = 'btn-round hv-mbtn'; mbtn.setAttribute('aria-label', 'Done'); mbtn.innerHTML = TT.icon('check');
   stage.appendChild(mbtn);
   mbtn.addEventListener('click', () => { Sfx.init(); handMirror(); });
 
@@ -232,7 +233,7 @@
   const defsMarkup = (fullWet) => `<defs>
       <radialGradient id="hvSoftW"><stop offset=".5" stop-color="#fff" stop-opacity="1"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
       <radialGradient id="hvSoftK"><stop offset=".45" stop-color="#000" stop-opacity="1"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
-      <mask id="hvWetM" maskUnits="userSpaceOnUse" x="-200" y="-300" width="700" height="800">${fullWet ? '<rect x="-200" y="-300" width="700" height="800" fill="#fff"/>' : ''}<g class="hv-spots"></g></mask>
+      <mask id="hvWetM" maskUnits="userSpaceOnUse" x="-60" y="-60" width="420" height="400"><image class="hv-spots" data-full="${fullWet ? 1 : 0}" x="-60" y="-60" width="420" height="400" preserveAspectRatio="none"/></mask>
     </defs>`;
   const CAPE = `<path d="M22,440 L28,292 C34,246 86,222 150,222 C214,222 266,246 272,292 L278,440 Z" fill="#ff9fd0" stroke="${shade('#ff9fd0', -0.3)}" stroke-width="3"/>` +
     [[80, 262], [120, 246], [180, 246], [220, 262], [104, 286], [150, 270], [196, 286]].map(([x, y]) => `<path d="${TT.STAR}" transform="translate(${x} ${y}) scale(7)" fill="#fff" opacity=".85"/>`).join('') +
@@ -309,18 +310,39 @@
     V.spots = V.svg.querySelector('.hv-spots');
     V.towelG = V.svg.querySelector('.hv-towelG');
     V.tools = []; V.spotList = [];
+    maskInit();
     drawFace();
     V.svg.addEventListener('pointerdown', svgDown);
     V.svg.addEventListener('pointermove', svgMove);
     V.svg.addEventListener('pointerup', svgUp); V.svg.addEventListener('pointercancel', svgUp);
     later(() => ov.classList.remove('fade'), 600);
   }
+  /* Wet/dry spots are painted into one small canvas that becomes the mask image.
+     (Hundreds of soft SVG circles in a live mask made older iPads crawl.) */
+  const MK = .5; // canvas px per svg unit
+  function maskInit() {
+    const c = V.mc || (V.mc = document.createElement('canvas'));
+    c.width = Math.round(420 * MK); c.height = Math.round(400 * MK);
+    V.mx = c.getContext('2d'); V.mx.clearRect(0, 0, c.width, c.height);
+    if (V.spots && V.spots.dataset.full === '1') maskFill();
+    maskFlush(true);
+  }
+  function maskFill() { V.mx.fillStyle = '#fff'; V.mx.fillRect(0, 0, V.mc.width, V.mc.height); maskFlush(true); }
+  function maskFlush(now) {
+    if (now) { clearTimeout(V.mflushT); V.mflushT = 0; if (V.spots && V.mc) V.spots.setAttribute('href', V.mc.toDataURL()); return; }
+    if (!V.mflushT) V.mflushT = setTimeout(() => maskFlush(true), 120);
+  }
   function addSpot(q, r, fill, op = 1) {
+    if (!V.mx) return;
     const last = V.spotList[V.spotList.length - 1];
-    if (V.spotList.length > 700) return;
-    if (op >= 1 && last && Math.hypot(last.x - q.x, last.y - q.y) < 9) return;
-    el('circle', { cx: q.x.toFixed(1), cy: q.y.toFixed(1), r, fill, opacity: op }, V.spots);
-    V.spotList.push(q);
+    if (last && Math.hypot(last.x - q.x, last.y - q.y) < 7 && op >= 1) return;
+    V.spotList.push(q); if (V.spotList.length > 40) V.spotList.shift();
+    const x = (q.x + 60) * MK, y = (q.y + 60) * MK, rr = r * MK, white = /SoftW/.test(fill);
+    const g = V.mx.createRadialGradient(x, y, 0, x, y, rr);
+    const col = white ? '255,255,255' : '0,0,0', inner = white ? .5 : .45;
+    g.addColorStop(0, `rgba(${col},${op})`); g.addColorStop(inner, `rgba(${col},${op})`); g.addColorStop(1, `rgba(${col},0)`);
+    V.mx.fillStyle = g; V.mx.beginPath(); V.mx.arc(x, y, rr, 0, Math.PI * 2); V.mx.fill();
+    maskFlush();
   }
   function splash(q, col = '#7cc8ff', n = 3) {
     for (let i = 0; i < n; i++) {
@@ -353,7 +375,7 @@
       if (wet - V.wetDrawn > .04) { V.wetDrawn = wet; redrawFan(wet); }
       if (frac(p => p.w >= 1) > .86) {
         V.tick = null; dropTools(); redrawFan(1); V.wetDrawn = 1;
-        V.spots.innerHTML = '<rect x="-200" y="-300" width="700" height="800" fill="#fff"/>';
+        maskFill();
         Sfx.sparkle(); setExpr('happy', 1200); emote('💧😌', 226, 112);
         later(stepShampoo, 1300);
       }
@@ -396,7 +418,7 @@
     V.idleHint = () => { const d2 = V.svg.querySelector('.hv-dol') || V.svg.querySelector('.hv-fringe'); if (d2) TT.Act.hint(d2, ov); };
   }
   function addFoam(x, y, big) {
-    if (V.foamN > 420) return;
+    if (V.foamN > 240) return;
     const fg = V.svg.querySelector('.hv-foam'), r = big ? rnd(9, 15) : rnd(4, 8);
     const g = el('g', { class: 'hv-f', 'data-x': x.toFixed(0), 'data-y': y.toFixed(0) }, fg);
     g.innerHTML = `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r.toFixed(1)}" fill="#fff" stroke="#cfe6ff" stroke-width="1.6"/><circle cx="${(x - r * .35).toFixed(1)}" cy="${(y - r * .35).toFixed(1)}" r="${(r * .25).toFixed(1)}" fill="#e3f3ff"/>`;
@@ -538,7 +560,7 @@
 
   /* ================= 5. blow-dry ================= */
   function stepDry() {
-    setStep(4); setExpr(null);
+    setStep(4); setExpr(null); V.flatDrawn = 0;
     later(() => emote('💨❓', 222, 74), 200);
     const t = mkTool({
       html: DRYER, w: 122, h: 148, grab: [.86, .2], tgt: [.39, 1],
@@ -557,7 +579,7 @@
       if (++n % 12 === 0) V.drip();
       const h = V.held; if (!h || V.step !== 4) return;
       const q = toSvg(h.p);
-      Sfx.tone(rnd(140, 170), .07, 'sawtooth', .012); if (n % 9 === 0) Sfx.whoosh();
+      if (n % 3 === 0) Sfx.tone(rnd(140, 170), .16, 'sawtooth', .012); if (n % 9 === 0) Sfx.whoosh();
       if (n % 3 === 0) { // warm air puffs
         const w = el('path', { d: `M${(q.x - 10).toFixed(1)},${(q.y - 8).toFixed(1)} q5,-5 10,0 q5,5 10,0`, stroke: Math.random() < .5 ? '#ffb38a' : '#ff9fd0', 'stroke-width': 3, fill: 'none', 'stroke-linecap': 'round', class: 'hv-warm' }, V.fx);
         w.style.setProperty('--dx', rnd(-20, 20) + 'px'); setTimeout(() => w.remove(), 620);
@@ -567,7 +589,7 @@
       if (!hit) return;
       addSpot(q, 50, 'url(#hvSoftK)', .11);
       if (V.expr !== 'happy' && V.expr !== 'surprised') setExpr('happy');
-      const dry = 1 - avg('w'); flatten(dry);
+      const dry = 1 - avg('w'); if (Math.abs(dry - (V.flatDrawn || 0)) > .03) { V.flatDrawn = dry; flatten(dry); }
       if (frac(p => p.w < .2) > .9) {
         V.tick = null; dropTools(); V.drip = null;
         V.svg.querySelectorAll('.hv-wetg').forEach(g => { g.style.opacity = '0'; });
@@ -673,6 +695,9 @@
     }, 50);
     stepWash();
   }
+
+  // test hook: jump straight to the blow-dry (used by the performance check)
+  TT.hairDebug = { dry() { clearTimers(); dropTools(); V.tick = null; V.idleHint = null; buildChair(); flatten(0); stepDry(); } };
 
   A.SCENES.hair = Object.assign({}, orig, {
     enter(from) {

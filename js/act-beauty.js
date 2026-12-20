@@ -45,7 +45,7 @@
   }
   function div(parent, cls, html) { const d = document.createElement('div'); d.className = 'bt-x ' + cls; if (html) d.innerHTML = html; parent.appendChild(d); return d; }
   function btn(parent, emoji, cls, fn) {
-    const b = document.createElement('button'); b.className = 'bt-x bt-btn ' + cls; b.textContent = emoji; b.setAttribute('aria-label', emoji);
+    const b = document.createElement('button'); b.className = 'bt-x bt-btn ' + cls; if (/^[a-z]+$/.test(emoji)) { b.innerHTML = TT.icon(emoji); b.setAttribute('aria-label', emoji); } else { b.textContent = emoji; b.setAttribute('aria-label', emoji); }
     b.addEventListener('pointerdown', e => e.stopPropagation());
     b.addEventListener('click', e => { e.stopPropagation(); Sfx.init(); Sfx.pop(); fn(b); });
     parent.appendChild(b); return b;
@@ -195,7 +195,7 @@
 .bt-brush.dry .drip { display: none; }
 .bt-open { position: absolute; z-index: 7; pointer-events: none; }
 .bt-open svg, .bt-decor svg { width: 100%; height: 100%; }
-.bt-open.glow { animation: toolglow 1s ease-in-out infinite; }
+.bt-open.glow { filter: drop-shadow(0 0 10px #ffe066); animation: glowpop 1s ease-in-out infinite; }
 .bt-decor { position: absolute; z-index: 5; pointer-events: none; }
 .bt-fan .wind { opacity: 0; transition: opacity .2s; }
 .bt-fan.held .wind { opacity: 1; }
@@ -222,7 +222,7 @@
 .bt-jar.open .lid { transform: translate(14px, -30px) rotate(28deg); }
 .bt-tap { position: absolute; z-index: 8; cursor: pointer; touch-action: manipulation; filter: drop-shadow(0 6px 8px rgba(90, 40, 110, .25)); }
 .bt-tap svg { width: 100%; height: 100%; overflow: visible; pointer-events: none; }
-.bt-tap.glow { animation: toolglow 1s ease-in-out infinite; }
+.bt-tap.glow { filter: drop-shadow(0 0 10px #ffe066); animation: glowpop 1s ease-in-out infinite; }
 .bt-tap.spent { opacity: .6; }
 .bt-mbrush.done { opacity: .6; }
 @media (max-width: 440px) {
@@ -489,7 +489,7 @@
         NI.forEach(n => { const q = nailStage(n, .2); sparkleAt(stage, q.x, q.y, 3); });
         ok.classList.add('glow'); feel('😍');
       });
-      const ok = btn(stage, '👍', 'bt-ok', () => toStep(3));
+      const ok = btn(stage, 'check', 'bt-ok', () => toStep(3));
       F.layout = z => {
         if (z.land) { place(panel, z.w - z.side / 2 - 80, z.h / 2 - 140); place(ok, z.w - z.side / 2 - 34, z.h / 2 + 130); }
         else { place(panel, z.w / 2 - 150, z.h - 158); place(ok, z.w / 2 + 92, z.h - 150 + 34); }
@@ -527,7 +527,7 @@
               const nn = L()[i]; nn.c = F.color; nn.art = null; nn.gem = null;
               F.cov[i] = 0; F.covC[i] = null; F.wet[i] = true; F.dry[i] = 0; F.painted++;
               commit(); dingSnd(i); const q = nailStage(NI[i]); sparkleAt(stage, q.x, q.y, 6);
-              if (!ok) ok = btn(stage, '👍', 'bt-ok glow', () => toStep(4)), relayout();
+              if (!ok) ok = btn(stage, 'check', 'bt-ok glow', () => toStep(4)), relayout();
               if (F.wet.every(Boolean) && L().every(x => x.c)) { Sfx.sparkle(); feel('😍💅'); next(1500); }
               else if (F.painted === 1) feel('💖');
             }
@@ -604,7 +604,7 @@
         if (keep && first < 0) first = k;
       });
       drawer.show(first < 0 ? 0 : first);
-      const done = btn(stage, '🙌', 'bt-done glow', () => celebrate());
+      const done = btn(stage, 'check', 'bt-done glow', () => celebrate());
       F.layout = z => { place(done, z.land ? z.side / 2 - 34 : 12, z.land ? z.h / 2 - 34 : 10); };
       relayout();
       T.later(() => feel('💎', { think: true }), 300);
@@ -881,7 +881,7 @@
       // drawer tabs: brush tabs first
       let first = drawer.tabs.findIndex(t => /shadow/i.test(t.label || '') || t.icon === '👁️');
       drawer.show(first < 0 ? 0 : first);
-      mirrorBtn = btn(stage, '🪞', 'bt-mirror' + (F.applied ? ' glow' : ''), () => toStep(3));
+      mirrorBtn = btn(stage, 'check', 'bt-mirror' + (F.applied ? ' glow' : ''), () => toStep(3));
       F.layout = z => {
         place(mirrorBtn, 10, 10);
         const b = stage.querySelector('.bt-mbrush');

@@ -14,10 +14,10 @@
   const name = () => S().buddy.name;
 
   const GAMES = [
-    { id: 'bubbles', icon: '🫧', name: 'Bubble Pop', col: 'b7', tip: '🫧👉', best: v => v ? `🏆 ${v}` : '▶️' },
-    { id: 'memory', icon: '🃏', name: 'Memory Match', col: 'b2', tip: '🃏🃏', best: v => v ? `🏆 ${v}` : '▶️' },
-    { id: 'stars', icon: '🌟', name: 'Star Catcher', col: 'b6', tip: '⭐🙌', best: v => v ? `🏆 ${v}` : '▶️' },
-    { id: 'copy', icon: '🎹', name: 'Copy Me', col: 'b3', tip: '🎹👂', best: v => v ? `🏆 ${v}` : '▶️' },
+    { id: 'bubbles', icon: '🫧', name: 'Bubble Pop', col: 'b7', tip: '🫧👉', best: v => v ? `🏆 ${v}` : TT.icon('play') },
+    { id: 'memory', icon: '🃏', name: 'Memory Match', col: 'b2', tip: '🃏🃏', best: v => v ? `🏆 ${v}` : TT.icon('play') },
+    { id: 'stars', icon: '🌟', name: 'Star Catcher', col: 'b6', tip: '⭐🙌', best: v => v ? `🏆 ${v}` : TT.icon('play') },
+    { id: 'copy', icon: '🎹', name: 'Copy Me', col: 'b3', tip: '🎹👂', best: v => v ? `🏆 ${v}` : TT.icon('play') },
   ];
   function showPicker() {
     stop(); play.innerHTML = ''; play.classList.remove('show'); pickr.classList.add('show');
@@ -42,7 +42,7 @@
   function stop() { cancelAnimationFrame(raf); timers.forEach(clearTimeout); timers = []; if (cur && cur.end) cur.end(); cur = null; }
   function frame(g, hud) {
     pickr.classList.remove('show'); play.classList.add('show');
-    play.innerHTML = `<div class="g-hud"><button class="btn-round g-back" aria-label="Back to games">⬅️</button><div class="g-title">${g.icon}</div><div class="g-score">${hud}</div></div><div class="g-area"></div>`;
+    play.innerHTML = `<div class="g-hud"><button class="btn-round g-back" aria-label="Back to games">${TT.icon('back')}</button><div class="g-title">${g.icon}</div><div class="g-score">${hud}</div></div><div class="g-area"></div>`;
     play.querySelector('.g-back').addEventListener('click', () => { Sfx.tap(); TT.Voice.stop(); showPicker(); });
     return play.querySelector('.g-area');
   }
@@ -55,7 +55,7 @@
     TT.buddyBump && TT.buddyBump('fun', 20);
     const area = play.querySelector('.g-area');
     const ov = document.createElement('div'); ov.className = 'g-end';
-    ov.innerHTML = `<div class="g-endbox"><div class="g-big">${isBest ? '🏆' : '🌟'}</div><h3>${line}</h3><div class="g-btns"><button class="hbtn b7 again" aria-label="Again">🔁</button><button class="hbtn b2 other" aria-label="Games">🎮</button></div></div>`;
+    ov.innerHTML = `<div class="g-endbox"><div class="g-big">${isBest ? '🏆' : '🌟'}</div><h3>${line}</h3><div class="g-btns"><button class="hbtn b7 again" aria-label="Again">${TT.icon('replay')}</button><button class="hbtn b2 other" aria-label="Games">${TT.icon('grid')}</button></div></div>`;
     area.appendChild(ov);
     ov.querySelector('.again').addEventListener('click', () => { Sfx.pop(); start(g.id); });
     ov.querySelector('.other').addEventListener('click', () => { Sfx.pop(); showPicker(); });

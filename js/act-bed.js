@@ -586,7 +586,7 @@
   function openBook() {
     setPhase('reading'); TT.Act.unhint(); page = 0; Sfx.whoosh();
     bookEl = document.createElement('div'); bookEl.className = 'bd-book';
-    bookEl.innerHTML = `<div class="bd-spread"><div class="bd-pic"></div><div class="bd-spine"></div><div class="bd-leaf"></div></div><div class="bd-dots">${STORY.map(() => '<i></i>').join('')}</div><div class="bd-next">▶️</div>`;
+    bookEl.innerHTML = `<div class="bd-spread"><div class="bd-pic"></div><div class="bd-spine"></div><div class="bd-leaf"></div></div><div class="bd-dots">${STORY.map(() => '<i></i>').join('')}</div><div class="bd-next">${TT.icon('right')}</div>`;
     stage.appendChild(bookEl);
     bookG.style.opacity = 0;
     placeBook(true);

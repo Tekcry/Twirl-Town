@@ -53,7 +53,7 @@
     scene(id, { back = 'house', steps = [], cls = '' } = {}) {
       const sec = document.createElement('section');
       sec.className = `scene act ${id} ${cls}`; sec.id = 's-' + id;
-      sec.innerHTML = `<header class="topbar"><button class="btn-round exit-btn" aria-label="Leave">🚪</button><div class="steps"></div><div class="spacer"></div><button class="btn-round snd" aria-label="Sound"></button></header><div class="stage act-stage"></div>`;
+      sec.innerHTML = `<header class="topbar"><button class="btn-round exit-btn" aria-label="Back">${TT.icon('back')}</button><div class="steps"></div><div class="spacer"></div><button class="btn-round snd" aria-label="Sound"></button></header><div class="stage act-stage"></div>`;
       document.getElementById('app').appendChild(sec);
       const stage = sec.querySelector('.stage');
       const stepsEl = sec.querySelector('.steps');
