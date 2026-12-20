@@ -134,7 +134,7 @@
     // bench with folded towels and a rubber duck
     s += `<rect x="196" y="400" width="96" height="12" rx="6" fill="#ffb38a" stroke="#d9804f" stroke-width="3"/>` + L('M206,412 L206,440 M282,412 L282,440', '#d9804f', 6);
     [['#ff8fc7', 380], ['#7cc8ff', 388], ['#ffd24a', 396]].forEach(([c, y], i) => { s += `<rect x="${206 + i * 3}" y="${y - 6}" width="${58 - i * 6}" height="12" rx="6" fill="${c}" stroke="${shade(c, -.25)}" stroke-width="2.5"/>`; });
-    s += `<g transform="translate(300 418) scale(.32)">` + P('M10,56 Q16,64 24,62 Q22,92 56,92 Q90,92 92,66 Q93,52 80,50 Q70,58 54,56 Q34,56 10,56Z', '#ffd84a', '#d4a017', 'stroke-width="6"') + C(68, 34, 19, '#ffd84a', '#d4a017', 'stroke-width="6"') + P('M84,36 Q99,36 98,42 Q94,48 82,44Z', '#ff9a3c', '#d4701a') + C(73, 30, 3.6, '#2b2330') + `</g>`;
+    // (the rubber duck on the bench is its own little bobbing layer)
     // water slide on the walkway
     s += L('M708,354 L708,440', '#9aa6bd', 10) + L('M708,354 L708,440', '#e8eef8', 5);
     s += L('M528,440 L528,226 M570,440 L570,226', '#ff8a3d', 8);
@@ -166,6 +166,7 @@
     `<div class="pl-dglow"></div>` +
     `<svg class="pl-door" viewBox="0 0 72 128" preserveAspectRatio="none"><rect x="2" y="2" width="68" height="124" rx="7" fill="#c9a7ff" stroke="#8b5cf6" stroke-width="4"/><rect x="12" y="14" width="48" height="40" rx="8" fill="#e3d4ff"/>${at(TT.HEART, 36, 84, 18, '#ff8fc7', '#d0569a', 2)}<circle cx="58" cy="70" r="5" fill="#ffd24a"/></svg>` +
     `<svg class="pl-board" viewBox="990 296 320 74" preserveAspectRatio="none"><path class="pl-bpath" fill="#4ab0ff" stroke="#2a7fd0" stroke-width="3.5" stroke-linejoin="round"/><path class="pl-bline" fill="none" stroke="#fff" stroke-width="3" opacity=".8"/></svg>` +
+    `<div class="pl-duck"><svg viewBox="0 0 106 106">${P('M10,56 Q16,64 24,62 Q22,92 56,92 Q90,92 92,66 Q93,52 80,50 Q70,58 54,56 Q34,56 10,56Z', '#ffd84a', '#d4a017', 'stroke-width="6"') + C(68, 34, 19, '#ffd84a', '#d4a017', 'stroke-width="6"') + P('M84,36 Q99,36 98,42 Q94,48 82,44Z', '#ff9a3c', '#d4701a') + C(73, 30, 3.6, '#2b2330')}</svg></div>` +
     `<div class="pl-mark pl-msteps"></div><div class="pl-mark pl-medge"></div>` +
     `<div class="pl-dots"><i></i><i></i><i></i><i></i><i></i></div>` +
     `<div class="pl-sprites"></div>` +
@@ -178,6 +179,7 @@
   const boardEl = cam.querySelector('.pl-board'), bpath = boardEl.querySelector('.pl-bpath'), bline = boardEl.querySelector('.pl-bline');
   const mSteps = cam.querySelector('.pl-msteps'), mEdge = cam.querySelector('.pl-medge'), dotsEl = cam.querySelector('.pl-dots');
   const sprL = cam.querySelector('.pl-sprites'), waterEl = cam.querySelector('.pl-water'), surfEl = cam.querySelector('.pl-surf');
+  const duck = cam.querySelector('.pl-duck');
   const cue = cam.querySelector('.pl-cue'), fxL = cam.querySelector('.pl-fxl'), emL = cam.querySelector('.pl-eml'), tray = stage.querySelector('.pl-tray');
 
   /* ---------- camera: world units to screen ---------- */
@@ -187,12 +189,18 @@
   function pw(el, x, y, w, h) { el.style.left = ((x - X0) * k) + 'px'; el.style.top = ((y - Y0) * k) + 'px'; if (w != null) { el.style.width = (w * k) + 'px'; el.style.height = (h * k) + 'px'; } }
 
   /* ---------- sprites: little SVG layers moved by transform ---------- */
-  function sprite(el, w, h, px = w / 2, py = h / 2) { el.classList.add('pl-spr'); sprL.appendChild(el); return { el, w, h, px, py, x: 0, y: 0, rot: 0, sx: 1, sy: 1, bob: 0, seed: Math.random() * 6, last: '', hide: false }; }
+  // the outer div is moved every frame; the svg inside is free for glows, wiggles and rubbing
+  function sprite(svg, w, h, px = w / 2, py = h / 2) { const el = document.createElement('div'); el.className = 'pl-spr'; el.appendChild(svg); sprL.appendChild(el); return { el, svg, w, h, px, py, x: 0, y: 0, rot: 0, sx: 1, sy: 1, bob: 0, seed: Math.random() * 6, last: '', hide: false }; }
   function size(sp) { sp.el.style.width = (sp.w * k) + 'px'; sp.el.style.height = (sp.h * k) + 'px'; sp.el.style.transformOrigin = `${sp.px * k}px ${sp.py * k}px`; sp.last = ''; }
   function place(sp, t) {
     const y = sp.y + (sp.bob ? Math.sin(t / 650 + sp.seed) * sp.bob : 0);
     const tr = `translate3d(${((sp.x - X0 - sp.px) * k).toFixed(1)}px,${((y - Y0 - sp.py) * k).toFixed(1)}px,0) rotate(${sp.rot.toFixed(1)}deg) scale(${sp.sx.toFixed(3)},${sp.sy.toFixed(3)})`;
     if (tr !== sp.last) { sp.el.style.transform = tr; sp.last = tr; }
+  }
+  // a little squash and stretch when something is used (on the inner svg, never the moved layer)
+  function react(sp) {
+    const el = sp.svg || sp; if (!el.animate || document.documentElement.classList.contains('lowfx')) return;
+    try { el.animate([{ scale: '1 1' }, { scale: '1.22 .8', offset: .3 }, { scale: '.9 1.1', offset: .6 }, { scale: '1 1' }], { duration: 420, easing: 'ease-out' }); } catch (_) { }
   }
   const svgEl = (vb, inner, cls) => { const s = document.createElementNS(NS, 'svg'); s.setAttribute('viewBox', vb); s.setAttribute('class', cls); s.innerHTML = inner; return s; };
 
@@ -235,13 +243,13 @@
     a.arms = TT.isSwim(st);
     let s = a.ring ? ringBack(a.ring) : '';
     s += `<g class="pl-rig${a.arms ? ' noarms' : ''}">${TT.renderRig(st, { expr: a.expr }, a.uid)}</g>`;
-    if (a.wet && !st.outfit.hat) s += wetArt();
+    if (a.wet && !st.outfit.hat) s += `<g opacity="${(1 - (a.dryLvl || 0) * .25).toFixed(2)}">${wetArt()}</g>`;
     if (a.ring) s += ringFront(a.ring);
     if (a.arms) s += armsArt(st.skin, a.hold);
     s += puffArt(st.skin);
     if (a.towel) s += towelArt();
-    a.el.innerHTML = s;
-    a.rigEl = a.el.querySelector('.pl-rig'); a.aL = a.el.querySelector('.armL'); a.aR = a.el.querySelector('.armR'); a.puffEl = a.el.querySelector('.pl-puff');
+    a.svg.innerHTML = s;
+    a.rigEl = a.svg.querySelector('.pl-rig'); a.aL = a.svg.querySelector('.armL'); a.aR = a.svg.querySelector('.armR'); a.puffEl = a.svg.querySelector('.pl-puff');
     a.armKey = ''; a.legKey = '';
     if (a.puff) a.puffEl.setAttribute('display', 'inline');
     limbs(a, now(), 0);
@@ -270,7 +278,7 @@
       case 'up': l = r = 170; break;
       case 'tuck': l = r = -28; break;
       case 'float': l = r = 74; break;
-      case 'hold': l = 30; r = 172; break;
+      case 'hold': l = 30; r = 148; break;
       case 'hit': l = 40; r = 160; break;
       case 'slide': l = r = 128; break;
       case 'bounce': l = r = 96; break;
@@ -302,7 +310,7 @@
     const st = S(), o = Object.assign({}, st.outfit), swim = TT.isSwim(st);
     if (swim) { o.shoes = null; o.socks = null; o.jacket = null; o.hand = null; }
     const look = Object.assign({}, st, { outfit: o });
-    if (me.wet && !o.hat) look.hair = { style: st.hair.style, color: wetCol(st.hair.color) };
+    if (me.wet && !o.hat && (me.dryLvl || 0) < 3) look.hair = { style: st.hair.style, color: wetCol(st.hair.color) };
     return look;
   }
   const me = makeActor('plme', myLook);
@@ -401,14 +409,11 @@
     `<rect x="6" y="38" width="28" height="12" rx="5" fill="#ffd24a" stroke="#d4a017" stroke-width="3"/><rect x="58" y="10" width="20" height="18" rx="7" fill="#ff8fc7" stroke="#d0569a" stroke-width="3"/>` + C(70, 44, 9, '#fff', '#2a7fd0') + C(72, 44, 4, '#2b2330') + L('M52,62 Q56,72 52,80', '#2a7fd0', 3) + E(46, 34, 8, 3, '#fff', '', 'opacity=".7"'));
   const oTowel = { html: towelPic, cls: 'pl-towelt', x: 0, y: 0, w: 84, h: 84, grab: [.5, .55] };
   const oSquirt = { html: squirtPic, cls: 'pl-squirt', x: 0, y: 0, w: 84, h: 84, grab: [.6, .5] };
-  let squirting = null, pendingDry = false;
+  let squirting = null;
   let towelRoute = false;
   oTowel.down = () => { towel.classList.remove('glow'); if (!busy && me.zone === 'water' && me.wet) { stopMode(); towelRoute = true; run(async () => { await toDeck(330); towelRoute = false; }); } };
-  oTowel.up = p => {
-    const w = toWorld(stage.getBoundingClientRect().left + p.x, stage.getBoundingClientRect().top + p.y);
-    if (me.wet && !me.towel && (towelRoute || (Math.abs(w.x - me.x) < 70 && w.y > me.y - 150 && w.y < me.y + 90))) { if (busy || me.zone !== 'deck') pendingDry = true; else dry(); }
-    return false;
-  };
+  oTowel.move = (p, d) => rubTowel(p, d);
+  oTowel.up = () => { stopRub(); return false; };
   oSquirt.down = p => { squirt.classList.remove('glow'); squirting = p; };
   oSquirt.move = p => { squirting = p; };
   oSquirt.up = () => { squirting = null; return false; };
@@ -448,7 +453,7 @@
     if (TT.isSwim(S())) { rok.classList.add('glow'); }
     lastAct = now() - 2500;
   }
-  // drag only a copy of the picture; tap works too
+  // drag only a copy of the picture onto her; a tap shows how
   let rdrag = null;
   const ghost = document.createElement('div'); ghost.className = 'pl-ghost'; room.appendChild(ghost);
   rrow.addEventListener('pointerdown', e => {
@@ -480,7 +485,7 @@
     const d = rdrag; if (!d || e.pointerId !== d.pid) return; rdrag = null;
     const pc = d.it.querySelector('.pl-rpic'); pc.classList.remove('lifted'); ghost.hidden = true;
     if (cancel) return;
-    if (!d.on) { if (Math.hypot(e.clientX - d.x, e.clientY - d.y) < 12) wear(d.id); return; }
+    if (!d.on) { if (Math.hypot(e.clientX - d.x, e.clientY - d.y) < 12) { hk = 'room-tap'; TT.Act.hint(pc, stage, rchar); } return; }
     const r = rchar.getBoundingClientRect();
     if (d.cx > r.left + r.width * .15 && d.cx < r.right - r.width * .15 && d.cy > r.top && d.cy < r.bottom) wear(d.id); else Sfx.whoosh();
   }
@@ -491,11 +496,11 @@
 
   /* ================= state ================= */
   let mode = 'deck', busy = false, gotIn = false, dried = false, finished = false, lastAct = 0, done = new Set(), roomOpen = false;
-  let swimDir = 1, swimTarget = 0, lastSwipe = 0, bounces = 0, air = false, tapBuf = false, swipeBuf = null, hits = 0, hitDebt = 0, volleys = 0, partner = null, ballFly = false, ringsGot = 0;
+  let swimDir = 1, swimTarget = 0, lastSwipe = 0, bounces = 0, air = false, hits = 0, hitDebt = 0, volleys = 0, partner = null, ballFly = false, ringsGot = 0;
 
   function run(fn) {
     busy = true; TT.Act.unhint(); updateUI();
-    return fn().then(() => { busy = false; updateUI(); lastAct = now() - 2000; if (pendingDry && me.zone === 'deck') { pendingDry = false; dry(); } }, err => { busy = false; updateUI(); console.error(err); });
+    return fn().then(() => { busy = false; updateUI(); lastAct = now() - 2000; }, err => { busy = false; updateUI(); console.error(err); });
   }
   function progress() {
     const plays = [...done].filter(d => d !== 'towel').length;
@@ -513,10 +518,10 @@
   function updateUI() {
     const swim = TT.isSwim(S());
     tray.classList.toggle('show', swim && !roomOpen);
-    const lock = busy || mode === 'board' || mode === 'slideTop' || mode === 'edge';
+    const lock = busy || !!drag || ['board', 'slideTop', 'ringToss'].includes(mode);
     tray.querySelectorAll('.pl-tb').forEach(b => b.classList.toggle('off', lock));
-    const onDeck = swim && !busy && me.zone === 'deck' && mode === 'deck';
-    mSteps.classList.toggle('on', onDeck); mEdge.classList.toggle('on', onDeck);
+    mSteps.classList.toggle('on', swim && !busy && !gotIn && me.zone === 'deck' && mode === 'deck');
+    mEdge.classList.toggle('on', mode === 'swim');
     dglow.classList.toggle('on', !swim && !busy && !roomOpen);
     towel.classList.toggle('off', !me.wet || me.towel); if (!me.wet) towel.classList.remove('glow');
     squirt.classList.toggle('pl-hide', mode !== 'float');
@@ -531,7 +536,8 @@
 
   /* ================= getting around ================= */
   async function walkTo(x) {
-    const d = Math.abs(x - me.x); if (d < 2) { me.pose = 'stand'; return; }
+    if (me.zone === 'air') me.zone = 'deck';
+    const d = Math.abs(x - me.x); if (d < 2 && Math.abs(me.y - HD) < 2) { me.pose = 'stand'; return; }
     await moveTo(me, { x, y: HD }, d / 230 * 1000, 'walk', EZ.lin); me.pose = 'stand';
   }
   async function swimTo(x, a = me) {
@@ -539,7 +545,7 @@
     a.bob = 0; a.auto = true;
     await moveTo(a, { x, y: a === me ? waterY() : HW, rot: 0 }, d / 170 * 1000, 'swim', EZ.lin); a.pose = 'tread'; a.bob = 3;
   }
-  function getWet() { if (!me.wet) { me.wet = true; drawActor(me); updateUI(); } }
+  function getWet() { me.dryLvl = 0; dryAmt = 0; if (!me.wet) { me.wet = true; drawActor(me); updateUI(); } }
   async function toWater() {
     if (me.zone === 'water') return;
     me.bob = 0;
@@ -558,8 +564,8 @@
     inWater();
   }
   function inWater() {
-    me.zone = 'water'; me.pose = me.ring && mode === 'float' ? 'float' : 'tread'; me.bob = 3; me.rot = 0;
-    if (mode === 'deck' || mode === 'edge') mode = 'water';
+    me.zone = 'water'; me.pose = me.ring && mode === 'float' ? 'float' : 'tread'; me.bob = 3; me.rot = 0; me.diving = false;
+    if (mode === 'deck') mode = 'water';
     if (!gotIn) { gotIn = true; progress(); flash(me, 'happy', 1200); bubble(me, '😆💦'); friends.forEach(fr => { if (fr.a.zone === 'water' && !fr.busy) friendWave(fr); }); }
   }
   async function toDeck(x) {
@@ -583,12 +589,15 @@
   }
   function stopMode() {
     hideCue();
+    if (tossRing) { const r = tossRing; tossRing = null; const n = ringsGot++; r.x = TOWER.x; r.y = TOWER.y - 6 - n * 11; r.svg.classList.remove('glow'); if (rings.every(x => x.got)) done.add('rings'); }
+    if (holdRing) { holdRing.got = false; holdRing.hide = false; holdRing = null; me.hold = null; drawActor(me); }
+    if (me.puff) setPuff(me, false);
     if (mode === 'float') {
       if (me.ring === POOLRING) { me.ring = null; pring.hide = false; pring.x = clamp(me.x + 60, PL + 60, PR - 60); pring.y = SURF + 2; }
       me.ring = me.ring || ownRing(); me.pose = 'tread'; squirting = null; setExpr(me, null); drawActor(me);
       if (me.zone === 'water') me.y = waterY();
     }
-    rings.forEach(r => r.el.classList.remove('glow')); ball.el.classList.remove('glow');
+    rings.forEach(r => r.svg.classList.remove('glow')); ball.svg.classList.remove('glow');
     mode = me.zone === 'water' ? 'water' : 'deck'; updateUI();
   }
 
@@ -624,22 +633,115 @@
     });
   }
 
-  /* ================= 2. getting in ================= */
-  async function edgeReady() { stopMode(); await toDeck(396); me.face = 1; mode = 'edge'; showCue('down', 470, 330); }
-  async function jumpIn() {
-    hideCue(); mode = 'water';
-    await arcTo(me, 548, 520, 120, 650, 8, 'up');
-    getWet(); splash(548, 4);
-    await moveTo(me, { y: 560, rot: 0 }, 240, null, EZ.out);
-    await moveTo(me, { y: waterY() }, 450, 'tread', EZ.out);
+  /* ================= 2. getting in: drag her in (or onto the steps) ================= */
+  const squash = a => ses.anim(260, u => { a.sy = 1 - .14 * Math.sin(Math.PI * u); }, EZ.lin).then(() => { a.sy = 1; });
+  // put her down on the deck or the walkway
+  async function fallTo(x) {
+    const d = Math.abs(HD - me.y);
+    await moveTo(me, { x: clamp(x, -60, 1380), y: HD, rot: 0, keepFace: true }, 160 + d * 1.6, 'up', EZ.in);
+    me.zone = 'deck'; me.pose = 'stand'; me.bob = 0; me.rot = 0; me.diving = false; if (mode !== 'room') mode = 'deck';
+    await squash(me);
+  }
+  // let go over the water: a jump with a splash as big as the drop
+  async function fallIn() {
+    me.zone = 'water'; me.bob = 0;
+    if (me.y > SURF + 20) { await surface(); return; }
+    const h = Math.max(0, SURF - me.y);
+    await moveTo(me, { y: SURF + 40, rot: 0, keepFace: true }, 180 + h * 1.4, 'up', EZ.in);
+    getWet(); splash(me.x, clamp(1 + h / 70, 1, 5));
+    for (let i = 0; i < 4; i++) bubbleUp(me.x + rnd(-20, 20), me.y + rnd(0, 40));
+    await moveTo(me, { y: waterY() }, 420, 'tread', EZ.out);
     inWater();
   }
+  // put down on the steps: she walks down into the shallow end
+  async function stepsDown() {
+    me.zone = 'deck'; me.face = 1;
+    await moveTo(me, { x: 442, y: 432, rot: 0, keepFace: true }, 300, 'walk', EZ.out);
+    await moveTo(me, { x: 487, y: 492 }, 400, 'walk', EZ.lin); getWet(); ripple(500);
+    await moveTo(me, { x: 532, y: 552 }, 400, 'walk', EZ.lin);
+    await moveTo(me, { x: 580, y: waterY() }, 480, 'tread');
+    inWater();
+  }
+  // let go under the water: she comes back up, with any ring she grabbed
+  async function surface() {
+    me.zone = 'water'; me.bob = 0;
+    const deep = me.y - waterY();
+    if (Math.abs(deep) > 6 || Math.abs(me.rot) > 5) await moveTo(me, { y: waterY(), rot: 0, keepFace: true }, 300 + Math.max(0, deep) * 2.2, 'tread', EZ.out);
+    me.diving = false;
+    if (me.puff) { setPuff(me, false); snd.gasp(); splash(me.x, 1); }
+    inWater();
+    if (holdRing) showRing();
+  }
 
-  /* ================= swimming lengths ================= */
+  /* ================= dragging her about ================= */
+  let holdRing = null, tossRing = null;
+  const inPoolX = x => x > PL + 28 && x < PR - 28;
+  function grabMe(w) {
+    if (mode === 'float' || mode === 'ball') stopMode();
+    hideCue(); me.mv++; me.bob = 0; me.auto = true; me.stroke = null; me.sy = 1;
+    const d = { kind: 'me', ox: w.x - me.x, oy: w.y - me.y, from: me.zone, lx: me.x, wasIn: me.zone === 'water', asked: false };
+    me.zone = 'air'; me.pose = 'up'; flash(me, 'happy', 700); Sfx.pop();
+    return d;
+  }
+  function dragMe(w) {
+    const d = drag, swim = TT.isSwim(S());
+    const x = clamp(w.x - d.ox, -100, 1390);
+    let y = Math.max(140, w.y - d.oy);
+    // head first near the bottom, so keep her head off the floor
+    y = inPoolX(x) && swim ? Math.min(y, floorY(x) - 78 - 48 * Math.min(1, Math.abs(me.rot) / 150)) : Math.min(y, HD);
+    if (!swim && inPoolX(x) && !d.asked) { d.asked = true; think(me, '👙❓', 1800); dglow.classList.add('on'); }
+    if (Math.abs(x - d.lx) > 4 && !me.diving) me.face = x > d.lx ? 1 : -1;
+    d.lx = x; me.x = x; me.y = y;
+    const wet = swim && inPoolX(x) && y > SURF - 40, under = wet && y > waterY() + 30;
+    if (wet && !d.wasIn) { splash(x, 1); getWet(); }
+    d.wasIn = wet;
+    if (under) {
+      if (!me.puff) { setPuff(me, true); snd.gasp(); }
+      me.diving = true; me.pose = 'up';
+      const want = -165 * me.face * clamp((y - waterY() - 30) / 70, 0, 1);
+      me.rot += (want - me.rot) * .35;
+      if (!holdRing) {
+        // her hands reach past her head: grab a ring there
+        const a = me.rot * Math.PI / 180, hx = x + 88 * Math.sin(a), hy = y - 88 * Math.cos(a);
+        const r = rings.find(q => !q.got && Math.hypot(q.x - hx, q.y - hy) < 56);
+        if (r) { r.got = true; r.hide = true; holdRing = r; me.hold = r.c; drawActor(me); Sfx.pop(); flash(me, 'happy', 900); if (mode !== 'rings') mode = 'rings'; }
+      }
+    } else {
+      if (me.puff) { setPuff(me, false); snd.gasp(); }
+      me.diving = false; me.rot += (0 - me.rot) * .35; me.pose = wet ? 'swim' : 'up';
+    }
+  }
+  function dropMe(d) {
+    const x = me.x, y = me.y, swim = TT.isSwim(S());
+    if (!swim) {
+      run(async () => {
+        const door = x > 20 && x < 170 && y < 470;
+        await fallTo(x);
+        if (door) await goRoom(); else { flash(me, 'listen', 900); askSuit(); await ses.wait(500); await walkTo(300); me.face = -1; }
+      });
+      return;
+    }
+    if (inPoolX(x) && !pring.hide && mode !== 'float' && Math.abs(x - pring.x) < 70 && Math.abs(y - pring.y) < 130) { run(async () => { await fallIn(); await startFloat(); }); return; }
+    if (inPoolX(x)) {
+      if (d.from === 'deck' && x < 570 && y < SURF + 40 && y > 330) run(stepsDown);
+      else run(fallIn);
+      return;
+    }
+    if (x > 20 && x < 170 && y < 470) { run(async () => { await fallTo(x); await goRoom(); }); return; }
+    if (x > BTIP && x < 1300 && y < BOARD_Y - 20) { run(() => landOnBoard(x)); return; }
+    if (x > 1236 && x < 1320) { run(async () => { await fallTo(x); await startBoard(); }); return; }
+    if (x > 500 && x < 660 && y < 300) { run(landOnSlide); return; }
+    if (x > 500 && x < 600) { run(async () => { await fallTo(x); await startSlide(); }); return; }
+    run(() => fallTo(x));
+  }
+
+  /* ================= swimming lengths: stroke left, right, left... ================= */
+  let wallX = PR;
   async function startSwim() {
     await toWater();
     mode = 'swim'; me.auto = false; me.pose = 'swim'; me.bob = 0;
     swimDir = me.x < 790 ? 1 : -1; swimTarget = swimDir > 0 ? 1046 : 520; me.face = swimDir; me.rot = 12 * swimDir;
+    wallX = swimTarget + 46 * swimDir; pw(mEdge, wallX - 34, SURF - 14, 68, 68);
     lastSwipe = 0; showCue('lr', me.x, me.y - 150);
   }
   function stroke(full) {
@@ -660,45 +762,67 @@
     });
   }
 
-  /* ================= diving board ================= */
+  /* ================= diving board: pull her down, let go to bounce, drag her off ================= */
   async function startBoard() {
     await toDeck(1278); me.face = -1;
     await moveTo(me, { x: 1278, y: BOARD_Y - 78, keepFace: true }, 1000, 'climb', EZ.lin);
     await moveTo(me, { x: 1044 }, 1000, 'walk', EZ.lin);
-    me.face = -1; me.pose = 'bounce'; me.zone = 'board'; mode = 'board'; bounces = 0; air = false; tapBuf = false; swipeBuf = null; board.rest = 7;
+    onBoard();
+  }
+  async function landOnBoard(x) {
+    await moveTo(me, { x: clamp(x, 1044, 1250), y: BOARD_Y - 78, rot: 0, keepFace: true }, 260, 'up', EZ.in);
+    board.v += 60;
+    if (Math.abs(me.x - 1044) > 3) await moveTo(me, { x: 1044 }, Math.abs(me.x - 1044) / 230 * 1000, 'walk', EZ.lin);
+    onBoard();
+  }
+  function onBoard() {
+    me.face = -1; me.pose = 'bounce'; me.zone = 'board'; me.rot = 0; mode = 'board'; bounces = 0; air = false; board.rest = 7; board.pull = 0;
     dotsEl.querySelectorAll('i').forEach(i => i.classList.remove('on'));
     flash(me, 'happy', 900);
   }
-  async function bounce() {
-    if (air) { tapBuf = true; return; }
-    air = true; bounces = Math.min(5, bounces + 1);
+  // pull down to bend the board; drag her left, past the end, to go off
+  function boardMove(w) {
+    const d = drag, dx = w.x - d.x0, dy = w.y - d.y0;
+    if (dx < -60 && bounces >= 1) {
+      d.aim = w.y < BOARD_Y - 110 ? 'cannon' : 'dive'; board.pull = 0;
+      me.x = 1044 + Math.max(dx + 60, -70) * .5;
+      me.pose = d.aim === 'cannon' ? 'tuck' : 'up'; me.rot = d.aim === 'cannon' ? 0 : -28; me.sy = d.aim === 'cannon' ? .86 : 1;
+    } else {
+      if (d.aim) { d.aim = null; me.x = 1044; me.rot = 0; }
+      board.pull = clamp(dy * .55, 0, 36); me.pose = 'bounce'; me.sy = 1 - board.pull / 36 * .1;
+    }
+  }
+  function boardUp(d) {
+    if (d.aim) { offBoard(d.aim); return; }
+    me.sy = 1;
+    if (board.pull > 6) bounce(board.pull / 36);
+    else { board.pull = 0; me.x = 1044; }
+  }
+  async function bounce(p) {
+    air = true; board.pull = 0; bounces = Math.min(5, bounces + 1);
     dotsEl.querySelectorAll('i').forEach((i, n) => i.classList.toggle('on', n < bounces));
-    board.v += 70; me.pose = 'bounce';
-    await ses.wait(120);
-    const h = 28 + bounces * 18, ms = 420 + bounces * 55, y0 = BOARD_Y - 78; snd.boing(bounces);
+    snd.boing(bounces);
+    const h = 30 + p * 50 + bounces * 14, ms = 380 + h * 2.2, y0 = BOARD_Y - 78;
     me.pose = 'up';
     await ses.anim(ms, u => { me.y = y0 - h * 4 * u * (1 - u); }, EZ.lin);
     board.v += 120 + bounces * 30; me.pose = 'bounce'; air = false;
-    if (bounces >= 1) showCue('down', me.x - 70, me.y - 40);
-    if (swipeBuf) { const s = swipeBuf; swipeBuf = null; offBoard(s); }
-    else if (tapBuf) { tapBuf = false; ses.later(() => { if (mode === 'board') bounce(); }, 60); }
+    flash(me, 'happy', 600);
   }
   function offBoard(kind) {
-    if (mode !== 'board') return;
-    if (air) { swipeBuf = kind; return; }
+    if (mode !== 'board' || air) return;
     run(async () => {
-      hideCue(); mode = 'water'; board.rest = 0; dotsEl.classList.remove('on');
+      hideCue(); mode = 'water'; board.rest = 0; board.pull = 0; dotsEl.classList.remove('on');
       const n = Math.max(1, bounces), H = 60 + n * 20, cannon = kind === 'cannon';
       board.v += 80;
       snd.whoosh();
       if (cannon) { me.pose = 'tuck'; me.sy = .86; }
       else me.pose = 'up';
       const x0 = me.x, y0 = me.y, x1 = 930, y1 = 650; let splashed = false;
-      const id = ++me.mv;
+      const id = ++me.mv, r0 = me.rot;
       await ses.anim(900 + n * 40, u => {
         if (me.mv !== id) return;
         me.x = x0 + (x1 - x0) * u; me.y = y0 + (y1 - y0) * u - H * 4 * u * (1 - u);
-        me.rot = cannon ? -360 * u : -175 * Math.min(1, u * 1.3);
+        me.rot = cannon ? -360 * u : r0 + (-175 - r0) * Math.min(1, u * 1.3);
         if (!splashed && me.y > SURF - 20 && u > .5) { splashed = true; getWet(); splash(me.x, cannon ? n + 3 : n + 1); }
       }, EZ.lin);
       me.sy = 1; me.rot = cannon ? 0 : me.rot;
@@ -717,27 +841,45 @@
     slideFriend = fr || null;
     await toDeck(549); me.face = 1;
     await moveTo(me, { x: 549, y: 255 - 78, keepFace: true }, 1100, 'climb', EZ.lin);
-    me.pose = 'slide';
-    await moveTo(me, { x: 600, y: 238, rot: -50, keepFace: true }, 400, 'slide');
+    await atSlideTop();
+  }
+  async function landOnSlide() {
+    slideFriend = null; me.face = 1;
+    await moveTo(me, { x: 549, y: 255 - 78, rot: 0, keepFace: true }, 300, 'up', EZ.out);
+    await atSlideTop();
+  }
+  async function atSlideTop() {
+    me.pose = 'slide'; slideU = 0; me.face = 1;
+    const t0 = { x: me.x, y: me.y, rot: me.rot }; slidePose(me, 0); const t1 = { x: me.x, y: me.y, rot: me.rot }; Object.assign(me, t0);
+    await moveTo(me, Object.assign(t1, { keepFace: true }), 400, 'slide');
     me.zone = 'slide'; mode = 'slideTop'; flash(me, 'happy', 900);
     if (slideFriend) friendClimb(slideFriend);
   }
   // follow the chute: half lying back, feet first
-  function slidePath(a, ms) {
+  function slidePose(a, u) {
+    const [x, y] = bez(CHUTE, u), [x2, y2] = bez(CHUTE, Math.min(1, u + .02));
+    const th = Math.atan2(y2 - y, x2 - x) * 180 / Math.PI;
+    a.rot = (th - 90) * .55; const rr = a.rot * Math.PI / 180;
+    a.x = x + Math.sin(rr) * 40 - 6; a.y = y - Math.cos(rr) * 40 - 14;
+  }
+  function slidePath(a, ms, u0 = 0) {
     const id = ++a.mv; a.pose = 'slide';
-    return ses.anim(ms, u => {
-      if (a.mv !== id) return;
-      const [x, y] = bez(CHUTE, u), [x2, y2] = bez(CHUTE, Math.min(1, u + .02));
-      const th = Math.atan2(y2 - y, x2 - x) * 180 / Math.PI;
-      a.rot = (th - 90) * .55; const rr = a.rot * Math.PI / 180;
-      a.x = x + Math.sin(rr) * 40 - 6; a.y = y - Math.cos(rr) * 40 - 14;
-    }, EZ.in);
+    return ses.anim(ms, u => { if (a.mv === id) slidePose(a, u0 + (1 - u0) * u); }, EZ.in);
+  }
+  // pull her down the chute with a finger; past the top she whooshes down by herself
+  let slideU = 0;
+  function slideDrag(w) {
+    if (mode !== 'slideTop' || busy) return;
+    let best = slideU, bd = 1e9;
+    for (let i = 0; i <= 20; i++) { const u = slideU + i * .01, [x, y] = bez(CHUTE, u), d = Math.hypot(x - w.x, y - 40 - w.y); if (d < bd) { bd = d; best = u; } }
+    if (best > slideU) { slideU = best; me.mv++; slidePose(me, slideU); hideCue(); }
+    if (slideU > .28) goSlide();
   }
   function goSlide() {
     if (mode !== 'slideTop') return;
     run(async () => {
-      mode = 'water'; snd.whoosh(); me.face = 1;
-      await slidePath(me, 1250);
+      mode = 'water'; snd.whoosh(); me.face = 1; hideCue();
+      await slidePath(me, 1250 * (1 - slideU) + 200, slideU);
       getWet(); splash(860, 4); bubble(me, '🤩');
       await moveTo(me, { x: 880, y: 560, rot: 0, keepFace: true }, 300, 'up', EZ.out);
       await moveTo(me, { y: waterY() }, 400, 'tread', EZ.out);
@@ -749,52 +891,44 @@
     });
   }
 
-  /* ================= diving for rings ================= */
+  /* ================= diving for rings: drag her down to a ring, then drag the ring to the tower ================= */
   async function startRings() {
     await toWater();
     if (ringsGot >= rings.length || rings.every(r => r.got)) { await resetRings(); }
-    mode = 'rings'; rings.forEach(r => r.el.classList.toggle('glow', !r.got));
+    mode = 'rings'; await swimTo(clamp(me.x, 800, 1000)); rings.forEach(r => r.svg.classList.toggle('glow', !r.got));
   }
   async function resetRings() {
     ringsGot = 0;
     await Promise.all(rings.map((r, i) => { r.got = false; const x0 = r.x, y0 = r.y, x1 = RING_X[i], y1 = floorY(RING_X[i]) - 8; return ses.anim(900 + i * 150, u => { r.x = x0 + (x1 - x0) * u; r.y = y0 + (y1 - y0) * u - 120 * 4 * u * (1 - u) * (u < .5 ? 1 : .6); }, EZ.lin); }));
     rings.forEach(r => ripple(r.x, .7));
   }
-  function diveFor(r) {
-    if (r.got || busy) return;
-    stopMode(); mode = 'rings';
+  // back at the top she holds it up high
+  function showRing() {
+    const r = holdRing; holdRing = null; me.hold = null; drawActor(me);
+    tossRing = r; r.hide = false; r.x = me.x + 38 * me.face; r.y = me.y - 86; r.svg.classList.add('glow'); sprL.appendChild(r.el);
+    mode = 'ringToss'; me.pose = 'hold'; flash(me, 'happy', 1300); Sfx.pop();
+    rings.forEach(x => { if (x !== r) x.svg.classList.remove('glow'); });
+    updateUI();
+  }
+  function dropRing() {
+    const r = tossRing; if (!r) return;
+    if (Math.hypot(r.x - TOWER.x, r.y - (TOWER.y - 24)) > 100) { Sfx.whoosh(); me.pose = 'hold'; return; } // it floats back to her hand
+    tossRing = null; r.svg.classList.remove('glow');
+    const n = ringsGot++;
     run(async () => {
-      rings.forEach(x => x.el.classList.remove('glow'));
-      await toWater(); mode = 'rings';
-      await swimTo(r.x - 4); me.pose = 'tread';
-      setPuff(me, true); snd.gasp(); await ses.wait(380);
-      const ry = r.y - 76;
-      me.bob = 0; me.diving = true;
-      await moveTo(me, { y: me.y + 30, rot: -90 * me.face, keepFace: true }, 300, 'up', EZ.in);
-      await moveTo(me, { x: r.x, y: ry, rot: -172 * me.face, keepFace: true }, 900, 'up', EZ.io);
-      r.got = true; r.hide = true; me.hold = r.c; drawActor(me); Sfx.pop();
-      await ses.wait(200);
-      await moveTo(me, { y: ry - 40, rot: -90 * me.face, keepFace: true }, 450, 'up', EZ.in);
-      await moveTo(me, { y: waterY(), rot: 0, keepFace: true }, 750, 'hold', EZ.out);
-      me.diving = false; setPuff(me, false); snd.gasp(); splash(me.x, 1); me.bob = 3;
-      flash(me, 'happy', 1300); bubble(me, '🤩');
-      await ses.wait(900);
-      // toss it onto the ring tower
-      const n = ringsGot++;
-      r.x = me.x + 18 * me.face; r.y = me.y - 150; r.hide = false; me.hold = null; me.pose = 'hit'; drawActor(me); snd.hit();
       const x0 = r.x, y0 = r.y, x1 = TOWER.x, y1 = TOWER.y - 6 - n * 11;
-      await ses.anim(700, u => { r.x = x0 + (x1 - x0) * u; r.y = y0 + (y1 - y0) * u - 90 * 4 * u * (1 - u); }, EZ.lin);
-      Sfx.tone(900 + n * 200, .12, 'sine', .08);
+      await ses.anim(260, u => { r.x = x0 + (x1 - x0) * u; r.y = y0 + (y1 - y0) * u; }, EZ.out);
+      react(r); Sfx.tone(900 + n * 200, .12, 'sine', .08);
       me.pose = 'tread';
       if (rings.every(x => x.got)) { me.pose = 'cheer'; bubble(me, '🌈'); doneAct('rings'); await ses.wait(1100); me.pose = 'tread'; mode = 'water'; }
-      else rings.forEach(x => x.el.classList.toggle('glow', !x.got));
+      else { mode = 'rings'; rings.forEach(x => x.svg.classList.toggle('glow', !x.got)); }
     });
   }
 
   /* ================= floating in a rubber ring ================= */
   async function startFloat() {
     await toWater();
-    if (!me.ring) { await swimTo(clamp(pring.x, 520, 1040)); pring.hide = true; me.ring = POOLRING; drawActor(me); Sfx.pop(); }
+    if (!me.ring) { await swimTo(clamp(pring.x, 520, 1040)); pring.hide = true; me.ring = POOLRING; drawActor(me); Sfx.pop(); react(me); }
     mode = 'float'; me.pose = 'float'; hits = 0; hitDebt = 0;
     await moveTo(me, { y: 480 }, 500, 'float', EZ.out);
     me.bob = 4; setExpr(me, 'sleep'); bubble(me, '😌', { ms: 2200 });
@@ -806,61 +940,93 @@
     if (hits % 2 === 1) bubble(me, ['😆', '🤭', '😂'][hits % 3]);
     if (hits === 4) { doneAct('float'); ses.later(() => { if (mode === 'float') bubble(me, '😌💖'); }, 1000); }
   }
+  // sweep a hand through the water near her to splash her
   function splashAt(w) {
     const hx = me.x, hy = me.y - 80;
     for (let i = 0; i < 6; i++) { const x0 = w.x + rnd(-10, 10); drop(x0, SURF - 4, hx - x0 + rnd(-20, 20), 40 + Math.abs(hx - x0) * .25, hy - SURF + rnd(-10, 20), 500); }
     snd.splash(1); ripple(w.x, .8);
     ses.later(hitHer, 450);
   }
+  function splashMove(w) {
+    const d = drag; d.acc += Math.hypot(w.x - d.lw.x, w.y - d.lw.y); d.lw = w;
+    if (d.acc > 90) { d.acc = 0; splashAt(w); }
+  }
 
-  /* ================= beach ball ================= */
+  /* ================= beach ball: drag it and let go to throw ================= */
   async function startBall(fr) {
     await toWater();
     partner = fr && fr.a.zone === 'water' ? fr : friends.find(f => f.role === 'ball');
     mode = 'ball'; volleys = 0;
     if (!ballFly) await swimTo(clamp(ball.x + (ball.x > 700 ? -80 : 80), 540, 1040));
     me.face = ball.x > me.x ? 1 : -1;
-    ball.el.classList.add('glow');
+    ball.svg.classList.add('glow');
   }
-  function flyBall(x1, ms, h) {
-    const x0 = ball.x, y0 = ball.y, y1 = SURF - 14; ball.bob = 0; ballFly = true;
-    return ses.anim(ms, u => { ball.x = x0 + (x1 - x0) * u; ball.y = y0 + (y1 - y0) * u - h * 4 * u * (1 - u); ball.rot = (ball.rot0 || 0) + 540 * u * Math.sign(x1 - x0); }, EZ.lin).then(() => { ball.rot0 = ball.rot; ballFly = false; ball.bob = 2.5; ripple(x1, .8); });
+  // the ball flies in an arc; a newer throw takes over
+  let ballTok = 0, ballTo = '', ballU = 0;
+  function flyBall(x1, ms, h, to) {
+    const tok = ++ballTok, x0 = ball.x, y0 = ball.y, y1 = SURF - 14; ball.bob = 0; ballFly = true; ballTo = to; ballU = 0;
+    return ses.anim(ms, u => { if (tok !== ballTok) return; ballU = u; ball.x = x0 + (x1 - x0) * u; ball.y = y0 + (y1 - y0) * u - h * 4 * u * (1 - u); ball.rot = (ball.rot0 || 0) + 540 * u * Math.sign(x1 - x0); }, EZ.lin)
+      .then(() => { if (tok !== ballTok) return false; ball.rot0 = ball.rot; ballFly = false; ballTo = ''; ball.bob = 2.5; ripple(x1, .8); return true; });
   }
-  function hitBall() {
-    if (ballFly || busy) return;
-    if (mode !== 'ball') { stopMode(); run(() => startBall()); return; }
-    if (Math.abs(ball.x - me.x) > 150) { run(async () => { await swimTo(clamp(ball.x + (ball.x > me.x ? -70 : 70), 520, 1050)); me.face = ball.x > me.x ? 1 : -1; }); return; }
-    ball.el.classList.remove('glow');
-    me.pose = 'hit'; flash(me, 'happy', 700); snd.hit(); ses.later(() => { if (me.pose === 'hit') me.pose = 'tread'; }, 450);
-    const fr = partner && !partner.busy && partner.a.zone === 'water' ? partner : friends.find(f => f.a.zone === 'water' && !f.busy);
-    if (!fr) { flyBall(clamp(me.x + 200 * me.face, 520, 1060), 1000, 140); return; }
-    fr.busy = true; const a = fr.a;
-    const fx2 = clamp(a.x + (me.x < a.x ? -30 : 30), 520, 1060);
-    flyBall(fx2, 1000, 170).then(async () => {
-      if (!ses.alive()) return;
-      a.face = me.x < a.x ? -1 : 1; a.pose = 'hit'; snd.hit(); flash(a, 'happy', 700);
+  // grab it floating near her, or catch it in the air as it comes back
+  function grabBall() {
+    const caught = ballFly && ballTo === 'me';
+    ballTok++; ballFly = false; ballTo = ''; ball.bob = 0; ball.rot0 = ball.rot;
+    friends.forEach(f => { if (f.ball) { f.ball = false; f.busy = false; } });
+    if (mode !== 'ball') { stopMode(); mode = 'ball'; volleys = 0; partner = friends.find(f => f.role === 'ball'); }
+    ball.svg.classList.remove('glow'); me.pose = 'hit'; react(ball); Sfx.pop();
+    if (caught) { const p = toStage(ball.x, ball.y), r = stage.getBoundingClientRect(); TT.sparkle(r.left + p.x, r.top + p.y, 8); bubble(me, '⭐'); }
+    return { kind: 'ball', dist: 0 };
+  }
+  function dragBall(w) {
+    const nx = clamp(w.x, PL - 40, PR + 40), ny = clamp(w.y, 140, SURF - 14);
+    drag.dist += Math.hypot(nx - ball.x, ny - ball.y); ball.rot += (nx - ball.x) * 1.5; ball.x = nx; ball.y = ny;
+  }
+  function throwBall(d) {
+    me.pose = 'tread';
+    if (d.dist < 30) { flyBall(ball.x, 350, 0, '').then(ok => { if (ok && mode === 'ball') ball.svg.classList.add('glow'); }); return; }
+    me.face = ball.x >= me.x ? 1 : -1;
+    me.pose = 'hit'; flash(me, 'happy', 700); snd.hit(); react(ball); ses.later(() => { if (me.pose === 'hit') me.pose = 'tread'; }, 450);
+    const fr = partner && partner.a.zone === 'water' && !partner.busy ? partner : friends.find(f => f.a.zone === 'water' && !f.busy);
+    if (!fr) { flyBall(clamp(ball.x + 200 * me.face, 520, 1060), 1000, 140, '').then(ok => { if (ok && mode === 'ball') ball.svg.classList.add('glow'); }); return; }
+    fr.busy = true; fr.ball = true; partner = fr; const a = fr.a;
+    const fx2 = clamp(a.x + (ball.x < a.x ? -30 : 30), 520, 1060);
+    flyBall(fx2, 1000, 170, 'fr').then(async ok => {
+      if (!ok || !ses.alive()) return;
+      a.face = me.x < a.x ? -1 : 1; a.pose = 'hit'; snd.hit(); flash(a, 'happy', 700); react(ball);
+      ses.later(() => { if (a.pose === 'hit') a.pose = 'tread'; }, 500);
       volleys++;
-      const back = clamp(me.x + 60 * (a.x > me.x ? 1 : -1), 520, 1060);
-      await flyBall(back, 1000, 170);
-      a.pose = 'tread'; fr.busy = false;
       if (volleys === 3) { doneAct('ball', fr); bubble(a, '🥳'); }
-      if (mode === 'ball') { me.face = ball.x > me.x ? 1 : -1; ball.el.classList.add('glow'); }
+      const back = clamp(me.x + 50 * (a.x > me.x ? 1 : -1), 520, 1060);
+      const landed = await flyBall(back, 1300, 200, 'me');
+      if (landed) { fr.busy = false; fr.ball = false; if (mode === 'ball') { me.face = ball.x > me.x ? 1 : -1; ball.svg.classList.add('glow'); } }
     });
   }
 
   /* ================= towel ================= */
-  function dry() {
-    if (!me.wet || me.towel) return;
-    stopMode();
-    run(async () => {
-      me.towel = true; me.pose = 'stand'; drawActor(me); me.el.classList.add('rub'); towel.classList.add('pl-hide');
-      for (let i = 0; i < 7; i++) ses.later(() => Noise.burst(rnd(500, 800), .2, .05, .8), i * 200);
-      flash(me, 'giggle', 1500);
-      await ses.wait(1600);
-      me.el.classList.remove('rub'); me.towel = false; me.wet = false; towel.classList.remove('pl-hide');
-      drawActor(me); flash(me, 'love', 1500); bubble(me, '🥰');
-      dried = true; doneAct('towel'); updateUI();
-    });
+  // rub her with the towel (back and forth) until she is dry
+  let dryAmt = 0, rubSc = null, rubT = 0;
+  function rubTowel(p, d) {
+    if (!me.wet || busy || me.zone !== 'deck') return;
+    const r = stage.getBoundingClientRect(), w = toWorld(r.left + p.x, r.top + p.y);
+    const over = Math.abs(w.x - me.x) < 70 && w.y > me.y - 150 && w.y < me.y + 90;
+    if (!over) { stopRub(); return; }
+    if (!me.towel) { me.towel = true; me.pose = 'stand'; drawActor(me); me.svg.classList.add('rub'); towel.classList.add('pl-ghosted'); rubSc = TT.Act.scrubber(); flash(me, 'giggle', 900); }
+    const len = rubSc.feed(d.dx, d.dy);
+    if (rubSc.flips < 1) return;
+    dryAmt += len;
+    if (now() - rubT > 180) { rubT = now(); Noise.burst(rnd(500, 800), .16, .05, .8); }
+    if (Math.random() < .08) drop(me.x + rnd(-40, 40), me.y - rnd(40, 110), rnd(-30, 30), 20, 80, 600, 'drop sm');
+    const prog = Math.min(1, dryAmt / 900);
+    if (Math.floor(prog * 4) !== me.dryLvl) { me.dryLvl = Math.floor(prog * 4); drawActor(me); }
+    if (prog >= 1) finishDry();
+  }
+  function stopRub() { if (me.towel && me.wet) { me.towel = false; me.svg.classList.remove('rub'); towel.classList.remove('pl-ghosted'); drawActor(me); } }
+  function finishDry() {
+    me.towel = false; me.wet = false; me.dryLvl = 0; dryAmt = 0; me.svg.classList.remove('rub'); towel.classList.remove('pl-ghosted');
+    drawActor(me); flash(me, 'love', 1500); bubble(me, '🥰'); Sfx.sparkle();
+    const p = toStage(me.x, me.y - 60), r = stage.getBoundingClientRect(); TT.sparkle(r.left + p.x, r.top + p.y, 12);
+    dried = true; doneAct('towel'); updateUI();
   }
 
   /* ================= friends ================= */
@@ -920,104 +1086,156 @@
   });
 
   /* ================= touches on the pool ================= */
-  let pd = null;
+  // a press picks what to hold; moving the finger then drags it; a quick tap only picks or starts
+  let pd = null, drag = null;
+  const nearMe = (w, pad = 0) => Math.abs(w.x - me.x) < 50 + pad && w.y > me.y - 145 - pad && w.y < me.y + 88 + pad;
+  function pickGrab(w) {
+    if (busy || roomOpen) return null;
+    if (mode === 'swim') return 'swim';
+    if (mode === 'slideTop') return 'slide';
+    if (mode === 'ringToss') return tossRing && Math.hypot(w.x - tossRing.x, w.y - tossRing.y) < 70 ? 'ring' : null;
+    if (mode === 'board') return !air && nearMe(w, 24) ? 'board' : null;
+    if (Math.hypot(w.x - ball.x, w.y - ball.y) < (nearMe(w) ? 30 : 55) && me.zone === 'water' && TT.isSwim(S()) && (!ballFly || (ballTo === 'me' && ballU > .3))) return 'ball';
+    if (nearMe(w, 14) && !me.towel && mode !== 'room') return 'me';
+    if (mode === 'float' && inPoolX(w.x) && w.y > SURF - 80) return 'splash';
+    return null;
+  }
+  function startDrag() {
+    const kind = pd.kind; if (!kind || busy) return;
+    if (kind === 'me') drag = grabMe(pd.w);
+    else if (kind === 'ball') drag = grabBall();
+    else if (kind === 'ring') { drag = { kind }; Sfx.pop(); react(tossRing); me.pose = 'hit'; }
+    else if (kind === 'board') drag = { kind, x0: pd.w.x, y0: pd.w.y, aim: null };
+    else if (kind === 'splash') drag = { kind, acc: 0, lw: pd.w };
+    else drag = { kind };
+    drag.sr = stage.getBoundingClientRect();
+    TT.Act.unhint(); hk = ''; updateUI();
+  }
+  // where a held thing goes (finger point, lifted above the finger on touch)
+  function dragTo(w) {
+    if (drag.kind === 'me') dragMe(w);
+    else if (drag.kind === 'ball') dragBall(w);
+    else if (drag.kind === 'ring' && tossRing) { tossRing.x = clamp(w.x, PL - 60, PR + 120); tossRing.y = clamp(w.y, 200, 760); }
+  }
+  function swimMove(e) {
+    const dx = e.clientX - pd.sx;
+    if (Math.abs(dx) > 34) { const d = Math.sign(dx); stroke(d !== pd.dir || d !== lastSwipe); lastSwipe = d; pd.dir = d; pd.sx = e.clientX; }
+  }
   stage.addEventListener('pointerdown', e => {
     lastAct = now();
-    if (e.target.closest('.tool, .pl-tray, .pl-room, .topbar')) return;
+    if (pd || e.target.closest('.tool, .pl-tray, .pl-room, .topbar')) return;
     Sfx.init();
-    pd = { x: e.clientX, y: e.clientY, t: now(), sx: e.clientX, dir: 0, moved: false, id: e.pointerId };
+    const w = toWorld(e.clientX, e.clientY);
+    pd = { x: e.clientX, y: e.clientY, t: now(), sx: e.clientX, dir: 0, moved: false, id: e.pointerId, w, kind: pickGrab(w) };
+    try { stage.setPointerCapture(e.pointerId); } catch (_) { }
   });
   stage.addEventListener('pointermove', e => {
-    if (!pd || e.pointerId !== pd.id) return; lastAct = now();
-    if (Math.hypot(e.clientX - pd.x, e.clientY - pd.y) > 12) pd.moved = true;
-    if (mode === 'swim' && !busy) {
-      const dx = e.clientX - pd.sx;
-      if (Math.abs(dx) > 34) { const d = Math.sign(dx); stroke(d !== pd.dir || d !== lastSwipe); lastSwipe = d; pd.dir = d; pd.sx = e.clientX; }
+    lastAct = now();
+    if (!pd || e.pointerId !== pd.id) return;
+    if (!pd.moved && Math.hypot(e.clientX - pd.x, e.clientY - pd.y) > 10) { pd.moved = true; startDrag(); }
+    if (!drag) return;
+    drag.cx = e.clientX; drag.cy = e.clientY - TT.lift(e);
+    switch (drag.kind) {
+      case 'swim': swimMove(e); break;
+      case 'slide': slideDrag(toWorld(e.clientX, e.clientY)); break;
+      case 'board': boardMove(toWorld(e.clientX, e.clientY)); break;
+      case 'splash': splashMove(toWorld(e.clientX, e.clientY)); break;
+      default: dragTo(toWorld(drag.cx, drag.cy));
     }
   });
-  const endPd = e => {
+  function endPd(e, cancel) {
     if (!pd || e.pointerId !== pd.id) return; const d = pd; pd = null;
-    const dx = e.clientX - d.x, dy = e.clientY - d.y;
-    if (!d.moved && now() - d.t < 700) tap(toWorld(e.clientX, e.clientY));
-    else swipe(dx, dy);
-  };
-  stage.addEventListener('pointerup', endPd);
-  stage.addEventListener('pointercancel', () => { pd = null; });
-
-  function swipe(dx, dy) {
-    if (busy) return;
-    const down = dy > 40 && Math.abs(dy) > Math.abs(dx) * .8, up = dy < -40 && Math.abs(dy) > Math.abs(dx) * .8;
-    if (mode === 'edge' && down) run(jumpIn);
-    else if (mode === 'board' && bounces >= 1 && (down || up)) offBoard(up ? 'cannon' : 'dive');
-    else if (mode === 'slideTop' && (down || dx > 40)) goSlide();
+    if (!d.moved) { if (!cancel && now() - d.t < 700) tap(d.w); return; }
+    const g = drag; drag = null; if (!g) return;
+    if (g.kind === 'me') dropMe(g);
+    else if (g.kind === 'ball') throwBall(g);
+    else if (g.kind === 'ring') dropRing();
+    else if (g.kind === 'board') boardUp(g);
+    lastAct = now(); updateUI();
   }
-  const nearMe = w => Math.abs(w.x - me.x) < 46 && w.y > me.y - 140 && w.y < me.y + 85;
+  stage.addEventListener('pointerup', e => endPd(e, false));
+  stage.addEventListener('pointercancel', e => endPd(e, true));
+
+  // a tap is only ever a giggle, a hello, or picking what to play
+  const hintNow = () => { hk = ''; lastAct = 0; };
   function tap(w) {
     if (roomOpen) return;
-    // her: a giggle (or a bounce on the board)
-    if (mode === 'board') { bounce(); return; }
-    if (mode === 'slideTop') { goSlide(); return; }
-    if (mode === 'edge' && w.x > PL && w.y > SURF - 40) { run(jumpIn); return; }
-    if (nearMe(w) && !me.towel) { flash(me, me.diving ? 'surprised' : 'giggle', 900); snd.giggle(); const p = toStage(w.x, w.y); TT.floaty(stage, '💗', p.x, p.y, 'up'); if (mode === 'float') hitHer(); return; }
+    if (nearMe(w) && !me.towel) { flash(me, me.diving ? 'surprised' : 'giggle', 900); snd.giggle(); const p = toStage(w.x, w.y); TT.floaty(stage, '💗', p.x, p.y, 'up'); if (mode === 'board' || mode === 'deck') hintNow(); return; }
     const fr = friends.find(f => Math.abs(w.x - f.a.x) < 44 && w.y > f.a.y - 140 && w.y < f.a.y + 85);
     if (fr) { tapFriend(fr); return; }
     if (busy) return;
+    if (['board', 'slideTop', 'ringToss', 'swim'].includes(mode)) { hintNow(); return; }
     const swim = TT.isSwim(S());
     if (w.x > 40 && w.x < 140 && w.y > 300 && w.y < 450) { Sfx.tap(); run(goRoom); return; }
-    if (!swim) { flash(me, 'listen', 900); askSuit(); Sfx.nope(); return; }
-    if (Math.hypot(w.x - ball.x, w.y - ball.y) < 50) { hitBall(); return; }
-    const rg = rings.find(r => !r.got && Math.hypot(w.x - r.x, w.y - r.y) < 46);
-    if (rg) { diveFor(rg); return; }
-    if (!pring.hide && Math.hypot(w.x - pring.x, w.y - pring.y) < 56) { stopMode(); run(startFloat); return; }
-    if (me.zone === 'deck' && Math.hypot(w.x - 398, w.y - 436) < 40) { Sfx.tap(); run(edgeReady); return; }
-    if (me.zone === 'deck' && w.x > 400 && w.x < 560 && w.y > 470 && w.y < 700) { Sfx.tap(); stopMode(); run(toWater); return; }
-    if (me.zone === 'water' && w.x > 400 && w.x < 560 && w.y > 480 && w.y < 700 && mode !== 'float') { Sfx.tap(); stopMode(); run(() => toDeck(330)); return; }
+    if (!swim) { flash(me, 'listen', 900); askSuit(); Sfx.nope(); hintNow(); return; }
+    if (Math.hypot(w.x - ball.x, w.y - ball.y) < 55) { if (mode !== 'ball' || me.zone !== 'water') { Sfx.tap(); stopMode(); run(() => startBall()); } else hintNow(); return; }
+    const rg = rings.find(r => !r.got && Math.hypot(w.x - r.x, w.y - r.y) < 50);
+    if (rg) { if (mode !== 'rings') { Sfx.tap(); stopMode(); run(startRings); } else hintNow(); return; }
+    if (!pring.hide && Math.hypot(w.x - pring.x, w.y - pring.y) < 60) { Sfx.tap(); stopMode(); run(startFloat); return; }
     if ((w.x > 1230 && w.x < 1310 && w.y > 280 && w.y < 450) || (w.x > 1000 && w.x < 1300 && w.y > 310 && w.y < 352)) { Sfx.tap(); stopMode(); run(startBoard); return; }
     if (w.x > 500 && w.x < 610 && w.y > 200 && w.y < 445) { Sfx.tap(); stopMode(); run(() => startSlide()); return; }
-    if (mode === 'float' && w.x > PL && w.x < PR && w.y > SURF - 40) { splashAt(w); return; }
-    if (w.x > PL + 40 && w.x < PR - 30 && w.y > SURF - 30 && w.y < 790) {
-      if (me.zone === 'water' && (mode === 'water' || mode === 'ball' || mode === 'rings')) { run(() => swimTo(clamp(w.x, 530, 1050))); ripple(w.x, .6); }
-      else if (me.zone === 'deck' && mode === 'deck') { Sfx.tap(); run(toWater); }
-      return;
-    }
-    if (me.zone === 'deck' && mode === 'deck' && w.y > 300 && w.y < 460 && (w.x < PL || w.x > PR)) run(() => walkTo(clamp(w.x, 150, 1290)));
+    hintNow();
   }
 
-  /* ================= guiding ================= */
+  /* ================= guiding: one clear hint for whatever is waiting ================= */
+  let hk = '';
+  function hintWant() {
+    const swim = TT.isSwim(S()), meP = () => toStage(me.x, me.y - 50);
+    if (roomOpen) {
+      if (!swim) { const it = rrow.querySelector('.pl-ri.suit .pl-rpic'); return it && ['room-suit', it, rchar]; }
+      return ['room-ok', rok];
+    }
+    if (busy || drag) return null;
+    if (!swim) return ['door', dglow];
+    switch (mode) {
+      case 'swim': return ['swim' + swimDir, cue, () => toStage(me.x + 150 * swimDir, me.y - 150)];
+      case 'board': return air ? null : bounces < 2 ? ['board-pull', me.svg, () => toStage(me.x, me.y + 120)] : ['board-off', me.svg, () => toStage(900, 600)];
+      case 'slideTop': return ['slide', me.svg, () => toStage(780, 420)];
+      case 'ringToss': return tossRing && ['toss', tossRing.svg, () => toStage(TOWER.x, TOWER.y - 30)];
+      case 'rings': { const r = rings.find(x => !x.got); if (r) return ['ring' + r.i, me.svg, () => toStage(r.x + 20, r.y - 80)]; break; }
+      case 'float': if (hits < 4) return ['float', squirt, meP]; break;
+      case 'ball': if (!ballFly && partner) return ['ball', ball.svg, () => toStage(partner.a.x, partner.a.y - 70)]; if (!ballFly) break; return null;
+    }
+    if (me.zone === 'deck' && !gotIn) return ['getin', me.svg, () => toStage(610, 560)];
+    if (me.wet && me.zone === 'deck') return ['towel', towel, meP];
+    const next = TRAY.map(t => t[0]).find(id => !done.has(id));
+    if (next) return ['tray-' + next, tb(next)];
+    if (me.wet && me.zone === 'water') return ['out', me.svg, () => toStage(320, HD - 40)];
+    return null;
+  }
   function hintTick() {
     ses.later(hintTick, 600);
-    if (now() - lastAct < 4500 || TT.Guide.cur) return;
-    lastAct = now() + 3500;
-    const H = TT.Act.hint, me2 = () => toStage(me.x, me.y - 40);
-    if (roomOpen) {
-      if (!TT.isSwim(S())) { const it = rrow.querySelector('.pl-ri.suit .pl-rpic'); if (it) H(it, stage, rchar); }
-      else { rok.classList.add('glow'); H(rok, stage); }
-      return;
-    }
-    if (busy) return;
-    if (!TT.isSwim(S())) { dglow.classList.add('on'); H(dglow, stage); if (Math.random() < .5) think(me, '👙❓'); return; }
-    if (mode === 'edge') { H(cue, stage, () => toStage(520, 560)); return; }
-    if (mode === 'swim') { H(cue, stage, () => toStage(me.x + 140 * swimDir, me.y - 150)); return; }
-    if (mode === 'board') { if (bounces < 2 || air) H(me.el, stage); else H(cue, stage, () => toStage(me.x - 70, me.y + 160)); return; }
-    if (mode === 'slideTop') { H(me.el, stage, () => toStage(842, 468)); return; }
-    if (mode === 'rings') { const r = rings.find(x => !x.got); if (r) H(r.el, stage); return; }
-    if (mode === 'float') { H(squirt, stage, me2); return; }
-    if (mode === 'ball') { if (!ballFly) H(ball.el, stage); return; }
-    if (me.zone === 'deck' && !gotIn) { H(Math.random() < .6 ? mSteps : mEdge, stage); return; }
-    if (me.wet && me.zone === 'deck') { towel.classList.add('glow'); H(towel, stage, me2); return; }
-    const next = TRAY.map(t => t[0]).find(id => !done.has(id));
-    if (next) { const b = tb(next); b.classList.add('glow'); H(b, stage); }
-    else if (me.wet) { towel.classList.add('glow'); H(towel, stage, me2); }
+    if (pd || stage.querySelector('.tool.held')) return;
+    const w = hintWant(); if (!w) return;
+    const [key, el, to] = w;
+    if (key === hk && TT.Guide.cur) return;
+    if (now() - lastAct < 3500) return;
+    hk = key;
+    if (key.startsWith('tray-')) el.classList.add('glow');
+    if (key === 'towel') towel.classList.add('glow');
+    if (key === 'door') { dglow.classList.add('on'); if (Math.random() < .5) think(me, '👙❓'); }
+    if (key === 'room-ok') rok.classList.add('glow');
+    TT.Act.hint(el, stage, to);
   }
 
   /* ================= every frame ================= */
   let bubT = 0, dripT = 0, sqT = 0, camCur = null, stW = 390;
   function frame(dt, t) {
     // the board springs back
-    const target = mode === 'board' && !air ? board.rest : 0;
-    if (Math.abs(board.dip - target) > .05 || Math.abs(board.v) > .05) {
-      board.v += (-(board.dip - target) * 260 - board.v * 9) * dt; board.dip += board.v * dt; drawBoard();
+    if (drag && drag.kind === 'board' && !drag.aim) {
+      if (Math.abs(board.dip - board.pull) > .05) { board.dip += (board.pull - board.dip) * Math.min(1, dt * 20); board.v = 0; drawBoard(); }
+    } else {
+      const target = mode === 'board' && !air ? board.rest : 0;
+      if (Math.abs(board.dip - target) > .05 || Math.abs(board.v) > .05) {
+        board.v += (-(board.dip - target) * 260 - board.v * 9) * dt; board.dip += board.v * dt; drawBoard();
+      }
     }
+    // she swims after the ball you hold; the ring she found rides in her hand
+    if (drag && drag.kind === 'ball' && me.zone === 'water') {
+      const dx = ball.x - me.x; me.face = dx >= 0 ? 1 : -1;
+      if (Math.abs(dx) > 120) { me.x += Math.sign(dx) * Math.min(Math.abs(dx) - 110, dt * 170); me.pose = 'swim'; } else me.pose = 'hit';
+    }
+    if (tossRing && !(drag && drag.kind === 'ring')) { const e = Math.min(1, dt * 12); tossRing.x += (me.x + 38 * me.face - tossRing.x) * e; tossRing.y += (me.y - 86 - tossRing.y) * e; tossRing.bob = me.bob; tossRing.seed = me.seed; }
     if (mode === 'board' && !air && me.zone === 'board') me.y = boardHips();
     actors.forEach(a => { limbs(a, t, dt); a.sx = a.face * (a.q || 1); place(a, t); });
     rings.forEach(r => { if (r._h !== r.hide) { r._h = r.hide; r.el.style.visibility = r.hide ? 'hidden' : ''; } place(r, t); });
@@ -1037,12 +1255,22 @@
       }
     }
     // camera follows her on narrow screens
-    const vw = stW / k;
-    let want = 650;
-    if (vw < 1360) { let fxp = me.x; if (mode === 'ball' && ballFly) fxp = (me.x + ball.x) / 2; want = clamp(fxp, -40 + vw / 2, 1360 - vw / 2); }
-    camCur = camCur == null ? want : camCur + (want - camCur) * Math.min(1, dt * 4);
+    // while you carry something the view holds still, and slides along near the edges
+    const vw = stW / k, carry = drag && drag.cx != null && /^(me|ball|ring)$/.test(drag.kind);
+    let want = 650, pan = 0;
+    if (vw < 1360) {
+      if (carry && camCur != null) {
+        const ex = drag.cx - drag.sr.left, E = 44;
+        if (ex < E) pan = -Math.min(1, 1 - ex / E); else if (ex > stW - E) pan = Math.min(1, (ex - stW + E) / E);
+        want = clamp(camCur + pan * dt * 380, -40 + vw / 2, 1360 - vw / 2);
+      } else { let fxp = me.x; if (mode === 'ball') fxp = (me.x + ball.x) / 2; else if (/^(rings|ringToss)/.test(mode)) fxp = (me.x + 958) / 2; want = clamp(fxp, -40 + vw / 2, 1360 - vw / 2); }
+    }
+    camCur = camCur == null || carry ? want : camCur + (want - camCur) * Math.min(1, dt * 4);
     const tx = Math.round((stW / 2 - (camCur - X0) * k) * 2) / 2;
-    if (tx !== camTx || cam._ty !== camTy) { camTx = tx; cam._ty = camTy; cam.style.transform = `translate3d(${camTx}px,${camTy}px,0)`; }
+    if (tx !== camTx || cam._ty !== camTy) {
+      camTx = tx; cam._ty = camTy; cam.style.transform = `translate3d(${camTx}px,${camTy}px,0)`;
+      if (carry && pan) dragTo({ x: (drag.cx - drag.sr.left - camTx) / k + X0, y: (drag.cy - drag.sr.top - camTy) / k + Y0 });
+    }
   }
 
   /* ================= layout ================= */
@@ -1057,7 +1285,7 @@
     bgSvg.style.width = VW * k + 'px'; bgSvg.style.height = VH * k + 'px';
     pw(doorEl, 54, 314, 72, 128); pw(dglow, 30, 282, 120, 180);
     pw(boardEl, 990, 296, 320, 74); board.last = ''; drawBoard();
-    pw(mSteps, 410, 470, 70, 70); pw(mEdge, 366, 404, 64, 64); pw(dotsEl, 1130, 378, 110, 26);
+    pw(mSteps, 440, 500, 76, 76); pw(mEdge, wallX - 34, SURF - 14, 68, 68); pw(duck, 300, 418, 34, 34); pw(dotsEl, 1130, 378, 110, 26);
     pw(waterEl, PL, SURF, PR - PL, 790 - SURF); pw(surfEl, PL, SURF - 8, PR - PL, 16);
     actors.forEach(size); rings.forEach(size); size(ball); size(pring);
     if (cue.classList.contains('on')) { /* keep */ }
@@ -1074,15 +1302,16 @@
       ses.end(); ses = session();
       TT.Act.unhint(); fxL.innerHTML = ''; emL.innerHTML = ''; hideCue();
       roomOpen = false; room.hidden = true; ghost.hidden = true; doorEl.classList.remove('open');
-      mode = 'deck'; busy = false; gotIn = false; dried = false; finished = false; done = new Set(); pendingDry = false;
-      bounces = 0; air = false; tapBuf = false; swipeBuf = null; ballFly = false; squirting = null; ringsGot = 0; slideFriend = null; partner = null;
+      mode = 'deck'; busy = false; gotIn = false; dried = false; finished = false; done = new Set();
+      bounces = 0; air = false; ballFly = false; pd = null; drag = null; hk = ''; holdRing = null; tossRing = null; hits = 0; squirting = null; ringsGot = 0; slideFriend = null; partner = null;
       tray.querySelectorAll('.pl-tb').forEach(b => b.classList.remove('done', 'glow'));
       [towel, squirt].forEach(t => t.classList.remove('glow', 'pl-hide'));
       makeFriends(); placeFriends();
-      Object.assign(me, { x: -40, y: HD, rot: 0, face: 1, pose: 'stand', zone: 'deck', wet: false, towel: false, hold: null, puff: false, diving: false, bob: 0, expr: null, base: null, flashT: 0, sy: 1, auto: true, stroke: null });
-      me.mv++; me.ring = ownRing(); me.el.classList.remove('fade', 'rub');
-      rings.forEach((r, i) => { r.got = false; r.hide = false; r.x = RING_X[i]; r.y = floorY(RING_X[i]) - 8; r.el.classList.remove('glow'); });
-      Object.assign(ball, { x: 940, y: SURF - 14, rot: 0, rot0: 0, bob: 2.5 }); ball.el.classList.remove('glow');
+      dryAmt = 0; slideU = 0; ballTok++; board.pull = 0;
+      Object.assign(me, { dryLvl: 0, x: -40, y: HD, rot: 0, face: 1, pose: 'stand', zone: 'deck', wet: false, towel: false, hold: null, puff: false, diving: false, bob: 0, expr: null, base: null, flashT: 0, sy: 1, auto: true, stroke: null });
+      me.mv++; me.ring = ownRing(); me.el.classList.remove('fade'); me.svg.classList.remove('rub');
+      rings.forEach((r, i) => { r.got = false; r.hide = false; r.x = RING_X[i]; r.y = floorY(RING_X[i]) - 8; r.svg.classList.remove('glow'); });
+      Object.assign(ball, { x: 940, y: SURF - 14, rot: 0, rot0: 0, bob: 2.5 }); ball.svg.classList.remove('glow');
       Object.assign(pring, { x: 660, y: SURF + 2, bob: 2, hide: false });
       board.dip = 0; board.v = 0; board.rest = 0; board.last = '';
       drawActor(me); act.step(0); progress();
@@ -1092,7 +1321,7 @@
       run(arrive);
       ses.later(hintTick, 800); ses.later(friendTick, 3000);
     },
-    leave() { ses.end(); TT.Act.unhint(); roomOpen = false; room.hidden = true; squirting = null; rdrag = null; fxL.innerHTML = ''; emL.innerHTML = ''; me.el.classList.remove('rub'); },
+    leave() { ses.end(); TT.Act.unhint(); roomOpen = false; room.hidden = true; squirting = null; rdrag = null; pd = null; drag = null; fxL.innerHTML = ''; emL.innerHTML = ''; me.svg.classList.remove('rub'); },
     render() { if (!ses.alive()) return; drawActor(me); if (roomOpen) drawRoom(); },
   };
 
@@ -1116,13 +1345,27 @@
 .pool .pl-dots i.on { background: #ff8fc7; box-shadow: inset 0 0 0 3px #d0569a; transform: scale(1.2); }
 .pool .pl-sprites { z-index: 3; }
 .pool .pl-spr { position: absolute; left: 0; top: 0; overflow: visible; will-change: transform; }
-.pool .pl-act.fade { opacity: 0; transition: opacity .4s; }
-.pool .pl-act { transition: opacity .4s; }
+.pool .pl-spr.fade { opacity: 0; }
+.pool .pl-spr { transition: opacity .4s; }
+.pool .pl-spr > svg { display: block; width: 100%; height: 100%; overflow: visible; }
 .pool .pl-act.rub { animation: plRub .22s ease-in-out infinite alternate; }
 @keyframes plRub { from { rotate: -3deg; } to { rotate: 3deg; } }
 .pool .pl-rig.noarms path[d="M115,232 Q99,290 90,340"], .pool .pl-rig.noarms .lhand, .pool .pl-rig.noarms .rhand { display: none; }
-.pool .pl-spr.glow { animation: plGlow 1s ease-in-out infinite; }
+.pool .pl-spr > svg.pl-ring, .pool .pl-spr > svg.pl-ball, .pool .pl-spr > svg.pl-pring { animation: plSway 3s ease-in-out infinite; }
+.pool .pl-spr > svg.pl-ball { animation-duration: 2.2s; }
+@keyframes plSway { 0%, 100% { rotate: -6deg; } 50% { rotate: 6deg; } }
+.pool .pl-spr > svg.glow { animation: plSway 3s ease-in-out infinite, plGlow 1s ease-in-out infinite; }
 @keyframes plGlow { 50% { scale: 1.3; } }
+.pool .pl-duck { z-index: 2; }
+.pool .pl-duck svg { display: block; width: 100%; height: 100%; overflow: visible; transform-origin: 50% 90%; animation: plDuck 2.4s ease-in-out infinite; }
+@keyframes plDuck { 0%, 100% { rotate: -7deg; translate: 0 0; } 50% { rotate: 7deg; translate: 0 -3px; } }
+.pool .tool > svg { transform-origin: 50% 70%; animation: plTool 2.8s ease-in-out infinite; }
+.pool .tool.held > svg { animation: none; }
+.pool .tool.pl-squirt.held > svg { animation: plSq .22s ease-in-out infinite alternate; }
+@keyframes plTool { 0%, 100% { rotate: -4deg; translate: 0 0; } 50% { rotate: 4deg; translate: 0 -4px; } }
+@keyframes plSq { from { scale: 1 1; } to { scale: 1.07 .93; } }
+.lowfx .pool .pl-duck svg, .lowfx .pool .pl-spr > svg, .lowfx .pool .tool > svg { animation: none; }
+.lowfx .pool .pl-spr > svg.glow { animation: plGlow 1s ease-in-out infinite; }
 .pool .pl-water { z-index: 5; }
 .pool .pl-surf { z-index: 6; overflow: hidden; }
 .pool .pl-wv { position: absolute; left: 0; top: 0; width: 200%; height: 100%; will-change: transform; animation: plWave 9s linear infinite; }
@@ -1134,6 +1377,9 @@
 .pool .pl-cue .ic { width: 42%; height: 70%; margin: 0; }
 .pool .pl-cue.lr { animation: plLR 1s ease-in-out infinite; }
 .pool .pl-cue.down .ic { transform: rotate(90deg); width: 60%; }
+.pool .pl-cue.up .ic { transform: rotate(-90deg); width: 60%; }
+.pool .pl-cue.up { width: 60px !important; animation: plDown .9s ease-in-out infinite reverse; }
+.pool .tool.pl-ghosted { opacity: .4; }
 .pool .pl-cue.down { width: 60px !important; animation: plDown .9s ease-in-out infinite; }
 @keyframes plLR { 0%, 100% { transform: translateX(-14px); } 50% { transform: translateX(14px); } }
 @keyframes plDown { 0%, 100% { transform: translateY(-6px); } 50% { transform: translateY(10px); } }
