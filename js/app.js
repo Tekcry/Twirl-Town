@@ -11,7 +11,7 @@
       v: 1, sound: true,
       skin: TT.SKINS[1], eyes: TT.EYES[0],
       hair: { style: 'long', color: '#7a4b2a' },
-      makeup: { shadow: null, blush: null, lips: null, lashes: 'natural', sticker: null },
+      makeup: { shadow: null, blush: null, lips: null, lashes: 'natural', sticker: null, stickers: [] },
       nails: { shape: 'round', list: [0, 1, 2, 3, 4].map(() => ({ c: '#ff8fc7', art: null, gem: null })) },
       outfit: { top: 'top_tee_0', bottom: 'bottom_skater_0', dress: null, jacket: null, shoes: 'shoes_sneaker_0', socks: 'socks_ankle_0', hat: null, neck: null, hand: null, eyewear: null, back: null, hairacc: 'hairacc_bow_0' },
       buddy: { name: 'Bella', t: 0, bg: 0, voice: 'squeaky', met: 0 },
@@ -26,7 +26,8 @@
   }
   function merge(d, s) {
     if (!s || typeof s !== 'object' || Array.isArray(d)) return s === undefined ? d : s;
-    const o = {}; for (const k in d) o[k] = (k in s) ? merge(d[k], s[k]) : d[k]; return o;
+    // keep everything that was saved (school stars, beach finds, face stickers...), and fill in anything new
+    const o = Object.assign({}, s); for (const k in d) o[k] = (k in s) ? merge(d[k], s[k]) : d[k]; return o;
   }
   function load() {
     let S = defaults();
@@ -242,7 +243,7 @@
       { icon: '💋', label: 'Lips', zone: ['char'], items: () => mk('lips', TT.LIPS, lipstick) },
       { icon: '😊', label: 'Blush', zone: ['char'], items: () => mk('blush', TT.BLUSHES, c => compact(c) + `<path d="M62,88 L84,40" stroke="#c99a1e" stroke-width="6" stroke-linecap="round"/><ellipse cx="86" cy="34" rx="9" ry="12" fill="#fff0f6" transform="rotate(25 86 34)"/>`) },
       { icon: '✨', label: 'Lashes', zone: ['char'], items: () => TT.LASHES.map(l => ({ thumb: () => TT.thumb(eyeThumb(s => { s.makeup.lashes = l; }), '106 120 42 44'), on: () => M().lashes === l, apply: () => { M().lashes = l; } })) },
-      { icon: '⭐', label: 'Stickers', zone: ['char'], items: () => mk('sticker', TT.STICKER_FACE, k => `<g>${TT.sticker(k)}</g>`, null) },
+      { icon: '⭐', label: 'Stickers', zone: ['char'], items: () => [none(() => !M().sticker && !(M().stickers || []).length, () => { M().sticker = null; M().stickers = []; })].concat(TT.STICKER_FACE.map(v => ({ thumb: () => TT.thumb(`<g>${TT.stickerPiece(v)}</g>`), on: () => (M().stickers || []).some(t => t.k === v), apply: () => { M().sticker = v; } }))) },
       { icon: '👀', label: 'Eyes', zone: ['char'], items: () => TT.EYES.map(c => ({ thumb: () => TT.thumb(eyeThumb(s => { s.eyes = c; s.makeup.lashes = 'natural'; }), '106 120 42 44'), on: () => S().eyes === c, apply: () => { S().eyes = c; } })) },
       { icon: '🎨', label: 'Skin', zone: ['char'], items: () => TT.SKINS.map(c => ({ thumb: () => TT.thumb(`<circle cx="50" cy="50" r="36" fill="${c}" stroke="${TT.shade(c, -.2)}" stroke-width="3"/><circle cx="40" cy="46" r="3.5" fill="#3a2a3a"/><circle cx="60" cy="46" r="3.5" fill="#3a2a3a"/><path d="M42,60 Q50,67 58,60" stroke="#c0566e" stroke-width="3" fill="none" stroke-linecap="round"/>`, '0 0 100 100'), on: () => S().skin === c, apply: () => { S().skin = c; }, rebuild: true })) },
     ];
@@ -359,7 +360,7 @@
         else if (g._v.x !== k.x || g._v.y !== k.y || g._v.r !== k.r || g._v.s !== k.s) tween(g, k);
       });
       const order = ph.stickers.map(k => V.st.get(k)), now = [...stkG.children].filter(g => !g.classList.contains('out'));
-      if (order.some((g, i) => now[i] !== g)) order.forEach(g => stkG.appendChild(g));
+      if (order.some((g, i) => now[i] !== g)) { order.forEach(g => stkG.appendChild(g)); const top = order[order.length - 1]; if (top && !first) { top.classList.remove('pc-lift'); void top.getBoundingClientRect(); top.classList.add('pc-lift'); } }
       // charm: cross-fade
       if (ph.charm !== V.charm) {
         [...charmSvg.children].forEach(o => fadeOut(o, 400));
@@ -431,7 +432,7 @@
       e.stopPropagation(); e.preventDefault();
       Sfx.init(); TT.Toolbar.hide();
       const c = TT.BRUSHES[+it.dataset.k];
-      pd = { id: e.pointerId, it, c, x0: e.clientX, y0: e.clientY, lx: e.clientX, ly: e.clientY, sl: car.scrollLeft, mode: null, lift: TT.lift(e) };
+      pd = { id: e.pointerId, it, c, x0: e.clientX, y0: e.clientY, lx: e.clientX, ly: e.clientY, sl: car.scrollLeft, mode: null, lift: 0 }; // paint goes on right under the finger
       try { car.setPointerCapture(e.pointerId); } catch (_) { }
       it.classList.add('press');
       pd.hold = setTimeout(() => { if (pd && !pd.mode) liftBrush(); }, 200);
@@ -621,7 +622,7 @@
     const homeBtn = sec.querySelector('.home-btn'); homeBtn.innerHTML = TT.icon('home'); homeBtn.setAttribute('aria-label', 'Title');
     const stage = sec.querySelector('.stage');
     stage.innerHTML = `<svg class="house-svg" data-drop="house" preserveAspectRatio="xMidYMax slice"></svg>
-      <button class="walk-btn left" aria-label="Walk left">${TT.icon('left')}</button><button class="walk-btn right" aria-label="Walk right">${TT.icon('right')}</button>
+      <div class="swipe-spot" aria-hidden="true"></div>
       <div class="trash" aria-label="Bin">🗑️</div><div class="room-name"></div>`;
     sec.querySelector('.hint').innerHTML = '👆↔️ &nbsp; ✊ ➡️ 🏠';
     const svg = stage.querySelector('.house-svg');
@@ -706,16 +707,16 @@
 
     function furnMarkup(it, open) {
       const d = TT.FURN[it.id]; const fx = it.f ? -1 : 1;
-      let s = `<g class="furn${it.fx ? ' fixture' : ''}" data-u="${it.u}" transform="translate(${it.x} ${it.y}) scale(${(it.s * fx).toFixed(2)} ${it.s.toFixed(2)}) translate(${-d.w / 2} ${-d.h})">${TT.drawFurn(it.id, it.w, open)}<rect x="-6" y="-6" width="${d.w + 12}" height="${d.h + 12}" fill="transparent"/></g>`;
+      let s = `<g class="furn${it.fx ? ' fixture' : ''}" data-u="${it.u}" transform="translate(${it.x} ${it.y}) scale(${(it.s * fx).toFixed(2)} ${it.s.toFixed(2)}) translate(${-d.w / 2} ${-d.h})"><g class="fa">${TT.drawFurn(it.id, it.w, open)}</g><rect x="-6" y="-6" width="${d.w + 12}" height="${d.h + 12}" fill="transparent"/></g>`;
       if (it.fx) s += `<g class="fx-badge" data-fx="${it.fx}" data-u="${it.u}" transform="translate(${it.x} ${it.y - d.h * it.s - 34})"><g class="fxb"><circle r="27" fill="#fff" stroke="#ffb3d9" stroke-width="4"/><text y="10" text-anchor="middle" font-size="30">${FX[it.fx][0]}</text></g></g>`;
       return s;
     }
     function charMarkup() {
-      return `<g id="hchar"><g class="hflip"><g class="walkbob"><g transform="translate(-150 -556)">${TT.renderRig(S(), { expr: me.expr }, 'hr')}</g></g></g></g><g id="hthink"></g>`;
+      return `<g id="hchar"><g class="hflip"><g class="walkbob"><g transform="translate(-150 -556)">${TT.renderRig(S(), { expr: me.expr }, 'hr')}${heldMarkup()}</g></g></g></g><g id="hthink"></g>`;
     }
     function drawChar() {
       const g = svg.querySelector('#hchar'); if (!g) return;
-      g.querySelector('.walkbob').innerHTML = `<g transform="translate(-150 -556)">${TT.renderRig(S(), { expr: me.expr }, 'hr')}</g>`;
+      g.querySelector('.walkbob').innerHTML = `<g transform="translate(-150 -556)">${TT.renderRig(S(), { expr: me.expr }, 'hr')}${heldMarkup()}</g>`;
       placeMe();
     }
     function setExpr(e, ms = 1400) { me.expr = e; drawChar(); clearTimeout(exprT); if (e && ms) exprT = setTimeout(() => { me.expr = null; drawChar(); }, ms); }
@@ -739,7 +740,7 @@
       });
       for (let i = 0; i <= n; i++) s += `<rect x="${i * RW - 16}" y="0" width="32" height="${HH}" fill="${pil}" stroke="${pilD}" stroke-width="3"/><rect x="${i * RW - 22}" y="0" width="44" height="24" rx="6" fill="${pil}" stroke="${pilD}" stroke-width="3"/>`;
       if (S().houseId === 'pink') for (let i = 0; i <= n; i++) s += `<path d="${TT.HEART}" transform="translate(${i * RW} 300) scale(18)" fill="#ffffff"/>`;
-      const items = h.items.slice();
+      const items = h.items.filter(i => !i.held);
       const rugs = items.filter(i => TT.FURN[i.id].mount === 'rug').sort((a, b) => a.y - b.y);
       const rest = items.filter(i => TT.FURN[i.id].mount !== 'rug').sort((a, b) => a.y - b.y);
       s += rugs.map(i => furnMarkup(i)).join('');
@@ -805,6 +806,7 @@
     }
     function arrive(it) {
       me.pending = null;
+      if (it.use) { useItem(it.use, it.pick); return; }
       const sc = FX[it.fx][1];
       if (!SCENES[sc]) { think('🚧', 1500); return; }
       me.face = it.x >= me.x ? 1 : -1;
@@ -817,12 +819,171 @@
       }
     }
 
+    /* ---------- everything in the house can be played with ---------- */
+    // small things she can carry: hold one and drag it to her, or tap it and she picks it up herself
+    const PICK = { teddy: ['hug', '🧸', '💕'], unicorn: ['hug', '🦄', '💖'], beachball: ['bounce', '🏐', '😆'], bookstack: ['read', '📖', '🤓'], cupcakes: ['nom', '🧁', '😋'], cake: ['nom', '🎂', '😋'],
+      cat: ['cuddle', '🐱', '💕'], bunny: ['cuddle', '🐰', '💕'], puppy: ['cuddle', '🐶', '💕'], giftboxes: ['shake', '🎁', '🎉'], vase: ['sniff', '💐', '😊'], fishbowl: ['look', '🐟', '🫧'] };
+    const tune = (notes, gap = .16, type = 'triangle') => notes.forEach((f, i) => Sfx.tone(f, .22, type, .07, i * gap));
+    const SND = {
+      meow: () => { Sfx.tone(700, .28, 'sine', .08, 0, 1.4); Sfx.tone(980, .22, 'sine', .06, .2, .7); },
+      woof: () => { Sfx.tone(260, .12, 'square', .07, 0, .7); Sfx.tone(240, .14, 'square', .07, .2, .7); },
+      squeak: () => { Sfx.tone(1400, .08, 'sine', .07, 0, 1.3); Sfx.tone(1600, .08, 'sine', .06, .12, 1.2); },
+      tweet: () => tune([2100, 2500, 2200, 2700], .09, 'sine'),
+      notes: () => tune([523, 659, 784, 1046, 784, 659]),
+      tv: () => tune([392, 523, 659, 523], .12, 'square'),
+      tick: () => { for (let i = 0; i < 4; i++) Sfx.tone(i % 2 ? 900 : 1200, .04, 'square', .05, i * .28); },
+      splash: () => { Sfx.tone(500, .25, 'triangle', .07, 0, .35); Sfx.tone(800, .2, 'sine', .05, .08, .4); },
+      flush: () => { Sfx.tone(300, .6, 'triangle', .08, 0, .3); Sfx.tone(600, .5, 'sine', .04, .1, .3); },
+      honk: () => { Sfx.tone(420, .14, 'square', .07); Sfx.tone(420, .18, 'square', .07, .2); },
+      boing: () => Sfx.tone(260, .3, 'sine', .12, 0, 2.6),
+      soft: () => Sfx.tone(520, .2, 'sine', .07, 0, .8),
+      rustle: () => { for (let i = 0; i < 5; i++) Sfx.tone(3000 + Math.random() * 2000, .03, 'triangle', .02, i * .05); },
+      spin: () => Sfx.tone(300, .5, 'sine', .07, 0, 2.2),
+      pop: () => Sfx.pop(), sparkle: () => Sfx.sparkle(),
+    };
+    // [how the thing moves, sound, what she thinks, what floats up, her face]
+    const USE = {
+      bed: ['hop', 'boing', '😴', '💤', 'sleepy'], canopy: ['hop', 'boing', '😴', '💤', 'sleepy'], bunk: ['hop', 'boing', '😴', '💤', 'sleepy'], heartbed: ['hop', 'boing', '😴', '💖', 'sleepy'], cloudbed: ['hop', 'boing', '😴', '☁️', 'sleepy'], petbed: ['wig', 'soft', '🐾', '💕'], daybed: ['hop', 'boing', '😌', '💤', 'sleepy'],
+      sofa: ['hop', 'boing', '🛋️', '😊'], armchair: ['hop', 'boing', '😊', '✨'], beanbag: ['squash', 'boing', '😆', '✨'], stool: ['hop', 'pop', '😊', '✨'], eggchair: ['swing', 'soft', '😌', '✨'], chair: ['hop', 'pop', '😊', '✨'], throne: ['hop', 'sparkle', '👑', '✨', 'wink'], swingseat: ['swing', 'soft', '😆', '✨'],
+      dining: ['wig', 'pop', '🍽️', '😋'], desk: ['wig', 'pop', '✏️', '📝'], coffeetable: ['wig', 'pop', '☕', '✨'], nightstand: ['wig', 'pop', '📚', '✨'], dresser: ['wig', 'pop', '👚', '✨'], bookshelf: ['wig', 'pop', '📚', '🤓'], toychest: ['shake', 'sparkle', '🧸', '🪀'], tvstand: ['glow', 'tv', '📺', '😆', 'giggle'],
+      plant: ['wig', 'rustle', '🌱', '🌸'], cactus: ['wig', 'rustle', '🌵', '😬', 'surprised'], hangplant: ['swing', 'rustle', '🌿', '🍃'], ruground: ['glow', 'soft', '✨', '✨'], rugheart: ['glow', 'soft', '💖', '✨'], rugstripe: ['glow', 'soft', '✨', '✨'],
+      frame: ['wig', 'pop', '🖼️', '😊'], portrait: ['wig', 'pop', '🖼️', '🥰'], mirror: ['glow', 'sparkle', '😍', '✨', 'wink'], clock: ['wig', 'tick', '⏰', '🕐'], window: ['glow', 'soft', '☀️', '🐦'], curtains: ['wig', 'rustle', '🌤️', '✨'],
+      dollhouse: ['wig', 'pop', '🏠', '👧'], aquarium: ['glow', 'splash', '🐠', '🫧'], piano: ['hop', 'notes', '🎹', '🎵'], easel: ['wig', 'pop', '🎨', '🖌️'], balloons: ['swing', 'squeak', '🎈', '🎈', 'giggle'],
+      petbed2: ['wig', 'soft', '🐾', '💕'], parrot: ['hop', 'tweet', '🦜', '🎵', 'giggle'], hamster: ['spin', 'squeak', '🐹', '💕'],
+      counter: ['wig', 'pop', '🍳', '😋'], toilet: ['shake', 'flush', '🚽', '💨', 'giggle'], washer: ['spin', 'spin', '🫧', '👕'], towels: ['wig', 'soft', '🧺', '✨'],
+      tree: ['wig', 'rustle', '🌳', '🐦'], flowerbed: ['wig', 'rustle', '🌷', '🦋'], fountain: ['glow', 'splash', '⛲', '💦'], swing: ['swing', 'soft', '😆', '✨', 'giggle'], slide: ['hop', 'whoosh', '😆', '✨', 'giggle'], picnic: ['wig', 'pop', '🧺', '🍉'],
+      bush: ['wig', 'rustle', '🌿', '🦋'], trampoline: ['squash', 'boing', '🤸', '✨', 'giggle'], birdhouse: ['wig', 'tweet', '🐦', '🎵'], pool: ['glow', 'splash', '🏊', '💦'],
+      surfboard: ['wig', 'whoosh', '🏄', '🌊'], deckchair: ['hop', 'soft', '😎', '☀️'], umbrella: ['spin', 'whoosh', '⛱️', '☀️'], palm: ['wig', 'rustle', '🌴', '🥥'], sandcastle: ['wig', 'pop', '🏰', '✨'], hammock: ['swing', 'soft', '😌', '💤'], lifebuoy: ['spin', 'pop', '🛟', '✨'],
+      modernsofa: ['hop', 'boing', '🛋️', '😊'], glasstable: ['glow', 'sparkle', '✨', '✨'], grandpiano: ['hop', 'notes', '🎹', '🎶'], hottub: ['glow', 'splash', '🫧', '😌'], telescope: ['wig', 'sparkle', '🔭', '⭐'], island: ['wig', 'pop', '🍳', '😋'], chaise: ['hop', 'soft', '😌', '✨'], abstractart: ['wig', 'pop', '🎨', '🤔'],
+      heartsofa: ['hop', 'boing', '💖', '😊'], pinkcar: ['hop', 'honk', '🚗', '💨', 'giggle'], mannequin: ['spin', 'sparkle', '👗', '✨'], shoeshelf: ['wig', 'pop', '👠', '✨'], heartmirror: ['glow', 'sparkle', '😍', '💖', 'wink'], heartpool: ['glow', 'splash', '💦', '💖'], salonchair: ['spin', 'spin', '💇‍♀️', '✨'],
+      cat: ['hop', 'meow', '🐱', '💕', 'love'], puppy: ['hop', 'woof', '🐶', '💕', 'love'], bunny: ['hop', 'squeak', '🐰', '💕', 'love'],
+    };
+    const furnEl = it => svg.querySelector(`.furn[data-u="${it.u}"]`);
+    const heldItem = () => { const h = Hs(); return h.held != null ? h.items.find(i => i.u === h.held && i.held) : null; };
+    function heldMarkup() {
+      const h = heldItem(); if (!h) return '';
+      const d = TT.FURN[h.id], sc = Math.min(120 / d.w, 130 / d.h, 1.5);
+      const hp = me.heldAnim && performance.now() < me.heldAnim.until ? me.heldAnim : null; // keep playing through a redraw
+      return `<g class="held" transform="translate(206 318)"><g class="hin${hp ? ' ' + hp.cls : ''}"${hp ? ` style="animation-delay:${(hp.t0 - performance.now()).toFixed(0)}ms"` : ''}><g transform="scale(${sc.toFixed(3)}) translate(${(-d.w / 2).toFixed(1)} ${(-d.h * .7).toFixed(1)})">${TT.drawFurn(h.id, h.w)}<rect x="-10" y="-10" width="${d.w + 20}" height="${d.h + 20}" fill="transparent"/></g></g></g>`;
+    }
+    // stand beside a thing and play with it
+    function goUse(it, pick) {
+      const side = it.x >= me.x ? -1 : 1, half = TT.FURN[it.id].w * it.s / 2;
+      me.pending = { use: it, pick }; me.target = Math.max(60, Math.min(WORLD() - 60, it.x + side * Math.min(half + 30, 110)));
+      if (Math.abs(me.target - me.x) < 6) me.target = me.x; // already there
+      Sfx.tap();
+    }
+    function animEl(el, cls, ms = 900) { if (!el) return; el.classList.remove(cls); void el.getBoundingClientRect(); el.classList.add(cls); setTimeout(() => el.classList.remove(cls), ms); }
+    function floatAt(it, emojis) {
+      const d = TT.FURN[it.id], p = toScreen(it.x, it.y - d.h * it.s - 10);
+      emojis.forEach((e, i) => setTimeout(() => TT.floaty(stage, e, p.x + (i - (emojis.length - 1) / 2) * 34, p.y, 'up'), i * 160));
+    }
+    function useItem(it, pick) {
+      if (!Hs().items.includes(it) || it.held) return;
+      me.face = it.x >= me.x ? 1 : -1; placeMe(); lastTouch = performance.now();
+      if (it.id === 'beachball') { kick(it); return; }
+      if (pick && PICK[it.id]) { give(it); return; }
+      const u = USE[it.id] || (PICK[it.id] ? ['hop', 'pop', PICK[it.id][1], PICK[it.id][2]] : ['wig', 'pop', '✨', '😊']);
+      const el = furnEl(it), fa = el && el.querySelector('.fa');
+      animEl(fa, 'p-' + u[0], 1100);
+      (SND[u[1]] || Sfx[u[1]] || Sfx.pop).call(Sfx);
+      think(u[2], 1800); floatAt(it, [u[3]]);
+      setExpr(u[4] || 'happy', 1500); bounce(u[0] === 'squash' ? 'jump' : 'wiggle');
+      if (it.id === 'trampoline') [0, 450, 900].forEach(t => setTimeout(() => bounce('jump'), t));
+      TT.Needs.bump('fun', 2);
+    }
+    // the beach ball rolls away when she kicks it
+    function kick(it) {
+      const el = furnEl(it); if (!el) return;
+      const d = TT.FURN[it.id], dir = me.face, x0 = it.x, x1 = Math.max(40, Math.min(WORLD() - 40, x0 + dir * 170)), t0 = performance.now();
+      Sfx.tone(240, .12, 'sine', .12, 0, 1.6); setExpr('giggle', 1200); bounce('jump'); think('⚽', 1200);
+      const step = t => {
+        const k = Math.min(1, (t - t0) / 800), e = 1 - Math.pow(1 - k, 2), hop = Math.abs(Math.sin(k * Math.PI * 2)) * 50 * (1 - k);
+        it.x = Math.round(x0 + (x1 - x0) * e);
+        el.setAttribute('transform', `translate(${it.x} ${(it.y - hop).toFixed(1)}) rotate(${(e * 360 * dir).toFixed(0)}) scale(${(it.s * (it.f ? -1 : 1)).toFixed(2)} ${it.s.toFixed(2)}) translate(${-d.w / 2} ${-d.h})`);
+        if (k < 1) requestAnimationFrame(step); else { save(); el.setAttribute('transform', `translate(${it.x} ${it.y}) scale(${(it.s * (it.f ? -1 : 1)).toFixed(2)} ${it.s.toFixed(2)}) translate(${-d.w / 2} ${-d.h})`); }
+      };
+      requestAnimationFrame(step);
+      TT.Needs.bump('fun', 3);
+    }
+    // she takes a thing into her hand (and puts down whatever she had)
+    function give(it) {
+      const h = Hs(), old = heldItem();
+      if (old && old !== it) putDown(old, me.x - me.face * 70);
+      it.held = 1; h.held = it.u; save(); render();
+      Sfx.sparkle(); setExpr('happy', 1200);
+      setTimeout(() => playHeld(), 350);
+    }
+    function putDown(it, x) {
+      const d = TT.FURN[it.id];
+      it.held = 0; it.x = Math.round(Math.max(30, Math.min(WORLD() - 30, x))); it.y = d.mount === 'wall' ? 300 : 600;
+      if (Hs().held === it.u) Hs().held = null;
+    }
+    // what she does with the thing in her hand
+    function playHeld() {
+      const it = heldItem(); if (!it) return;
+      const [how, e1, e2] = PICK[it.id] || ['hug', '✨', '😊'];
+      const t0 = performance.now(); me.heldAnim = { cls: 'h-' + how, t0, until: t0 + 1600 };
+      animEl(svg.querySelector('#hchar .hin'), 'h-' + how, 1600); lastTouch = t0;
+      think(e1, 2000);
+      const sp = toScreen(me.x, CHAR_Y - 330);
+      setTimeout(() => TT.floaty(stage, e2, sp.x + me.face * 30, sp.y, 'up'), 500);
+      if (how === 'bounce') { [0, .5, 1].forEach(t => Sfx.tone(300, .12, 'sine', .1, t, 1.6)); setExpr('giggle', 1500); }
+      else if (how === 'nom') { [0, .35, .7].forEach(t => Sfx.tone(240, .07, 'square', .05, t, 1.2)); setExpr('happy', 1500); TT.Needs.bump('food', 2); }
+      else if (how === 'read') { Sfx.tone(1200, .08, 'triangle', .04); Sfx.tone(1000, .08, 'triangle', .04, .5); setExpr('happy', 1600); }
+      else if (how === 'cuddle') { (SND[{ cat: 'meow', puppy: 'woof', bunny: 'squeak' }[it.id]] || SND.soft)(); setExpr('love', 1600); }
+      else if (how === 'shake') { for (let i = 0; i < 4; i++) Sfx.tone(500 + i * 90, .06, 'square', .04, i * .12); setTimeout(() => { Sfx.sparkle(); TT.floaty(stage, '🎊', sp.x, sp.y - 30, 'up'); }, 700); setExpr('surprised', 700); setTimeout(() => setExpr('happy', 1000), 750); }
+      else if (how === 'sniff') { SND.soft(); setExpr('love', 1400); }
+      else if (how === 'look') { SND.splash(); setExpr('surprised', 900); }
+      else { SND.soft(); setExpr('love', 1600); }
+      TT.Needs.bump('fun', 2);
+    }
+    // is the finger over her?
+    function overMe(cx, cy) {
+      const g = svg.querySelector('#hchar .walkbob'); if (!g) return false;
+      const r = g.getBoundingClientRect(); return cx > r.left - 20 && cx < r.right + 20 && cy > r.top - 10 && cy < r.bottom + 10;
+    }
+    function startCarry(a) {
+      const it = a.pick; const el = furnEl(it); if (!el) return;
+      a.mode = 'carry'; a.it = it; a.el = el; a.moved = true;
+      svg.appendChild(el); el.classList.add('carrying'); // above everything while it's held
+      const d = TT.FURN[it.id]; a.ox = 0; a.oy = -d.h * it.s / 2;
+      Sfx.pop(); think('🤲', 1200); me.face = it.x >= me.x ? 1 : -1; placeMe();
+      moveCarry();
+    }
+    function moveCarry() {
+      if (!act || act.mode !== 'carry') return;
+      const p = toWorld(act.cx, act.cy), it = act.it, d = TT.FURN[it.id];
+      it.x = Math.round(Math.max(20, Math.min(WORLD() - 20, p.x))); it.y = Math.round(p.y + d.h * it.s / 2);
+      act.el.setAttribute('transform', `translate(${it.x} ${it.y}) scale(${(it.s * (it.f ? -1 : 1) * 1.08).toFixed(2)} ${(it.s * 1.08).toFixed(2)}) translate(${-d.w / 2} ${-d.h})`);
+      const near = overMe(act.cx, act.cy), hc = svg.querySelector('#hchar');
+      if (hc) hc.classList.toggle('reach', near);
+    }
+    function endCarry(a, ok) {
+      const it = a.it, hc = svg.querySelector('#hchar'); if (hc) hc.classList.remove('reach');
+      a.el.classList.remove('carrying');
+      if (ok && overMe(a.cx, a.cy)) { give(it); return; }
+      const d = TT.FURN[it.id];
+      if (d.mount !== 'wall' && d.mount !== 'ceiling') it.y = Math.max(470, Math.min(HH + 20, it.y));
+      Sfx.tap(); save(); render();
+      const el = furnEl(it); if (el) animEl(el.querySelector('.fa'), 'p-squash', 500);
+    }
+    // a hand shows what to do: drag a toy to her, or swipe to the room where her wish is
+    const swipeSpot = stage.querySelector('.swipe-spot');
+    function swipeHint(dir) {
+      const r = stage.getBoundingClientRect();
+      const a = { x: r.width * (dir > 0 ? .72 : .28), y: r.height * .55 }, b = { x: r.width * (dir > 0 ? .28 : .72), y: r.height * .55 };
+      swipeSpot.style.left = a.x + 'px'; swipeSpot.style.top = a.y + 'px';
+      return { el: swipeSpot, to: { x: r.left + b.x, y: r.top + b.y } };
+    }
+
     /* ---------- life ---------- */
     function idle(t) {
       if (me.walking || me.pending || panning || act || t - lastTouch < 5000 || t < idleAt) return;
       idleAt = t + 4500 + Math.random() * 4000;
       const want = showWant();
       const r = Math.random();
+      if (heldItem() && r < .35) { playHeld(); return; }
       if (want && r < .45) { think(TT.Needs.ICONS[want], 3500); setExpr('surprised', 900); return; }
       if (r < .7) { // wander around this room
         const ri = Math.floor(me.x / RW); me.target = ri * RW + 120 + Math.random() * (RW - 240);
@@ -858,13 +1019,27 @@
       const it = f && Hs().items.find(i => i.u === +f.dataset.u);
       if (it && !it.fx && decorating()) {
         act = { mode: 'item', it, el: f, ox: p.x - it.x, oy: p.y - it.y, x0: e.clientX, y0: e.clientY, moved: false, cx: e.clientX, cy: e.clientY };
+      } else if (!decorating() && e.target.closest('#hchar .held')) {
+        // the thing in her hand: tap = she plays with it, drag = take it from her
+        act = { mode: 'hand', x0: e.clientX, y0: e.clientY, cx: e.clientX, cy: e.clientY, moved: false };
       } else {
-        act = { mode: e.target.closest('#hchar') ? 'me' : 'pan', fx: it && it.fx ? it : null, item: it && !it.fx ? it : null, x0: e.clientX, y0: e.clientY, camx0: cam.x, moved: false, lx: e.clientX, lt: performance.now(), p };
+        act = { mode: e.target.closest('#hchar') ? 'me' : 'pan', fx: it && it.fx ? it : null, item: it && !it.fx ? it : null, x0: e.clientX, y0: e.clientY, camx0: cam.x, moved: false, lx: e.clientX, lt: performance.now(), p, cx: e.clientX, cy: e.clientY };
         vel = 0;
+        // small things: hold still for a moment and it lifts up to be carried (a quick swipe still looks around)
+        if (it && !it.fx && PICK[it.id] && !decorating()) { const a = act; a.pick = it; a.holdT = setTimeout(() => { if (act === a && !a.moved) startCarry(a); }, 240); }
       }
     });
     svg.addEventListener('pointermove', e => {
       if (!act) return;
+      if (act.mode === 'carry') { act.cx = e.clientX; act.cy = e.clientY - TT.lift(e); moveCarry(); return; }
+      if (act.mode === 'hand') {
+        if (Math.hypot(e.clientX - act.x0, e.clientY - act.y0) > 8) {
+          const it = heldItem(); act.cx = e.clientX; act.cy = e.clientY - TT.lift(e);
+          if (it) { putDown(it, me.x + me.face * 40); save(); render(); act.pick = it; startCarry(act); } else act = null;
+        }
+        return;
+      }
+      if (act.holdT && !act.moved && Math.hypot(e.clientX - act.x0, e.clientY - act.y0) > 8) { clearTimeout(act.holdT); act.holdT = 0; }
       if (!act.moved && Math.hypot(e.clientX - act.x0, e.clientY - act.y0) > 8) { act.moved = true; if (act.mode === 'item') { trash.classList.add('show'); act.el.classList.add('dragging'); Sfx.pop(); } }
       if (!act.moved) return;
       const k = cam.vw / svg.getBoundingClientRect().width;
@@ -899,6 +1074,9 @@
     const up = e => {
       if (!act) return;
       const a = act; act = null; panning = false;
+      clearTimeout(a.holdT);
+      if (a.mode === 'carry') { endCarry(a, e.type === 'pointerup'); return; }
+      if (a.mode === 'hand') { if (e.type === 'pointerup') playHeld(); return; }
       trash.classList.remove('show');
       if (a.mode === 'item') {
         a.el.classList.remove('dragging');
@@ -915,7 +1093,7 @@
         const kind = ly < 95 ? 'pat' : (Math.abs(lx - 150) < 14 && ly > 150 && ly < 178) ? 'boop' : ly < 215 ? 'face' : (ly > 236 && ly < 336 && lx > 106 && lx < 194) ? 'tickle' : (ly >= 320 && ly < 385) ? 'hand' : ly > 420 ? 'feet' : 'face';
         react(kind, lx, ly);
       } else if (a.fx) goTo(a.fx);
-      else if (a.item) { me.target = a.item.x; me.pending = null; Sfx.tap(); }
+      else if (a.item) goUse(a.item, !!PICK[a.item.id]);
       else { me.target = a.p.x; me.pending = null; Sfx.tap(); }
     };
     svg.addEventListener('pointerup', up); svg.addEventListener('pointercancel', up);
@@ -932,11 +1110,6 @@
       ]);
     }
 
-    stage.querySelectorAll('.walk-btn').forEach(b => {
-      const dir = b.classList.contains('left') ? -1 : 1;
-      b.addEventListener('pointerdown', e => { e.preventDefault(); Sfx.init(); holdDir = dir; vel = 0; me.pending = null; lastTouch = performance.now(); try { b.setPointerCapture(e.pointerId); } catch (_) { } });
-      ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => b.addEventListener(ev, () => { if (holdDir === dir) { holdDir = 0; me.target = me.x; } }));
-    });
     sec.querySelector('.deco-btn').addEventListener('click', () => { Sfx.tap(); sec.classList.toggle('drawer-closed'); if (decorating()) drawer.show(drawer.cur); setTimeout(measure, 280); });
 
     // drawer (decorating): furniture, walls, floors
@@ -992,8 +1165,13 @@
         const G = TT.Guide, want = TT.Needs.want(), fx = want ? NEED_FX[want] : null;
         const vis = [...svg.querySelectorAll('.fx-badge')].filter(b => G.usable(b));
         let el = fx ? vis.find(b => b.dataset.fx === fx) : null;
-        if (!el && fx) { const it = Hs().items.find(i => i.fx === fx); if (it) el = stage.querySelector(it.x > me.x ? '.walk-btn.right' : '.walk-btn.left'); }
+        if (!el && fx) { const it = Hs().items.find(i => i.fx === fx); if (it) return swipeHint(it.x > me.x ? 1 : -1); }
+        if (!el && !heldItem() && Math.random() < .5) {
+          const toys = Hs().items.filter(i => PICK[i.id] && !i.held).map(furnEl).filter(e => e && G.usable(e));
+          if (toys.length) { const t = toys[Math.floor(Math.random() * toys.length)]; return { el: t, to: () => { const g = svg.querySelector('#hchar .walkbob'); if (!g) return null; const r = g.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height * .45 }; } }; }
+        }
         if (!el && vis.length) el = vis[Math.floor(Math.random() * vis.length)];
+        if (!el && Math.random() < .5) return swipeHint(Math.random() < .5 ? 1 : -1);
         return el ? { el } : null;
       },
       enter(from) {

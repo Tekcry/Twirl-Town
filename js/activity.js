@@ -107,7 +107,8 @@
       const pt = e => { const r = stage.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
       const place = e => {
         const r = stage.getBoundingClientRect(), w = t.offsetWidth, h = t.offsetHeight;
-        const x = e.clientX - r.left - w * gx, y = e.clientY - r.top - h * gy - TT.lift(e);
+        // carried things float above the finger; drawing tools (opt.direct) mark right where the finger is
+        const x = e.clientX - r.left - w * gx, y = e.clientY - r.top - h * gy - (opt.direct ? 0 : TT.lift(e));
         t.style.transform = `translate(${x - drag.ox}px, ${y - drag.oy}px)`;
         t._at = { x: x + w * gx, y: y + h * gy };
       };
@@ -341,6 +342,9 @@
     const item = items[Math.floor(Math.random() * items.length)];
     const tgt = sec.querySelector('.stage .char-svg:not([style*="none"]), .stage .b-char, .stage svg.hand-svg, .stage [data-drop]') || sec.querySelector('.stage');
     idleSince = now;
-    G.play({ el: item, stage: null, to: tgt, plays: 0 });
+    // only tools and things to place are carried; picking a look is a tap, so the hand just taps it
+    const sc = TT.App.SCENES[sec.id.replace(/^s-/, '')], tab = sc && sc.drawer && sc.drawer.tab;
+    const carry = sc && sc.dragHint ? sc.dragHint() : !!(tab && (tab.drag || /^(Polish|Eyeshadow|Lips|Blush|Lashes|Paint|Stickers)$/.test(tab.label || '') || ((tab.zone || []).includes('house') && !/^(Walls|Floors)$/.test(tab.label || ''))));
+    G.play({ el: item, stage: null, to: carry ? tgt : null, plays: 0 });
   }, 1000);
 })();

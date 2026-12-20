@@ -477,7 +477,7 @@
   function dest() {
     return {
       pj: girlG, bed: () => toStage(HEADX, 760), tuck: () => toStage(HEADX, TUCK + 10), teddy: () => toStage(556, 690),
-      story: () => toStage(HEADX - 20, HEADY + 90), lamp: () => toStage(104, PULL + 30), alarm: () => toStage(HEADX + 30, HEADY - 10),
+      story: () => toStage(HEADX - 20, HEADY + 90), lamp: () => toStage(104, PULL + 30), alarm: null, // the ringing clock is tapped to switch it off (no carrying)
       reading: () => { if (!bookEl) return null; const b = bookEl.getBoundingClientRect(), sr = stage.getBoundingClientRect(); return { x: b.left - sr.left + b.width * .22, y: b.bottom - sr.top - b.height * .2 }; },
     }[phase];
   }
@@ -760,7 +760,9 @@
     later(() => { if (phase === 'alarm') nudge(true); }, 900);
   }
   function stopAlarm() {
-    clockG.querySelector('.wg').classList.remove('ring', 'glow'); clearTimeout(alarmT);
+    if (phase !== 'alarm') return;
+    const w = clockG.querySelector('.wg'); w.classList.remove('ring', 'glow'); clearTimeout(alarmT);
+    anim(w, 'wig', 520); // it stops ringing with a little bounce
     snd.click(); TT.Act.unhint(); wake(true);
   }
   function wake(morning) {
@@ -811,7 +813,7 @@
     else if (d.kind === 'girl' && phase === 'bed') { d.ok = true; d.el = girlG; d.hx = gx; d.hy = gy; }
     else if ((d.kind === 'blanket' || d.kind === 'lie') && phase === 'tuck') { d.ok = true; d.T0 = blanketT; }
     else if (d.kind === 'book' && phase === 'story') { d.ok = true; d.el = bookG; d.hx = 0; d.hy = 0; d.flat = true; Sfx.pop(); }
-    else if (d.kind === 'clock' && phase === 'alarm') { d.ok = true; d.el = clockG; d.hx = 0; d.hy = 0; d.flat = true; }
+    else if (d.kind === 'clock' && phase === 'alarm') { stopAlarm(); return; } // a tap on the ringing clock switches it off
     else if (d.kind === 'chain' && (phase === 'lamp' || phase === 'sleep')) { d.ok = true; d.clicked = false; chainG.classList.add('pull'); }
     if (d.el) { if (!d.flat) d.el.parentNode.appendChild(d.el); d.el.querySelector('.wg') && d.el.querySelector('.wg').classList.remove('glow'); }
   }
@@ -853,10 +855,7 @@
       if (phase === 'story' && (overBed(q) || Math.hypot(q.x - HEADX, q.y - HEADY) < 260)) return openBook();
       return slideHome(d, () => bookG.querySelector('.wg').classList.add('glow'));
     }
-    if (d.kind === 'clock') {
-      if (phase === 'alarm' && (overBed(q) || Math.hypot(q.x - HEADX, q.y - HEADY) < 240)) stopAlarm();
-      return slideHome(d);
-    }
+    if (d.kind === 'clock') return slideHome(d);
   }
   // the chain springs back up
   function chainBack(d) {
@@ -879,6 +878,7 @@
   function wig(el) { const w = el.querySelector('.wg'); if (!w) return; const g = w.classList.contains('glow'); w.classList.remove('glow'); anim(w, 'wig', 520); if (g) later(() => w.classList.add('glow'), 540); }
   const show = () => later(() => TT.Act.hint(target(), stage, dest()), 250);
   function tap(kind, q) {
+    if (kind === 'pj' && phase === 'pj') return wearPj(); // changing clothes is a tap, no carrying needed
     if (kind === 'girl') { if (phase === 'pj' || phase === 'bed') tickle(toLocal(q.x, q.y)); if (phase === 'bed') show(); return; }
     if (kind === 'bed' || kind === 'blanket' || kind === 'lie' || kind === 'pj' && phase === 'bed') {
       if (phase === 'bed') { anim(girlG.querySelector('.bd-act'), 'jump', 520); emote('🛏️', 1300, true); return show(); }
@@ -897,7 +897,8 @@
       if (WANT[phase] && phase !== 'alarm') emote(WANT[phase], 1300, true); return;
     }
     if (kind === 'clock') {
-      if (phase === 'alarm') return show();
+      if (phase === 'alarm') return stopAlarm();
+      if (phase === 'waking') return; // it was just switched off
       wig(clockG); Sfx.tone(1400, .04, 'square', .03); Sfx.tone(1100, .04, 'square', .03, .25); return;
     }
   }

@@ -526,7 +526,7 @@
      TT.Act.tool uses TT.lift); the slot it sat on stays put and shows a dim copy while it is lifted. */
   function piece(html, slot, size, up, opt = {}) {
     const r = rel(slot), w = opt.w || size, h = opt.h || size;
-    const o = { html: `<div class="sc-in">${html}</div>`, cls: 'sc-tool' + (opt.cls ? ' ' + opt.cls : ''), x: r.cx - w / 2, y: r.cy - h / 2 + (opt.dy || 0), w, h, grab: opt.grab };
+    const o = { html: `<div class="sc-in">${html}</div>`, cls: 'sc-tool' + (opt.cls ? ' ' + opt.cls : ''), x: r.cx - w / 2, y: r.cy - h / 2 + (opt.dy || 0), w, h, grab: opt.grab, direct: opt.direct };
     o.down = p => { if (R) R.drag = true; slot.classList.add('lifted'); tLook(p); };
     o.move = p => tLook(p);
     o.up = p => { if (R) R.drag = false; tb.peek(0, 0); const keep = up(p, t); if (!keep) slot.classList.remove('lifted'); return keep; };
@@ -537,6 +537,29 @@
     return t;
   }
   const dropTool = t => { t.remove(); if (R) R.tools = R.tools.filter(x => x !== t); };
+  /* A piece that is TAPPED, not carried: choosing an answer or counting never needs a drag. */
+  function tapPiece(html, slot, size, onTap, opt = {}) {
+    const r = rel(slot), w = opt.w || size, h = opt.h || size;
+    const t = mk('div', 'tool sc-tool sc-tapc' + (opt.cls ? ' ' + opt.cls : ''), stage, `<div class="sc-in">${html}</div>`);
+    Object.assign(t.style, { left: r.cx - w / 2 + 'px', top: r.cy - h / 2 + (opt.dy || 0) + 'px', width: w + 'px', height: h + 'px', fontSize: size * .7 + 'px' });
+    t.firstElementChild.style.animationDelay = -(R.tools.length * .37) + 's';
+    let d = null;
+    t.addEventListener('pointerdown', e => { e.preventDefault(); Sfx.init(); TT.Act.unhint(); G.stop(); d = [e.clientX, e.clientY]; t.classList.add('press'); lastAct = now(); });
+    const up = e => { t.classList.remove('press'); const d0 = d; d = null; if (!d0 || e.type !== 'pointerup' || Math.hypot(e.clientX - d0[0], e.clientY - d0[1]) > 24 || !R || R.busy || t._done) return; onTap(t); };
+    t.addEventListener('pointerup', up); t.addEventListener('pointercancel', up);
+    slot.classList.add('sc-tapslot');
+    R.tools.push(t);
+    return t;
+  }
+  // the tapped piece hops over into its place by itself
+  function flyInto(t, target, then) {
+    t._done = true; t.classList.remove('sc-glow');
+    const a = rel(t), b = rel(target);
+    t.style.transition = 'transform .45s cubic-bezier(.3,1.3,.6,1), opacity .45s ease';
+    t.style.transform = `translate(${(b.cx - a.cx).toFixed(1)}px, ${(b.cy - a.cy).toFixed(1)}px) scale(.55)`;
+    t.style.opacity = '0.2';
+    ses.later(() => { dropTool(t); then && then(); }, 450);
+  }
   const numCard = n => `<b>${n}</b><span class="sc-dots">${'<i></i>'.repeat(n)}</span>`;
   const numThought = n => `<span class="sc-tnum">${n}</span>`;
   function numChoices(parent, q, n, onRight) {
@@ -547,18 +570,16 @@
     const tiles = shuffle([...opts]).map(v => { const s = mk('div', 'sc-slot tile num', parent, `<span class="sc-ghost">${numCard(v)}</span>`); s.style.width = tw + 'px'; s.style.height = th + 'px'; return [v, s]; });
     let right = null;
     tiles.forEach(([v, s], j) => {
-      const t = piece(`<div class="sc-numi">${numCard(v)}</div>`, s, tw, pt => {
-        if (!TT.Act.over(pt, q, 26)) return false;
-        if (v !== n) { oops(q); return false; }
-        dropTool(t); s.classList.add('used');
-        good(q, 10); onRight(q);
-        return true;
+      const t = tapPiece(`<div class="sc-numi">${numCard(v)}</div>`, s, tw, () => {
+        if (v !== n) { oops(t); return; }
+        s.classList.add('used');
+        flyInto(t, q, () => { good(q, 10); onRight(q); });
       }, { w: tw, h: th });
       t.style.animation = `scPopS .35s ease-out ${j * 90}ms backwards`;
       if (v === n) right = t;
     });
     q.classList.add('sc-want');
-    want({ el: right, to: q, wait: true, think: numThought(n) });
+    want({ el: right, wait: true, think: numThought(n) });
     return right;
   }
 
@@ -623,7 +644,7 @@
      ===================================================================== */
   const ROUNDS = {};
 
-  // ---------- 🔢 counting: drag each one into the box, watch the dots grow, drag the number on the ? ----------
+  // ---------- 🔢 counting: tap each one (it hops into the box and is counted), then tap the number ----------
   ROUNDS.count = (k, p) => {
     play.className = 'sc-play pc-count';
     play.innerHTML = `<div class="sc-field"></div><div class="sc-crow"><div class="sc-cbox"><div class="sc-cpile"></div><div class="sc-cdots"></div></div><b class="sc-op">=</b><div class="sc-q"><span>❓</span></div></div><div class="sc-choices"></div>`;
@@ -642,9 +663,9 @@
     });
     let got = 0;
     const items = spots.map((s, j) => {
-      const t = piece(`<div class="sc-pc">${p.em}</div>`, s, sz, pt => {
-        if (!TT.Act.over(pt, cbox, 24)) return false;
-        dropTool(t); s.classList.add('used');
+      const t = tapPiece(`<div class="sc-pc">${p.em}</div>`, s, sz, () => { s.classList.add('used'); flyInto(t, cbox, counted); });
+      const counted = () => {
+        if (!R) return;
         got++;
         mk('span', '', pile, p.em);
         mk('i', 'sc-dot', dots);
@@ -655,12 +676,11 @@
           R.g = null; TT.Act.unhint(); cbox.classList.add('full');
           ses.later(() => { if (!R) return; me.flash('happy', 600); numChoices(chs, q, p.n, () => { q.innerHTML = numCard(p.n); q.classList.remove('sc-want'); q.classList.add('ok'); win(); }); }, 650);
         } else next(true);
-        return true;
-      });
+      };
       t.style.animation = `scPopS .4s ease-out ${j * 80}ms backwards`;
       return t;
     });
-    const next = quiet => { const t = items.find(x => x.isConnected); if (t) want({ el: t, to: cbox, quiet, think: p.em + '➡️📦' }); };
+    const next = quiet => { const t = items.find(x => x.isConnected && !x._done); if (t) want({ el: t, quiet, think: p.em + '👆' }); };
     ses.later(() => next(false), p.n * 80 + 300);
   };
 
@@ -705,7 +725,8 @@
     const pencil = mk('div', 'sc-pencil', stage, `<svg viewBox="0 0 60 60"><g transform="rotate(35 4 56)"><rect x="-2" y="2" width="12" height="40" rx="3" transform="translate(0 0)" fill="${Lt.col}" stroke="${shade(Lt.col, -0.3)}" stroke-width="2"/><rect x="-2" y="2" width="12" height="7" rx="3" fill="#ff9fd0" stroke="#d0569a" stroke-width="2"/><path d="M-2,42 L10,42 L4,56 Z" fill="#ffe3b8" stroke="#c99a5a" stroke-width="2" stroke-linejoin="round"/><path d="M2,51 L6,51 L4,56Z" fill="${Lt.col}"/></g></svg>`);
     pencil.style.opacity = '0';
     let tracing = false;
-    const tipOf = e => { const st = stage.getBoundingClientRect(); return { x: e.clientX - st.left, y: e.clientY - st.top - TT.lift(e) }; };
+    // tracing draws right under the finger (a child traces the letter directly), the pencil leans away so it never hides the line
+    const tipOf = e => { const st = stage.getBoundingClientRect(); return { x: e.clientX - st.left, y: e.clientY - st.top }; };
     function follow(e) {
       const tp = tipOf(e);
       pencil.style.transform = `translate(${(tp.x - 4).toFixed(1)}px, ${(tp.y - 56).toFixed(1)}px)`;
@@ -771,13 +792,11 @@
       const tiles = shuffle([ch, ...others]).map(c => { const s = mk('div', 'sc-slot tile', pics, `<span class="sc-ghost">${LETTERS[c].pic}</span>`); s.style.width = s.style.height = ps + 'px'; s.style.fontSize = ps * .62 + 'px'; return [c, s]; });
       let right = null;
       tiles.forEach(([c, s], j) => {
-        const t = piece(`<div class="sc-pc">${LETTERS[c].pic}</div>`, s, ps, pt => {
-          if (!TT.Act.over(pt, box, 10)) return false;
-          if (c !== ch) { oops(box); return false; }
-          dropTool(t); s.classList.add('used');
-          const pr = play.querySelector('.sc-pair'); pr.textContent = Lt.pic; pr.classList.add('on');
-          good(pr, 10); win();
-          return true;
+        const t = tapPiece(`<div class="sc-pc">${LETTERS[c].pic}</div>`, s, ps, () => {
+          if (c !== ch) { oops(t); return; }
+          s.classList.add('used');
+          const pr = play.querySelector('.sc-pair');
+          flyInto(t, pr, () => { pr.textContent = Lt.pic; pr.classList.add('on'); good(pr, 10); win(); });
         });
         t.style.fontSize = ps * .62 + 'px'; t.style.animation = `scPopS .35s ease-out ${j * 90}ms backwards`;
         if (c === ch) right = t;
@@ -785,7 +804,7 @@
       const L1 = `<b class="sc-tlet" style="color:${Lt.col}">${ch}</b>`;
       thinkFrom(meB.querySelector('svg'), L1 + '❓', { ms: 1800 });
       G.wiggle(box);
-      want({ el: right, to: box, wait: true, think: L1 + Lt.pic });
+      want({ el: right, wait: true, think: L1 + Lt.pic });
     }
     R.tools.push(pencil);
     ses.later(() => want({ custom: demo, think: '✏️' }), 350);
@@ -803,21 +822,21 @@
     // each slot keeps a dim copy of its shape, shown only while the shape is lifted
     const slotEls = list.map(kind => { const s = mk('div', 'sc-slot', slots, `<span class="sc-ghost">${shapeArt(kind)}</span>`); s.style.width = s.style.height = sz + 'px'; return s; });
     let left = list.length;
-    const tools = list.map((kind, j) => {
-      const t = piece(shapeArt(kind), slotEls[j], sz, pt => {
-        const h = holes.find(x => !x.classList.contains('filled') && TT.Act.over(pt, x, 14));
-        if (!h) return false;
-        if (h.dataset.k !== kind) { oops(h); return false; }
-        h.classList.add('filled'); h.innerHTML = shapeArt(kind); good(h, 9); Sfx.tone(520, .1, 'sine', .08, 0, 1.6);
-        dropTool(t); slotEls[j].classList.add('used');
+    // the shapes wait in a row; the next one glows, and a tap on the hole it fits sends it in
+    const tools = list.map((kind, j) => { const t = tapPiece(shapeArt(kind), slotEls[j], sz, () => { if (cur() === t) { G.wiggle(t); want({ el: holes.find(x => x.dataset.k === kind) }); } }); t.dataset.k = kind; return t; });
+    const cur = () => tools.find(x => x.isConnected && !x._done);
+    holes.forEach(h => h.addEventListener('pointerdown', e => {
+      e.preventDefault(); Sfx.init(); TT.Act.unhint(); G.stop(); lastAct = now();
+      const t = cur(); if (!t || !R || R.busy || h.classList.contains('filled')) return;
+      if (h.dataset.k !== t.dataset.k) { oops(h); return; }
+      const j = tools.indexOf(t); slotEls[j].classList.add('used');
+      flyInto(t, h, () => {
+        h.classList.add('filled'); h.innerHTML = shapeArt(t.dataset.k); good(h, 9); Sfx.tone(520, .1, 'sine', .08, 0, 1.6);
         left--;
         if (!left) { box.classList.add('full'); win(); } else nextShape();
-        return true;
       });
-      t.dataset.k = kind;
-      return t;
-    });
-    const nextShape = () => { const t = tools.find(x => x.isConnected); if (!t) return; tools.forEach(x => x.classList.remove('sc-glow')); const h = holes.find(x => x.dataset.k === t.dataset.k); want({ el: t, to: h, think: `<i class="sc-tshape">${shapeArt(t.dataset.k)}</i>` }); };
+    }));
+    const nextShape = () => { const t = cur(); if (!t) return; tools.forEach(x => x.classList.remove('sc-glow')); t.classList.add('sc-glow'); const h = holes.find(x => x.dataset.k === t.dataset.k); want({ el: h, think: `<i class="sc-tshape">${shapeArt(t.dataset.k)}</i>` }); };
     ses.later(nextShape, 350);
   }
   let clipN = 0;
@@ -844,7 +863,7 @@
     const potEls = PAINTS.map(([col]) => { const b = mk('div', 'sc-pot', pots, `<svg viewBox="0 0 60 70"><path d="M8,20 L12,60 Q30,68 48,60 L52,20 Q30,30 8,20Z" fill="#fff" stroke="#c9a7d8" stroke-width="2.5" stroke-linejoin="round"/><ellipse cx="30" cy="20" rx="22" ry="7" fill="${col}" stroke="${shade(col, -0.3)}" stroke-width="2.5"/><path d="M10,24 Q30,34 50,24 L49,34 Q30,42 11,34Z" fill="${col}"/><path d="M18,40 L19,56" stroke="#f1e3fb" stroke-width="4" stroke-linecap="round"/></svg>`); b.dataset.c = col; return b; });
     // a brush stands in every pot: dip... and paint
     const brushArt = col => `<svg viewBox="0 0 40 100"><rect x="15" y="2" width="10" height="56" rx="5" fill="#ffb3d9" stroke="#d0569a" stroke-width="2.4"/><rect x="12" y="56" width="16" height="13" rx="3" fill="#dfe6f2" stroke="#8f9bb3" stroke-width="2.2"/><path d="M12,68 L28,68 Q31,84 20,97 Q9,84 12,68Z" fill="${col}" stroke="${shade(col, -0.3)}" stroke-width="2.4" stroke-linejoin="round"/></svg>`;
-    const bw = 34, bh = 85, tipDy = bh * .1;
+    const bw = 34, bh = 85, tipDy = 0;
     // paint where the brush tip goes: one growing line per stroke, clipped to the part
     function paintAt(p, col) {
       if (pi >= parts.length || !TT.Act.over(p, box, 0)) { path = null; return; }
@@ -879,7 +898,7 @@
     }
     const brushes = potEls.map(pot => {
       const col = pot.dataset.c;
-      const t = piece(brushArt(col), pot, bw, () => { path = null; last = null; frown = false; return false; }, { w: bw, h: bh, dy: -bh * .3, grab: [.5, .85] }); // the brush goes back in its pot
+      const t = piece(brushArt(col), pot, bw, () => { path = null; last = null; frown = false; return false; }, { w: bw, h: bh, dy: -bh * .3, grab: [.5, .94], direct: true }); // paints right under the finger; the brush goes back in its pot
       // the painting happens while the brush moves
       t.addEventListener('pointermove', () => { if (t.classList.contains('held') && t._at) paintAt(t._at, col); });
       t.dataset.c = col;
@@ -904,7 +923,7 @@
     ses.later(nextPart, 350);
   }
 
-  // ---------- ➕ adding: drag the fruit into the basket, count, pick the answer ----------
+  // ---------- ➕ adding: tap each fruit (it hops into the basket), count, tap the answer ----------
   ROUNDS.add = (k, p) => {
     play.className = 'sc-play pc-add';
     play.innerHTML = `<div class="sc-eq"><div class="sc-grp"></div><b class="sc-op">+</b><div class="sc-grp"></div></div>
@@ -925,9 +944,9 @@
     const total = p.a + p.b;
     let inB = 0;
     const tools = slots.map(s => {
-      const t = piece(`<div class="sc-pc">${p.em}</div>`, s, sz, pt => {
-        if (!TT.Act.over(pt, basket, 24)) return false;
-        dropTool(t); s.classList.add('used');
+      const t = tapPiece(`<div class="sc-pc">${p.em}</div>`, s, sz, () => { s.classList.add('used'); flyInto(t, basket, inBasket); });
+      const inBasket = () => {
+        if (!R) return;
         inB++;
         const f = mk('span', '', pile, p.em); f.style.fontSize = bw * .2 + 'px';
         mk('i', '', bdots);
@@ -936,11 +955,10 @@
           R.g = null; TT.Act.unhint(); basket.classList.add('full');
           ses.later(() => { if (!R) return; const lab = play.querySelector('.sc-blabel'); numChoices(chs, lab, total, () => { const q = play.querySelector('.sc-bq'); q.textContent = total; q.classList.add('ok'); lab.classList.remove('sc-want'); win(); }); }, 600);
         } else nextFruit(true);
-        return true;
-      });
+      };
       return t;
     });
-    const nextFruit = quiet => { const t = tools.find(x => x.isConnected); if (t) want({ el: t, to: basket, quiet, think: p.em + '🧺' }); };
+    const nextFruit = quiet => { const t = tools.find(x => x.isConnected && !x._done); if (t) want({ el: t, quiet, think: p.em + '🧺' }); };
     ses.later(() => nextFruit(false), 350);
   };
 
@@ -961,25 +979,26 @@
     // the tiles stay on the table; only the picture is picked up
     const tiles = shuffle(opts).map(e => { const s = mk('div', 'sc-slot tile', slots, `<span class="sc-ghost">${e}</span>`); s.style.width = s.style.height = ts + 'px'; s.style.fontSize = ts * .62 + 'px'; return [e, s]; });
     tiles.forEach(([e, s]) => {
-      const t = piece(`<div class="sc-pc">${e}</div>`, s, ts, pt => {
-        if (!TT.Act.over(pt, q, 24)) return false;
-        if (e !== ans) { oops(q); return false; }
-        dropTool(t);
+      const t = tapPiece(`<div class="sc-pc">${e}</div>`, s, ts, () => {
+        if (e !== ans) { oops(t); return; }
+        flyInto(t, q, () => sing());
+      });
+      const sing = () => {
+        if (!R) return;
         q.innerHTML = `<span class="sc-bob">${e}</span>`; q.classList.remove('q'); q.classList.add('ok'); good(q, 10);
         // the whole row sings
         cellEls.forEach((c, i) => ses.later(() => { c.classList.remove('sing'); void c.offsetWidth; c.classList.add('sing'); Sfx.tone(note(uniq.indexOf(cells[i]) * 2 + 2), .16, 'triangle', .08); }, 250 + i * 150));
         win();
-        return true;
-      });
+      };
       t.style.fontSize = ts * .62 + 'px';
       if (e === ans) right = t;
     });
     // show the rhythm first: each cell hops with a note
     cellEls.slice(0, 5).forEach((c, i) => ses.later(() => { c.classList.add('sing'); Sfx.tone(note(uniq.indexOf(cells[i]) * 2 + 2), .16, 'triangle', .07); }, 300 + i * 260));
-    ses.later(() => { G.wiggle(q); want({ el: right, to: q, wait: true, think: ans }); }, 300 + 5 * 260);
+    ses.later(() => { G.wiggle(q); want({ el: right, wait: true, think: ans }); }, 300 + 5 * 260);
   };
 
-  // ---------- 🎵 music: watch the bars light up, then hit them in order with the mallet ----------
+  // ---------- 🎵 music: watch the bars light up, then tap them in the same order ----------
   ROUNDS.music = (k, p) => {
     play.className = 'sc-play pc-music';
     play.innerHTML = `<button class="sc-replay" aria-label="Again">${TT.icon('replay')}</button><div class="sc-xylo"></div><div class="sc-mrest"></div>`;
@@ -994,14 +1013,12 @@
     });
     let pos = 0, showing = true;
     const ring = (i, vol = .12) => { const f = BARS[i][2]; Sfx.tone(f, .5, 'triangle', vol); Sfx.tone(f * 2, .3, 'sine', vol * .3); const b = bars[i]; b.classList.remove('lit'); void b.offsetWidth; b.classList.add('lit'); };
-    // the mallet: its head is where the finger holds it (floats above the finger on touch)
+    // (no mallet to carry: the bars are tapped)
     const mw = land ? 50 : 42;
-    const mallet = piece(`<svg viewBox="0 0 40 110" preserveAspectRatio="none"><rect x="16" y="26" width="8" height="80" rx="4" fill="#e8b277" stroke="#a8743a" stroke-width="2.4"/><circle cx="20" cy="20" r="17" fill="#ff6fb5" stroke="#c2407e" stroke-width="3"/><circle cx="14" cy="14" r="5" fill="#fff" opacity=".7"/></svg>`, rest, mw, pt => {
-      const i = bars.findIndex(b => TT.Act.over(pt, b, 8));
-      if (i < 0 || showing) return false;
-      hit(i);
-      return false; // back to its rest after each note
-    }, { w: mw, h: mw * 2.75, grab: [.5, .18], cls: 'sc-mallet' });
+    // the mallet just rests by the xylophone; tapping a bar plays it
+    const mallet = mk('div', 'sc-mallet sc-mdeco', rest, `<svg viewBox="0 0 40 110" preserveAspectRatio="none"><rect x="16" y="26" width="8" height="80" rx="4" fill="#e8b277" stroke="#a8743a" stroke-width="2.4"/><circle cx="20" cy="20" r="17" fill="#ff6fb5" stroke="#c2407e" stroke-width="3"/><circle cx="14" cy="14" r="5" fill="#fff" opacity=".7"/></svg>`);
+    mallet.style.width = mw + 'px'; mallet.style.height = mw * 2.75 + 'px';
+    bars.forEach((bEl, i) => bEl.addEventListener('pointerdown', e => { e.preventDefault(); Sfx.init(); TT.Act.unhint(); G.stop(); lastAct = now(); if (showing || !R || R.busy) return; hit(i); }));
     function show() {
       showing = true; pos = 0; xy.classList.add('wait'); R.g = null; TT.Act.unhint();
       mallet.classList.add('off'); mallet.classList.remove('sc-glow');
@@ -1012,7 +1029,7 @@
         expect(k === 0);
       }, 500 + p.seq.length * 700 + 200);
     }
-    const expect = first => { mallet.classList.add('sc-glow'); want({ el: mallet, to: bars[p.seq[pos]], wait: !first, think: BARS[p.seq[pos]][1] }); };
+    const expect = first => { want({ el: bars[p.seq[pos]], wait: !first, think: BARS[p.seq[pos]][1] }); };
     function hit(i) {
       if (!R || R.busy) return;
       if (i !== p.seq[pos]) { ring(i, .05); oops(bars[i]); showing = true; mallet.classList.add('off'); ses.later(show, 900); return; }

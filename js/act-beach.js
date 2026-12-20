@@ -1620,16 +1620,17 @@
       d._b = b; d._k = kd; d._c = col; d.classList.add('hidden'); pbody.appendChild(d); placeShell(d);
       d.addEventListener('pointerdown', e => {
         if (g.over || d.classList.contains('hidden') || d._got) return;
-        beginDrag(d, e, {
-          up: p => {
-            if (!TT.Act.over(p, sbucket, 30)) return false;
+        // a tap picks it up: it hops into the bucket by itself (no carrying needed)
+        e.preventDefault(); Sfx.init(); TT.Act.unhint();
+        {
+          {
             d._got = true; const br = sbucket.getBoundingClientRect(), pr = pbody.getBoundingClientRect();
             d.style.transition = 'transform .35s ease-in, opacity .35s'; const cx = parseFloat(d.style.left) + d.offsetWidth / 2, cy = parseFloat(d.style.top) + d.offsetHeight / 2;
             d.style.transform = `translate3d(${br.left - pr.left + br.width / 2 - cx}px,${br.top - pr.top + br.height * .3 - cy}px,0) scale(.5)`; d.style.opacity = '0';
             setTimeout(() => d.remove(), 380); items = items.filter(x => x !== d);
-            collect(d._k, d._c); return true;
-          },
-        });
+            collect(d._k, d._c);
+          }
+        }
       });
       return d;
     };
@@ -1683,7 +1684,7 @@
       items.forEach(placeShell);
     };
     g.render = () => drawMini(me2);
-    g.hint = () => { const d = items.find(x => !x.classList.contains('hidden') && !x._got); if (d) TT.Act.hint(d, stage, sbucket); };
+    g.hint = () => { const d = items.find(x => !x.classList.contains('hidden') && !x._got); if (d) TT.Act.hint(d, stage, null); };
     g.after = () => { if (done.has('shells')) { flash(me, 'happy', 1200); bubble(me, '🐚'); } };
     return g;
   })();
@@ -2180,6 +2181,7 @@
 .beach .tool.back { transition: transform .28s ease, opacity .3s ease; }
 .beach .tool.bh-gone { opacity: 0 !important; visibility: hidden; pointer-events: none !important; transition: opacity .3s ease, visibility 0s linear .3s; }
 .beach .tool.bh-fixed { pointer-events: none; }
+.beach .bh-shaker > svg { transition: transform .25s ease; } /* it tips over smoothly, holes down, when picked up */
 .beach .bh-shaker.tip > svg { animation: none; transform: rotate(150deg); }
 .beach .bh-wbucket > svg { transition: transform .2s; }
 .beach .bh-wbucket.tilt > svg { animation: none; transform: rotate(-55deg); }

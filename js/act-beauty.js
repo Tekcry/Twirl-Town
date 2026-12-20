@@ -106,7 +106,7 @@
       if (!when()) return apply0.call(this, k, drop, el);
       const it = this.items[k]; if (!it) return false;
       const none = it.thumb === TT.noneThumb;
-      if (!drop && !none) { if (el) { Sfx.tap(); Act.hint(el, stage, target); } return false; }
+      // a tap puts it on too (no carrying needed to pick a look); dropping on one spot still works
       if (none) Sfx.poof(); else Sfx.sparkle();
       const r = stage.getBoundingClientRect();
       TT.sparkle(drop ? drop.x : r.left + r.width / 2, drop ? drop.y - 25 : r.top + r.height * .4, none ? 6 : 12);
@@ -715,7 +715,7 @@
         el.style.width = w + 'px'; el.style.height = h + 'px';
         el.innerHTML = `<div class="in">${ART.brush(c)}</div>`;
         stage.appendChild(el);
-        held = { el, tile, w, h, r: stage.getBoundingClientRect(), lift: TT.lift(e), last: null };
+        held = { el, tile, w, h, r: stage.getBoundingClientRect(), lift: 0, last: null }; // paints right under the finger (no lift)
         moveBrush(e);
       };
       const moveBrush = e => {
@@ -810,7 +810,7 @@
       // finish with a sparkly top coat brushed over every nail
       const shone = [false, false, false, false, false];
       const coat = tool(stage, {
-        cls: 'bt-coat off', noGlow: true, html: ART.topcoat(), x: 0, y: 0, w: 52, h: 130, grab: [.5, .9],
+        cls: 'bt-coat off', noGlow: true, html: ART.topcoat(), x: 0, y: 0, w: 52, h: 130, grab: [.5, .93], direct: true, // brushes the nail right under the finger
         move(p) {
           const n = nailUnder(p, 8); if (!n || shone[n.i]) return;
           shone[n.i] = true; F.shone = shone; upd(); const q = nailStage(n, .4); sparkleAt(stage, q.x, q.y, 8); dingSnd(n.i + 1); brushSnd();
@@ -1099,9 +1099,9 @@
             if (r.obj) r.obj.k = r.k; if (r.old) F.old[r.old] = r.k;
             if (r.k >= 1) { const sp = faceToStage(r.x, r.y); sparkleAt(stage, sp.x, sp.y, 5); dingSnd(Math.floor(rnd(0, 5))); }
           });
-          if (M().sticker && (F.stickerRub += len) > 140) {
+          if ((M().sticker || (M().stickers || []).length) && (F.stickerRub += len) > 140) {
             Sfx.poof(); const sp = faceToStage(150, 160); TT.floaty(stage, '⭐', sp.x, sp.y, 'crumb', 900);
-            xfade(face(), () => { M().sticker = null; A.save(); A.renderAll(); });
+            xfade(face(), () => { M().sticker = null; M().stickers = []; A.save(); A.renderAll(); });
           }
           const st = pad.querySelector('.stain'); st.setAttribute('fill', '#c8b49a'); st.setAttribute('opacity', Math.min(.45, +st.getAttribute('opacity') + .004).toFixed(3));
           if (Math.random() < .12) TT.floaty(stage, '🫧', p.x, p.y, 'foam', 900);
@@ -1114,7 +1114,7 @@
       function cleanDone() {
         if (finished) return; finished = true;
         const mm = M(); if (F.old.shadowL || F.old.shadowR) mm.shadow = null; if (F.old.blushL || F.old.blushR) mm.blush = null; if (F.old.lips) mm.lips = null;
-        mm.sticker = null; F.old = {}; F.foam = []; A.save(); F.expr = null;
+        mm.sticker = null; mm.stickers = []; F.old = {}; F.foam = []; A.save(); F.expr = null;
         xfade(face(), () => TT.changed());
         pad.classList.add('off'); pump.classList.add('off');
         Sfx.sparkle(); const p = faceToStage(150, 140); sparkleAt(stage, p.x, p.y, 16); feel('😊✨');
@@ -1329,7 +1329,9 @@
       toolMove(st, x, y);
     }
     function toolMove(st, x, y) {
-      const t = st.mk, L = st.lift || 0, px = x - t.r.left, py = y - L - t.r.top;
+      // drawing tools mark right under the finger (no lift): children trace exactly where they touch.
+      // The tip sits on the finger and the tool leans away down-right, so it never hides the mark.
+      const t = st.mk, L = 0, px = x - t.r.left, py = y - L - t.r.top;
       t.el.style.transform = `translate3d(${(px - t.w * t.fx).toFixed(1)}px, ${(py - t.h * t.fy).toFixed(1)}px, 0)`;
       if (!t.inv) return;
       const q = new DOMPoint(x, y - L).matrixTransform(t.inv);
@@ -1367,7 +1369,7 @@
         if (step !== 2 || stage.querySelector('.bt-mtool:not(.out)')) return;
         const items = [...drawer.car.querySelectorAll('.item')], cur = pk && F.part && F.part.kind === pk.kind ? F.part.c : null;
         const it = items.find((e, k) => { const p = probe(k); return p && !p.none && (!cur || p.val === cur); }) || items[1] || items[0];
-        if (it) Act.hint(it, stage, () => pk ? partPt(pk.kind) : faceToStage(150, 150));
+        if (it) Act.hint(it, stage, pk ? () => partPt(pk.kind) : null); // tools are carried, looks are a tap
       }, 300);
     }
     function stMakeup() {
@@ -1403,8 +1405,25 @@
         const pk = probe(k); if (!pk) return false;
         if (pk.none) { resetPart(pk); this.refresh(); return true; }
         if (pk.tool) { Sfx.tap(); usePart(pk.kind, pk.val, true); Act.hint(el, stage, () => partPt(pk.kind)); return false; }
-        if (!drop) { Sfx.tap(); if (el) Act.hint(el, stage, () => faceToStage(150, 150)); return false; }
-        Sfx.sparkle(); TT.sparkle(drop.x, drop.y - 25);
+        if (pk.kind === 'sticker') {
+          // a tap sticks it on a free spot of her face; a drag puts it exactly where it lands
+          const sr = stage.getBoundingClientRect();
+          if (!drop) {
+            const SPOTS = [[112, 166], [188, 166], [150, 100], [124, 112], [176, 112], [150, 196], [104, 146], [196, 146]], have = M().stickers || [];
+            const sp0 = SPOTS.find(([x, y]) => !have.some(t => Math.hypot(t.x - x, t.y - y) < 16)) || SPOTS[Math.floor(rnd(0, SPOTS.length))];
+            const at = faceToStage(sp0[0], sp0[1]); drop = { x: sr.left + at.x, y: sr.top + at.y };
+          }
+          const q = toFace({ x: drop.x - sr.left, y: drop.y - sr.top });
+          if (!onFace(q)) { if (el) T.later(() => Act.hint(el, stage, () => faceToStage(150, 150)), 400); return false; }
+          Sfx.sparkle(); TT.sparkle(drop.x, drop.y);
+          const m = M(); m.sticker = null;
+          m.stickers = (m.stickers || []).concat({ k: pk.val, x: q.x, y: q.y, r: Math.round(rnd(-14, 14)) }).slice(-14);
+          xfade(face(), () => { A.save(); A.renderAll(); this.refresh(); }, 320);
+          F.applied = (F.applied || 0) + 1; wakeMirror(false);
+          return true;
+        }
+        // eyes, skin and the like: a tap changes them, softly
+        Sfx.sparkle(); if (drop) TT.sparkle(drop.x, drop.y - 25); else { const r = stage.getBoundingClientRect(), c = faceToStage(150, 150); TT.sparkle(r.left + c.x, r.top + c.y, 10); }
         xfade(face(), () => { pk.it.apply(drop); A.save(); A.renderAll(); this.refresh(pk.it.rebuild); });
         return true;
       }
@@ -1444,6 +1463,41 @@
       const f = face(); f.classList.remove('bt-giggle'); void f.getBoundingClientRect(); f.classList.add('bt-giggle');
       Sfx.init(); giggleSnd(); setExpr('giggle'); feel('🤭'); T.later(() => setExpr(null), 900);
     });
+    // a sticker already on her face can be picked up and moved, or pulled off her face to peel it away
+    let peel = null;
+    stage.addEventListener('pointerdown', e => {
+      if (!F || step !== 2 || peel || e.target.closest('.tool, .bt-btn, .bt-tap, .mini-me, .bt-mtool')) return;
+      const list = M().stickers || []; if (!list.length) return;
+      const p = sp(e), q = toFace(p);
+      let i = -1, best = 15;
+      for (let j = list.length - 1; j >= 0; j--) { const d = Math.hypot(list[j].x - q.x, list[j].y - q.y); if (d < best) { best = d; i = j; } }
+      if (i < 0) return;
+      e.preventDefault(); Sfx.init(); Sfx.pop();
+      const t = list.splice(i, 1)[0];
+      const a = faceToStage(0, 0), b = faceToStage(40, 0), k = Math.max(.5, (b.x - a.x) / 40);
+      const el = document.createElement('div'); el.className = 'bt-peel';
+      el.innerHTML = `<svg viewBox="-70 -40 140 80" width="${140 * k * 1.15}" height="${80 * k * 1.15}"><g transform="rotate(${t.r || 0})">${TT.stickerPiece(t.k)}</g></svg>`;
+      stage.appendChild(el);
+      peel = { id: e.pointerId, t, el, lift: TT.lift(e), dx: (t.x - q.x) * k, dy: (t.y - q.y) * k };
+      const put = p2 => { el.style.transform = `translate(${p2.x + peel.dx}px, ${p2.y + peel.dy - peel.lift}px) translate(-50%, -50%)`; };
+      peel.put = put; put(p);
+      try { stage.setPointerCapture(e.pointerId); } catch (_) { }
+      const sv = face(); if (sv) sv.innerHTML = TT.renderCharacter(S()); // the face without it, under the one in her hand
+    });
+    stage.addEventListener('pointermove', e => { if (!peel || peel.id !== e.pointerId) return; peel.put(sp(e)); });
+    ['pointerup', 'pointercancel'].forEach(ev => stage.addEventListener(ev, e => {
+      if (!peel || peel.id !== e.pointerId) return;
+      const P = peel; peel = null;
+      const p = sp(e), at = { x: p.x + P.dx, y: p.y + P.dy - P.lift }, q = toFace(at), m = M();
+      if (ev === 'pointerup' && onFace(q)) {
+        m.stickers = (m.stickers || []).concat(Object.assign(P.t, { x: q.x, y: q.y })).slice(-14); Sfx.sparkle(); sparkleAt(stage, at.x, at.y, 4);
+        P.el.classList.add('in');
+      } else if (ev === 'pointerup') {
+        Sfx.poof(); TT.floaty(stage, '✨', at.x, at.y, 'crumb', 700); P.el.classList.add('gone');
+      } else { m.stickers = (m.stickers || []).concat(P.t); P.el.classList.add('in'); }
+      A.save(); A.renderAll(); drawer.refresh();
+      setTimeout(() => P.el.remove(), 300);
+    }));
     // finger rubbing on her face (moisturiser)
     let rub = null;
     const sp = e => { const r = stage.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };

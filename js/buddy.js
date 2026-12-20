@@ -128,7 +128,15 @@
     svg.innerHTML = `<g class="bwrap"><g class="bmove">${TT.renderCharacter(S(), { expr })}</g></g>`;
     lookAt(look.x, look.y);
   }
-  function setExpr(e) { if (e === expr) return; expr = e; draw(); }
+  // a new face eases in over the old one, and the old one fades away: no snapping between looks
+  function setExpr(e) {
+    if (e === expr) return;
+    const old = svg.querySelector('.fx-expr'), c = old && old.cloneNode(true);
+    expr = e; draw();
+    const now = svg.querySelector('.fx-expr');
+    if (now && e) now.classList.add('fx-in');
+    if (c && c.childNodes.length && now) { c.classList.add('fx-out'); now.after(c); setTimeout(() => c.remove(), 260); }
+  }
   function anim(cls, ms = 900) {
     const g = svg.querySelector('.bmove'); if (!g) return;
     g.setAttribute('class', 'bmove'); void g.getBoundingClientRect(); g.classList.add(cls);

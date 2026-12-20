@@ -116,6 +116,9 @@
 .yd-ghost, .yd-ghost * { animation: none !important; }
 .yd-ghost.in { opacity: .4; }
 .yd-ring.gone { opacity: 0; }
+.yd-ring.yd-hopmk { z-index: 590; animation: ydhopmk .9s ease-in-out infinite alternate; }
+@keyframes ydhopmk { to { scale: 1.2; } }
+.lowfx .yd-ring.yd-hopmk { animation: none; }
 .yd-hs { opacity: 0; transform: translateY(6px) scale(.7); transform-box: fill-box; transform-origin: 50% 100%; transition: opacity .4s ease, transform .4s cubic-bezier(.3, 1.5, .6, 1); }
 .yd-hs.on { opacity: 1; transform: none; }
 .tool.yd-gone { opacity: 0; transition: opacity .3s ease; pointer-events: none; }
@@ -1402,7 +1405,7 @@
       } finally { setPose(me, null); resetKid(me); }
     },
 
-    /* --- hopscotch: drag her onto the next square, hop, hop, hop --- */
+    /* --- hopscotch: tap the next square and she hops there, hop, hop, hop --- */
     *hop(g) {
       if (HOPS.user && HOPS.user !== me) kick(friends.find(F => F.kid === HOPS.user));
       partnerMate(g, 856, 640, -1);
@@ -1412,10 +1415,13 @@
         yield* settle();
         for (let i = 0; i < HOPS.length; i++) {
           const h = HOPS[i];
-          // drag her onto the next glowing square, then she hops there
-          const x0 = me.x;
-          const ok = yield* dragTo(g, () => ({ x: me.x, y: HOP_Y - 30 }), () => ({ x: h.x, y: HOP_Y - 30 }), p => { me.x = x0 + (h.x - x0) * p * .25; me.jy = p * 6; }, () => ghostKid(me, () => ({ x: h.x, y: HOP_Y })));
-          me.jy = 0; if (!ok) return;
+          // tap the next glowing square (a star sits on it, a faded her waits there) and she hops onto it
+          const mk = g.ring(h.x, HOP_Y - 6, 60, 'yd-hopmk'); mk.el.textContent = '⭐';
+          const gh = ghostKid(me, () => ({ x: h.x, y: HOP_Y }));
+          let tp = null;
+          try { tp = yield* waitTap(g, t => !t.swipe && ((Math.hypot((t.rx - h.x) * k, (t.ry - (HOP_Y - 6)) * k) < 80) || (t.rx > me.x + 12 && t.rx < 840 && t.ry > 560 && t.ry < 700)), mk.el, null, '⭐'); }
+          finally { mk.kill(); gh.kill(); }
+          if (!tp) return;
           hopS(i);
           yield* jump(me, h.x, HOP_Y, 380, 34);
           if (h.n.length > 1) burst(h.x, HOP_Y - 20, 4);

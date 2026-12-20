@@ -1261,17 +1261,18 @@
     function buildDeco() {
       B.cups.forEach(c => { c.rise = 1; c.bake = 1; c.fill = 1; });
       const ccs = B.cups.map(c => div('k-cc', cupSvg(c, B.flav), layer));
-      // a plate to serve on: drag a finished cupcake onto it to go and eat it
+      // a plate to serve on: tap a finished cupcake and it hops onto the plate by itself, then off to eat it
       const serve = div('k-serve', plateSvg(), layer);
-      let cg = [], nudges = 0;
+      let cg = [], nudges = 0, serving = false;
       ccs.forEach((el, i) => el.addEventListener('pointerdown', e => {
-        if (!el.classList.contains('ready') || hold) return;
-        hold = true; el.classList.add('lift'); TT.Act.unhint();
-        floatDrag(st, e, cupSvg(B.cups[i], B.flav), cg[i].w * 1.05, null, (p, f) => {
-          hold = false; el.classList.remove('lift');
-          if (TT.Act.over(p, serve, 30)) { vanish(f, true); B.pick = i; Sfx.pop(); serve.classList.remove('on'); T.after(60, () => go(4)); return true; }
-          return false;
-        });
+        if (!el.classList.contains('ready') || hold || serving) return;
+        e.preventDefault(); Sfx.init(); serving = true; TT.Act.unhint();
+        const a = el.getBoundingClientRect(), b = serve.getBoundingClientRect();
+        const dx = b.left + b.width / 2 - (a.left + a.width / 2), dy = b.top + b.height * .32 - (a.top + a.height / 2);
+        el.style.zIndex = 9; Sfx.pop(); Sfx.whoosh();
+        el.animate([{ transform: 'none' }, { transform: `translate(${dx * .5}px, ${dy * .5 - 60}px) scale(1.12)` }, { transform: `translate(${dx}px, ${dy}px) scale(.95)` }],
+          { duration: 650, easing: 'ease-in-out', fill: 'forwards' });
+        T.after(660, () => { B.pick = i; Sfx.pop(); TT.sparkle(b.left + b.width / 2, b.top + b.height / 2, 10); serve.classList.remove('on'); T.after(260, () => go(4)); });
       }));
       // until it is iced, each cupcake shows a dashed outline of the finished swirl; it fades as the icing builds
       const icingGhost = c => c.fr >= 1 ? '' : `<g opacity="${(.8 * (1 - c.fr)).toFixed(2)}">${TIERS.map(t => P(t[0], 'none', '#ff6fb5', 'stroke-width="1.6" stroke-dasharray="3 3"')).join('')}</g>`;
@@ -1292,10 +1293,11 @@
       const bags = ICING.map(col => {
         let pend = 0;
         const t = tool({
-          html: `<div class="k-ti">${ART.bag(col)}</div>`, w: 60, h: 100, grab: [.5, .3], cls: 'k-bag',
+          // icing goes on right where the finger is: the nozzle sits under the finger (no lift), the bag rises above it
+          html: `<div class="k-ti">${ART.bag(col)}</div>`, w: 60, h: 100, grab: [.5, .98], direct: true, cls: 'k-bag',
           down() { hold = true; t.classList.remove('glow'); },
           move(p, d) {
-            const tip = { x: p.x, y: p.y + t.offsetHeight * .68 };
+            const tip = { x: p.x, y: p.y };
             const i = under(tip.x, tip.y);
             t.classList.toggle('squeeze', i >= 0);
             if (i < 0) return;
@@ -1359,13 +1361,13 @@
       nudge = () => {
         // once one is ready, every other nudge shows it can go on the plate
         const r = B.cups.findIndex(c => c.fr >= 1 && c.top);
-        if (r >= 0 && nudges++ % 2) { TT.Act.hint(ccs[r], st, serve); return; }
+        if (r >= 0 && nudges++ % 2) { TT.Act.hint(ccs[r], st, null); return; } // a tap: it goes onto the plate by itself
         const i = B.cups.findIndex(c => c.fr < 1);
         // the faded bag sits with its nozzle on the cupcake top; the faded topping sits where it lands
         if (i >= 0) { const b = bags[Math.floor(Math.random() * bags.length)]; b.classList.add('glow'); TT.Act.hint(b, st, () => ({ x: cg[i].x + cg[i].w / 2, y: cg[i].y + cg[i].w * .4 - b.offsetHeight * .48 })); return; }
         const j = B.cups.findIndex(c => !c.top);
         if (j >= 0) { tops[0].classList.add('glow'); TT.Act.hint(tops[Math.floor(Math.random() * 3)], st, () => ({ x: cg[j].x + cg[j].w / 2, y: cg[j].y + cg[j].w * topY(B.cups[j]) / 100 })); return; }
-        if (r >= 0) TT.Act.hint(ccs[r], st, serve);
+        if (r >= 0) TT.Act.hint(ccs[r], st, null);
       };
       T.after(900, safeNudge);
       relayout = () => {

@@ -1,4 +1,4 @@
-/* Twirl Town - park mini-games, all played by dragging: Bubble Sort, Memory Match, Star Catcher, Copy Me. No losing, just fun. */
+/* Twirl Town - park mini-games, Bubble Sort and Star Catcher are played by dragging, Memory Match and Copy Me by tapping. No losing, just fun. */
 'use strict';
 (function (TT) {
   const Sfx = TT.Sfx, A = TT.App, S = A.S;
@@ -551,7 +551,7 @@
   }
 
   /* =====================================================================
-     Memory Match: drag a face-down card onto another one; both turn over
+     Memory Match: tap a card to turn it over, then tap another
      ===================================================================== */
   function memory(g) {
     const area = frame(g, 'pm-area');
@@ -569,34 +569,18 @@
     const down = () => cards.filter(c => !c.up && !c.done);
     const flip = (c, up) => { c.up = up; c.k.classList.toggle('up', up); };
 
+    // tap a card to turn it over, then tap another: a pair flies to her, a miss turns back
+    let first = null;
     cards.forEach(c => {
-      let rects = null, tgt = null, p0 = null;
-      draggable(c.k, area, {
-        can: () => !lock && !c.up && !c.done,
-        down(p) {
-          const ar = area.getBoundingClientRect();
-          rects = cards.map(o => { const r = o.slot.getBoundingClientRect(); return { o, x: r.left - ar.left, y: r.top - ar.top, w: r.width, h: r.height }; });
-          p0 = p; c.slot.classList.add('lift'); c.k.classList.remove('go'); c.k.classList.add('held');
-          Sfx.tone(620, .06, 'triangle', .07); move(p);
-        },
-        move(p) {
-          move(p);
-          const q = { x: p.x, y: p.y - p.lift };
-          const hit = rects.find(r => r.o !== c && !r.o.up && !r.o.done && q.x > r.x && q.x < r.x + r.w && q.y > r.y && q.y < r.y + r.h);
-          const t = hit ? hit.o : null;
-          if (t !== tgt) { if (tgt) tgt.k.classList.remove('tgt'); tgt = t; if (tgt) { tgt.k.classList.add('tgt'); Sfx.tone(900, .04, 'sine', .05); } }
-        },
-        up() {
-          c.k.classList.remove('held'); c.k.classList.add('go'); c.k.style.transform = '';
-          later(() => c.slot.classList.remove('lift'), 260);
-          const t = tgt; if (tgt) { tgt.k.classList.remove('tgt'); tgt = null; }
-          if (t) turn(c, t);
-        },
+      let d0 = null;
+      c.k.addEventListener('pointerdown', e => { e.preventDefault(); Sfx.init(); d0 = [e.clientX, e.clientY]; });
+      c.k.addEventListener('pointerup', e => {
+        const d = d0; d0 = null;
+        if (!d || Math.hypot(e.clientX - d[0], e.clientY - d[1]) > 24 || lock || c.up || c.done) return;
+        acted();
+        if (!first) { first = c; flip(c, true); c.inn.classList.remove('bump'); void c.inn.offsetWidth; c.inn.classList.add('bump'); Sfx.tone(640, .08, 'triangle', .08); return; }
+        const a = first; first = null; turn(a, c);
       });
-      function move(p) {
-        const dx = p.x - p0.x, dy = p.y - p0.y - p.lift;
-        c.k.style.transform = `translate3d(${dx}px,${dy}px,0) rotate(${clamp(dx * .02, -6, 6)}deg) scale(1.08)`;
-      }
     });
 
     function turn(a, b) {
@@ -650,14 +634,15 @@
       cards.forEach((c, n) => later(() => { flip(c, false); if (n % 3 === 0) Sfx.tone(560 + n * 30, .05, 'triangle', .05); }, n * 45));
       later(() => {
         lock = false;
-        me.say('🃏👉🃏', true, 2000);
+        me.say('🃏👆', true, 2000);
         coach(() => {
           if (lock) return;
           const d = down(); if (d.length < 2) return;
           const a = pick(d), mate = d.find(c => c !== a && c.ic === a.ic), other = pick(d.filter(c => c !== a));
           hintPlays++;
           // the first hints just show the move; if she keeps waiting, the hand shows a real pair
-          hint(a.k, () => (hintPlays > 2 ? mate : other).k);
+          if (first) hint((hintPlays > 2 ? d.find(c => c.ic === first.ic) || other : other).k, null);
+          else hint((hintPlays > 2 ? a : pick(d)).k, null);
         }, 3500);
       }, cards.length * 45 + 400);
     }, 2000);
@@ -833,7 +818,7 @@
       later(() => {
         input = true; mal.classList.remove('off'); mal.classList.add('glow'); lastAct = now();
         me.say('🪄🎶', true, 1400);
-        if (round === 1 && !again) hint(mal, keys[seq[0]].el);
+        if (round === 1 && !again) hint(keys[seq[0]].el, null);
       }, 900 + seq.length * gap);
     }
     function nextRound() {
@@ -862,6 +847,14 @@
         strike(k);
       },
     });
+    keys.forEach((k, i) => k.el.addEventListener('pointerdown', e => {
+      if (!input || e.target.closest('.px-m')) return;
+      e.preventDefault(); Sfx.init(); TT.Act.unhint();
+      const ar = area.getBoundingClientRect(), r = k.el.getBoundingClientRect();
+      mx = r.left - ar.left + r.width / 2 - mw / 2; my = r.top - ar.top + r.height * .3 - mh * 27 / 160; atHome = false; placeM();
+      malIn.classList.remove('hit'); void malIn.offsetWidth; malIn.classList.add('hit');
+      strike(i);
+    }));
     function strike(i) {
       acted(); keys.forEach(k => k.el.classList.remove('want'));
       if (i === seq[pos]) {
@@ -885,7 +878,7 @@
         later(() => {
           watch(true);
           // after two tries, she shows exactly which bar comes next
-          if (miss >= 2) later(() => { if (input) { keys[seq[0]].el.classList.add('want'); hint(mal, keys[seq[0]].el); } }, 900 + seq.length * 820 + 200);
+          if (miss >= 2) later(() => { if (input) { keys[seq[0]].el.classList.add('want'); hint(keys[seq[0]].el, null); } }, 900 + seq.length * 820 + 200);
         }, 1100);
       }
     }
@@ -894,7 +887,7 @@
       if (!input) return;
       const exact = miss >= 2;
       if (exact) keys[seq[pos]].el.classList.add('want');
-      hint(mal, exact ? keys[seq[pos]].el : xylo);
+      hint(exact ? keys[seq[pos]].el : keys[seq[pos]].el, null);
       if (Math.random() < .5) me.say('🪄🎶', true, 1400);
     }, 4500);
     me.setBase('happy');

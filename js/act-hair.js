@@ -202,11 +202,19 @@
     const t = TT.Act.tool(ov, {
       html: o.html, w: o.w, h: o.h, grab: o.grab,
       x: `calc(50% + ${o.dx || 0}px - ${o.w / 2}px)`, y: `calc(100% - ${(o.h + 150) / 2 + 4}px)`,
-      down(p) { touch(); V.held = { t, p: tgt(p), o }; look(V.held.p); o.down && o.down(V.held.p); },
-      move(p) { touch(); if (V.held) { V.held.p = tgt(p); look(V.held.p); o.move && o.move(V.held.p); } },
-      up(p) { touch(); const h = V.held; V.held = null; look({ x: ovPt(150, 148).x, y: ovPt(150, 148).y }); return o.up ? o.up(h ? h.p : tgt(p)) : false; },
+      down(p) { touch(); aim(p); V.held = { t, p: tgt(p), o }; look(V.held.p); o.down && o.down(V.held.p); },
+      move(p) { touch(); if (V.held) { aim(p); V.held.p = tgt(p); look(V.held.p); o.move && o.move(V.held.p); } },
+      up(p) { touch(); const h = V.held; V.held = null; look({ x: ovPt(150, 148).x, y: ovPt(150, 148).y }); const r = o.up ? o.up(h ? h.p : tgt(p)) : false; aim(null); return r; },
     });
-    const tgt = p => ({ x: p.x + (o.tgt[0] - o.grab[0]) * o.w, y: p.y + (o.tgt[1] - o.grab[1]) * o.h });
+    // tools with o.aim turn (about the finger) so their working end points at her head; the spot they work on turns with them
+    const pic = t.querySelector('svg');
+    if (o.aim && pic) { pic.style.transformOrigin = `${o.grab[0] * 100}% ${o.grab[1] * 100}%`; pic.style.transition = 'rotate .3s ease'; }
+    let ang = 0;
+    const aim = p => { if (!o.aim || !pic) return; ang = p ? o.aim({ x: p.x + (o.tgt[0] - o.grab[0]) * o.w, y: p.y + (o.tgt[1] - o.grab[1]) * o.h }) : 0; pic.style.rotate = ang.toFixed(1) + 'deg'; };
+    const tgt = p => {
+      const ox = (o.tgt[0] - o.grab[0]) * o.w, oy = (o.tgt[1] - o.grab[1]) * o.h, a = ang * Math.PI / 180, c = Math.cos(a), sn = Math.sin(a);
+      return { x: p.x + ox * c - oy * sn, y: p.y + ox * sn + oy * c };
+    };
     V.tools.push(t); t.classList.add('glow');
     TT.Act.target(t, () => ovPt(150, 95)); // hints show it going onto her hair
     return t;
@@ -635,6 +643,8 @@
     later(() => emote('💨❓', 222, 74, 2000, true), 200);
     const t = mkTool({
       html: DRYER, w: 122, h: 148, grab: [.86, .2], tgt: [.39, 1],
+      // beside her head the nozzle turns in towards the hair (left of her: points right, right of her: points left)
+      aim: q => { const v = toSvg(q); return Math.max(-1, Math.min(1, (v.x - 150) / 80)) * 40 * (v.y > 60 ? 1 : .5); },
       down() { Sfx.whoosh(); },
     });
     hintSoon(t);
@@ -700,7 +710,7 @@
     if (V.step !== 5 || !orig.drawer) return;
     const items = [...orig.drawer.car.querySelectorAll('.item:not(.on)')];
     const it = items.find(i => { const r = i.getBoundingClientRect(), cr = orig.drawer.car.getBoundingClientRect(); return r.left >= cr.left - 2 && r.right <= cr.right + 2; }) || items[0];
-    if (it) TT.Act.hint(it, stage, dropPt);
+    if (it) TT.Act.hint(it, stage, null); // a style is a tap
   }
   function mirrorReady() {
     if (V.step < 5 || sec.classList.contains('hv-on')) return;
@@ -714,10 +724,7 @@
     dr.apply = function (k, drop, el) {
       if (V.step < 5 || !sec.classList.contains('active')) return apply0.call(this, k, drop, el);
       const it = this.items[k], none = it && it.thumb === TT.noneThumb;
-      if (!drop && !none) {
-        if (el) { Sfx.tap(); el.classList.remove('nudge'); void el.offsetWidth; TT.Act.hint(el, stage, dropPt); }
-        return false;
-      }
+      // a tap or a drag: either way the new style eases in
       let ok = false;
       xfadeChar(() => { ok = apply0.call(this, k, drop, el); });
       return ok;

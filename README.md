@@ -8,11 +8,12 @@ There is nothing to buy: no coins, no locks and no ads. Everything is free from 
 
 There are no menus to read. Press ▶️ and you're in your character's house.
 
-* **Walk around:** swipe to look, tap the floor to walk, or hold ◀ ▶. She steps, blinks, breathes, wanders around by herself and smiles at you.
+* **Walk around:** swipe the way you want to go and the camera moves; she walks after it. Tap the floor to send her somewhere. The town street works the same way. She steps, blinks, breathes, wanders around by herself and smiles at you.
+* **Play with everything:** tap any furniture, toy, pet or appliance and she goes over and uses it (bounces on beds, plays the piano, pets the cat, kicks the beach ball, flushes the toilet...). Small things (teddy, unicorn, ball, books, cupcakes, cake, pets, presents, flowers, fish bowl) can be held and carried: drag one onto her and she holds it and plays with it (hugs, bounces, reads, nibbles, cuddles). Tap it in her hand to play again, or drag it out of her hand to put it down anywhere.
 * **Tickle and play:** tap her tummy (or rub it) to tickle, pat her head, boop her nose, high-five her hands or tap her feet to make her jump.
 * **Emoji, not words:** she shows what she wants or thinks in emoji thought bubbles (🍓 hungry, 🛁 muddy, 🪥 teeth, 😴 tired, 🎈 bored). The spot she needs bounces so kids can find it.
 * **Do things where they happen:** every activity lives at a spot in the house. Tap it and she walks there.
-* **Hands-on, never stuck:** every step is done by dragging something onto her or onto an object: scrub, pour, stir, turn a dial, pull a lever, turn a page. Nothing is just a button. Progress shows as you go (dirt fades, colour builds stroke by stroke, levels rise). Half a second after a step starts, the item to use wiggles, a faded copy of it appears where it has to go, and a helping hand shows the drag; the help fades in and out and keeps coming back until the step is done. Nothing snaps: every change fades or slides. Picked-up items float above the finger so kids can see them.
+* **Hands-on, never stuck:** every step is done by dragging something onto her or onto an object: scrub, pour, stir, turn a dial, pull a lever, turn a page. Nothing is just a button. Picking a look (clothes, hair styles, eye colour, skin, nail shapes, stickers) is a tap; only tools (brushes, polish, eyeliner, knives...) and placing things need dragging. Progress shows as you go (dirt fades, colour builds stroke by stroke, levels rise). Half a second after a step starts, the item to use wiggles, a faded copy of it appears where it has to go, and a helping hand shows the drag; the help fades in and out and keeps coming back until the step is done. Nothing snaps: every change fades or slides. Picked-up items float above the finger so kids can see them.
 * **One way back:** the bold pink arrow in the top-left corner always goes back one place.
 
 | Spot | Activity |
@@ -22,7 +23,7 @@ There are no menus to read. Press ▶️ and you're in your character's house.
 | 🍓 Fridge | Snack time: open the fridge, put food on her plate and feed her bite by bite. She reacts to every food. |
 | 🍳 Stove | Cook: pizza (wood-fired oven: stretch, sauce, toppings, feed the fire), pancakes, spaghetti, salad, smoothie, toastie, cookies, or bake cupcakes. Uses the stove, oven, pizza oven, chopping board, sink, blender and toaster. |
 | 😴 Bed | Bedtime: pyjamas, tuck her in, teddy, a picture storybook, lights out, dreams, then the morning alarm. |
-| 👗 Wardrobe | Dress up: 12 drawers with over 300 pieces, including 👙 swimwear. Swipe, then hold and drag onto her. |
+| 👗 Wardrobe | Dress up: 12 drawers with over 300 pieces, including 👙 swimwear. Swipe the drawer and tap to put something on (dragging onto her works too). |
 | 💄 Vanity | Makeup: cleanse, moisturise, then brush on eyeshadow, blush and lipstick. |
 | 💬 Sofa | Hang out: tickles, toys, a dance party, photos, and a 🎤 that repeats what you say in a silly voice. |
 | 🚪 Front door | Out into town. |

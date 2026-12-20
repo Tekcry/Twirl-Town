@@ -104,7 +104,7 @@
   stage.innerHTML = `<div class="town-scroll"><svg class="town-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMinYMid meet"></svg></div>`;
   const scroller = stage.querySelector('.town-scroll'), svg = stage.querySelector('.town-svg');
   const me = { x: CW / 2, target: CW / 2, face: 1, phase: 0, amt: 0, walking: false, pending: null };
-  let raf = 0, lastT = 0, openId = null;
+  let raf = 0, lastT = 0, openId = null, progX = -1;
 
   function render() {
     let s = `<defs><linearGradient id="tsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9fd6ff"/><stop offset="1" stop-color="#ffe6f4"/></linearGradient></defs>`;
@@ -134,11 +134,13 @@
     const r = svg.getBoundingClientRect(), k = r.width / W;
     const want = me.x * k - scroller.clientWidth / 2;
     if (smooth) scroller.scrollLeft += (want - scroller.scrollLeft) * .08; else scroller.scrollLeft = want;
+    progX = scroller.scrollLeft;
   }
   function tick(t) {
     const dt = Math.min(50, t - (lastT || t)); lastT = t;
     const dx = me.target - me.x;
-    if (Math.abs(dx) > 3) { me.x += Math.sign(dx) * Math.min(Math.abs(dx), .42 * dt); me.face = Math.sign(dx); me.walking = true; follow(true); }
+    const looking = touching || t - userAt < 700; // the child is swiping: the camera is theirs, she walks after it
+    if (Math.abs(dx) > 3) { me.x += Math.sign(dx) * Math.min(Math.abs(dx), .42 * dt); me.face = Math.sign(dx); me.walking = true; if (!looking) follow(true); }
     else if (me.walking) { me.walking = false; if (me.pending) enter(me.pending); }
     me.amt += ((me.walking ? 1 : 0) - me.amt) * Math.min(1, dt * .012);
     if (me.walking) me.phase += dt * .013; else me.phase *= .9;
@@ -152,7 +154,20 @@
       if (p[1] === 'house') { TT.House.enterHouse(p[0]); A.go('house'); } else A.go(p[1]);
     }, 600);
   }
-  let down = null;
+  let down = null, touching = false, userAt = -1e9;
+  const startLook = () => { touching = true; userAt = performance.now(); };
+  const endLook = () => { touching = false; userAt = performance.now(); };
+  ['pointerdown', 'touchstart', 'mousedown'].forEach(ev => scroller.addEventListener(ev, startLook, { passive: true }));
+  ['pointerup', 'pointercancel', 'touchend', 'touchcancel'].forEach(ev => scroller.addEventListener(ev, endLook, { passive: true }));
+  window.addEventListener('mouseup', () => { if (touching) endLook(); });
+  scroller.addEventListener('wheel', () => { userAt = performance.now(); }, { passive: true });
+  // swiping the street: she walks to the middle of the screen
+  scroller.addEventListener('scroll', () => {
+    const now = performance.now(); if (!touching && (now - userAt > 1200 || me.pending || Math.abs(scroller.scrollLeft - progX) < 2)) return; // her own camera follow
+    userAt = touching ? userAt : now;
+    const r = svg.getBoundingClientRect(), k = r.width / W; if (!k) return;
+    me.target = Math.max(60, Math.min(W - 60, (scroller.scrollLeft + scroller.clientWidth / 2) / k)); me.pending = null;
+  }, { passive: true });
   scroller.addEventListener('pointerdown', e => { Sfx.init(); down = { x: e.clientX, y: e.clientY, s: scroller.scrollLeft }; });
   scroller.addEventListener('pointerup', e => {
     if (!down) return; const d = down; down = null;

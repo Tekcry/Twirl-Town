@@ -279,7 +279,8 @@
   /* ================= art: tools & ingredients ================= */
   const ART = {
     board: () => `<svg viewBox="0 0 300 200">${R(6, 14, 288, 182, 30, 'rgba(120,60,90,.18)')}${orr(4, 6, 280, 180, 30, '#f2c58c', 'stroke-width="4"')}${R(18, 20, 252, 152, 22, '#f7d4a4')}${L('M40,60 Q140,52 250,62 M36,110 Q150,100 254,112 M44,150 Q140,144 240,152', '#e8b878', 3, 'opacity=".7"')}${oc(250, 40, 10, '#e2ad70')}${C(250, 40, 6, '#fff6ea')}</svg>`,
-    knife: () => `<svg viewBox="0 0 60 170">${orr(17, 2, 26, 62, 12, '#ff8fc7', 'stroke-width="3"')}${[16, 32, 48].map(y => C(30, y, 3, '#ffd3e8')).join('')}${orr(14, 60, 32, 10, 4, '#c9a7ff')}${P('M18,70 L44,70 L44,150 Q40,168 22,166 Q18,140 18,70Z', '#eef2fa', '#9aa4bc', 'stroke-width="3"')}${L('M24,76 L24,150', '#ffffff', 4, 'opacity=".9"')}</svg>`,
+    // a kitchen knife lying on its side: handle on the right (where the finger holds it), tip to the left, sharp edge facing down
+    knife: () => `<svg viewBox="0 0 170 60">${orr(110, 17, 58, 26, 12, '#ff8fc7', 'stroke-width="3"')}${[126, 142, 156].map(x => C(x, 30, 3, '#ffd3e8')).join('')}${orr(102, 13, 11, 34, 4, '#c9a7ff')}${P('M104,14 L32,14 Q12,15 3,23 Q12,44 40,48 L104,48 Z', '#eef2fa', '#9aa4bc', 'stroke-width="3"')}${L('M34,20 L98,20', '#ffffff', 4, 'opacity=".9"')}${L('M42,43.5 L100,43.5', '#c8d0e2', 2, 'opacity=".9"')}</svg>`,
     pin: () => `<svg viewBox="0 0 240 60">${orr(4, 22, 36, 16, 8, '#ff8fc7', 'stroke-width="3"')}${orr(200, 22, 36, 16, 8, '#ff8fc7', 'stroke-width="3"')}${orr(36, 6, 168, 48, 24, '#f2d2a6', 'stroke-width="3"')}${L('M52,16 L188,16', '#ffffff', 5, 'opacity=".6"')}</svg>`,
     ladle: col => `<svg viewBox="0 0 70 160">${orr(29, 2, 12, 100, 6, '#c9a7ff', 'stroke-width="3"')}${P('M8,110 Q8,150 35,152 Q62,150 62,110 Z', '#dfe5f1', '#9aa4bc', 'stroke-width="3"')}${col ? E(35, 112, 25, 6, col) : ''}${E(35, 110, 27, 7, 'none', '#9aa4bc', 'stroke-width="3"')}</svg>`,
     shaker: () => `<svg viewBox="0 0 70 100">${o('M14,30 L56,30 L58,92 Q35,98 12,92 Z', '#fff7d0')}${[[24, 50], [40, 62], [30, 76], [46, 82], [22, 64]].map(([x, y]) => R(x, y, 8, 4, 2, '#ffd24a')).join('')}${o('M12,14 Q35,4 58,14 L58,32 L12,32 Z', '#ffcf4a')}${[22, 30, 38, 46].map(x => C(x, 20, 2.2, '#b9850a')).join('')}${L('M18,38 L18,86', '#ffffff', 3, 'opacity=".7"')}</svg>`,
@@ -289,7 +290,8 @@
     spoon: () => `<svg viewBox="0 0 50 160">${orr(19, 2, 12, 110, 6, '#e8b070', 'stroke-width="3"')}${oe(25, 132, 17, 25, '#f0c58e')}${E(21, 126, 5, 10, '#ffffff', '', 'opacity=".4"')}</svg>`,
     saladSpoons: () => `<svg viewBox="0 0 90 160"><g transform="rotate(-10 45 80)">${orr(22, 4, 10, 100, 5, '#7de3c4', 'stroke-width="3"')}${oe(27, 128, 16, 24, '#a6f0d8')}</g><g transform="rotate(10 45 80)">${orr(58, 4, 10, 100, 5, '#7de3c4', 'stroke-width="3"')}${oe(63, 128, 16, 24, '#a6f0d8')}${[[56, 120], [63, 128], [70, 120], [63, 138]].map(([x, y]) => C(x, y, 2.6, '#5fbf9f')).join('')}</g></svg>`,
     spatula: () => `<svg viewBox="0 0 70 170">${orr(29, 2, 12, 96, 6, '#ff8fc7', 'stroke-width="3"')}${orr(26, 92, 18, 14, 4, '#d9dfeb')}${o('M8,104 L62,104 L66,164 Q35,170 4,164 Z', '#ffd84a')}${L('M22,114 L20,156 M35,114 L35,158 M48,114 L50,156', '#e0b020', 3)}</svg>`,
-    butterKnife: () => `<svg viewBox="0 0 50 160">${orr(15, 2, 20, 70, 10, '#7cc8ff', 'stroke-width="3"')}${P('M14,72 L36,72 L36,140 Q36,156 25,156 Q14,156 14,140Z', '#eef2fa', '#9aa4bc', 'stroke-width="3"')}${E(25, 140, 9, 9, '#fff2a8', '', 'opacity=".9"')}</svg>`,
+    // a butter knife held flat for spreading: handle on the right, round blade to the left, butter on its lower edge
+    butterKnife: () => `<svg viewBox="0 0 160 50">${orr(90, 15, 68, 20, 10, '#7cc8ff', 'stroke-width="3"')}${P('M92,16 L22,17 Q4,18 4,28 Q4,38 22,38 L92,36 Z', '#eef2fa', '#9aa4bc', 'stroke-width="3"')}${L('M24,22 L86,21', '#ffffff', 3, 'opacity=".9"')}${E(26, 37, 13, 6, '#fff2a8', '#e6cf6a', 'stroke-width="1.5" opacity=".95"')}</svg>`,
     egg: () => `<svg viewBox="0 0 80 100">${oe(40, 54, 25, 32, '#fff6e4')}${shine(31, 40, 5, 9)}<g class="ck1" opacity="0">${L('M18,52 L26,47 L31,55 L38,48', '#b89a6a', 2.2)}</g><g class="ck2" opacity="0">${L('M38,48 L45,56 L52,47 L61,53', '#b89a6a', 2.2)}</g></svg>`,
     milk: () => `<svg viewBox="0 0 80 100">${o('M22,24 L58,24 L62,92 Q40,98 18,92 Z', '#ffffff')}${o('M22,24 L28,10 L52,10 L58,24 Z', '#7cc8ff')}${o('M24,10 L18,4 L30,6 Z', '#7cc8ff')}${o('M27,46 Q40,36 53,46 L53,72 Q40,78 27,72 Z', '#d6efff')}${P('M40,50 Q46,58 40,64 Q34,58 40,50Z', '#7cc8ff')}</svg>`,
     flour: () => `<svg viewBox="0 0 80 100">${o('M14,22 L66,22 L70,94 Q40,99 10,94 Z', '#f4e6c8')}${o('M14,22 L20,8 L60,8 L66,22 Z', '#e9d7b0')}${C(40, 58, 18, '#ffffff', '#e0cfa8')}${L('M40,70 V46 M40,52 l-6,-6 M40,52 l6,-6 M40,60 l-6,-6 M40,60 l6,-6', '#e0a526', 2.6)}</svg>`,
@@ -632,6 +634,12 @@
   const pan = room.querySelector('.ck-pan');
   const desk = div('ck-desk', '', st), shelfBg = div('ck-shelfbg', '', st);
   const layer = div('ck-layer', '', st);
+  // a dish waiting to be served is tapped, not dragged: catch the touch before the tool starts a drag
+  layer.addEventListener('pointerdown', e => {
+    const t = e.target.closest && e.target.closest('.tool');
+    if (!t || !t._tapServe || !isCur(t) || t.classList.contains('off')) return;
+    e.stopPropagation(); e.preventDefault(); Sfx.init(); t._free = true; t._tapServe();
+  }, true);
   const chef = Chef(st, T);
   const D = Diner(st, T);
   // where each station is along the kitchen wall (the background slides there)
@@ -862,7 +870,7 @@
   function stirrer(o) {
     let acc = 0, prevA = null, fin = false;
     const t = tool({
-      html: `<div class="ck-ti">${o.art}</div>`, w: o.w, h: o.h, grab: o.grab || [.5, .2], big: o.big,
+      html: `<div class="ck-ti">${o.art}</div>`, w: o.w, h: o.h, grab: o.grab || [.5, .2], big: o.big, direct: o.direct,
       down() { prevA = null; },
       move(p) {
         if (fin) return;
@@ -966,6 +974,7 @@
 
   /* ---------- CUTTING BOARD: put the food on the board, cut it, carry the pieces ---------- */
   // dest: { html(), aspect, add(key) }
+  const KN_EDGE = .42; // where along the knife (fraction of its width) the cut lands
   function chopPhase(foods, dest, onDone) {
     const board = el(ART.board()), dEl = el(dest.html()), onb = np('');
     onb.style.zIndex = 4;
@@ -975,10 +984,11 @@
       up(p) { if (i === qi && !onBoard && inB(p, bb, 24)) putOn(); return false; },
     }));
     const knife = tool({
-      html: `<div class="ck-ti">${ART.knife()}</div>`, w: 60, h: 170, grab: [.5, .16], big: 1.25,
+      // held by the handle (right); the middle of the sharp edge (left of the finger, lower down) does the cutting
+      html: `<div class="ck-ti">${ART.knife()}</div>`, w: 170, h: 60, grab: [.8, .5], big: 1.5,
       move(p) {
         if (!onBoard || pile) return;
-        const tip = { x: p.x, y: p.y + knife.offsetHeight * .8 };
+        const tip = { x: p.x - knife.offsetWidth * (.8 - KN_EDGE), y: p.y + knife.offsetHeight * .3 };
         if (tip.y < fb.y + fb.h * .42) armed = true;
         if (armed && tip.y > fb.y + fb.h * .58 && tip.x > fb.x + fb.w * .1 && tip.x < fb.x + fb.w * .9) { armed = false; cut(tip); }
       },
@@ -987,7 +997,8 @@
     function putOn() {
       onBoard = true; cuts = []; armed = false; vanish(items[qi]); drawFood(); relayout();
       onb.classList.remove('ck-in'); void onb.offsetWidth; onb.classList.add('ck-in'); K.clunk();
-      want(knife, () => ({ x: fb.x + fb.w * .5, y: fb.y - knife.offsetHeight * .62 }));
+      // the faded copy waits just above the food, edge down, ready to chop
+      want(knife, () => ({ x: fb.x + fb.w * .5 + knife.offsetWidth * (.5 - KN_EDGE), y: fb.y + fb.h * .12 - knife.offsetHeight * .3 }));
     }
     function cut(tip) {
       const f = FOOD[foods[qi]];
@@ -1074,19 +1085,34 @@
     return { bowl, draw, bg: () => bg };
   }
 
-  /* ---------- served: drag the dish to the plate ---------- */
+  /* ---------- served: tap the dish and it glides onto the plate by itself ---------- */
   function serveTo(dish, plate, onDone, ghost) {
     if (ghost && !plate.querySelector('.ck-ghostp')) plate.insertAdjacentHTML('beforeend', `<div class="ck-onp ck-ghostp ck-fin">${ghost}</div>`);
-    want(dish, plate);
+    want(dish, null); // a tap, not a drag: the helping hand taps the dish
+    let gone = false;
+    const glide = () => {
+      if (gone || !R0) return; gone = true; dish._free = true;
+      want(null); TT.Act.unhint(); dish.classList.remove('glow'); dish.classList.add('ck-glide');
+      const pb = { x: plate.offsetLeft, y: plate.offsetTop, w: plate.offsetWidth, h: plate.offsetHeight }, c = mid(pb);
+      const dx = c.x - (dish.offsetLeft + dish.offsetWidth / 2), dy = c.y - (dish.offsetTop + dish.offsetHeight / 2);
+      const k = Math.min(1, pb.w * .8 / Math.max(1, dish.offsetWidth));
+      K.pop(); Sfx.whoosh();
+      // up in a little arc, then down onto the plate
+      dish.animate([{ transform: 'translate(0,0)' }, { transform: `translate(${dx * .5}px, ${dy * .5 - 50}px) scale(${(1 + k) / 2 * 1.06})` }, { transform: `translate(${dx}px, ${dy}px) scale(${k})` }],
+        { duration: 650, easing: 'ease-in-out', fill: 'forwards' });
+      T.after(620, () => {
+        vanish(dish); K.pop(); sparkAt(st, c, 14);
+        chef.setExpr('love', 1500); chef.fx('bighop', 900); chef.say('😋💖'); K.yum();
+        onDone(); next(1600);
+      });
+    };
+    dish._tapServe = glide;
+    // a drop on the plate still works too (if a child drags it there anyway)
     dish._serve = p => {
       if (!inB(p, { x: plate.offsetLeft, y: plate.offsetTop, w: plate.offsetWidth, h: plate.offsetHeight }, 40)) return false;
-      want(null); vanish(dish); K.pop(); sparkAt(st, { x: plate.offsetLeft + plate.offsetWidth / 2, y: plate.offsetTop + plate.offsetHeight / 2 }, 14);
-      chef.setExpr('love', 1500); chef.fx('bighop', 900); chef.say('😋💖'); K.yum();
-      onDone(); next(1600);
-      return true;
+      glide(); return true;
     };
   }
-
   /* ======================================================================
      EATING at the table, bite by bite
      ====================================================================== */
@@ -1281,11 +1307,13 @@
         dg.appendChild(c);
       };
       const ladle = stirrer({
-        art: ART.ladle('#e8463e'), w: 70, h: 160, grab: [.5, .12], tip: .78, turns: 3, big: 1.3,
+        // the sauce goes on right under the finger: the finger holds the ladle's bowl (no lift), the handle rises above it
+        art: ART.ladle('#e8463e'), w: 70, h: 160, grab: [.5, .9], tip: 0, direct: true, turns: 3, big: 1.3,
         area: () => { const d = disk(); return { cx: d.cx, cy: d.cy, rx: d.r * .75, ry: d.r * .75 }; },
         prog(f, da, tip) { dab(tip); if (Math.random() < .15) K.squish(); },
         done() { z.sauce = 1; draw(); gh.style.opacity = 0; T.after(60, () => { dabs.style.opacity = 0; }); chef.happy('😋'); next(); },
       });
+      ladle.stirTo = () => { const d = disk(); return { x: d.cx + d.r * .25, y: d.cy - ladle.offsetHeight * .4 }; };
       list = [ladle]; want(ladle, ladle.stirTo);
       T.after(600, () => chef.think('🍅🔄', 2200));
     } else {
@@ -1963,7 +1991,8 @@
       sg.appendChild(e);
     };
     const knife = rubber({
-      art: ART.butterKnife(), w: 50, h: 160, grab: [.5, .15], big: 1.25, area: () => ab, need: 1300, point: (p, t) => ({ x: p.x, y: p.y + t.offsetHeight * .72 }),
+      // held flat by the handle; the buttery end of the blade (left of the finger) spreads
+      art: ART.butterKnife(), w: 160, h: 50, grab: [.8, .5], big: 1.4, area: () => ab, need: 1300, point: (p, t) => ({ x: p.x - t.offsetWidth * (.8 - .2), y: p.y + t.offsetHeight * .25 }),
       prog(f, q) { z.butter = f; smear(q); if (Math.random() < .15) K.squish(); if (Math.random() < .05) TT.floaty(layer, '✨', q.x, q.y, 'pop', 600); },
       done() { a.innerHTML = ART.bread(z.toast, 1); T.after(60, () => { sm.style.opacity = 0; }); sparkAt(st, mid(ab), 10); chef.happy('😋'); next(); },
     });
@@ -1972,7 +2001,7 @@
       const s2 = bb.h * .5; box(b, { x: bb.x + bb.w * .8 - s2 / 2, y: bb.y + (bb.h - s2) / 2, w: s2, h: s2 });
       shelf([knife]);
     };
-    want(knife, () => mid(ab));
+    want(knife, () => ({ x: mid(ab).x + knife.offsetWidth * (.5 - .2), y: mid(ab).y - knife.offsetHeight * .25 }));
     T.after(500, () => chef.think('🧈❓', 2000));
   }
   const sandTop = z => {
@@ -2208,7 +2237,7 @@
       const sr = st.getBoundingClientRect(), c = e => { const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; };
       let to = cur && cur.to; if (typeof to === 'function') to = to();
       if (to instanceof Element) to = c(to); else if (to && typeof to.x === 'number') to = { x: to.x + sr.left, y: to.y + sr.top };
-      return { rec: R0.rec && R0.rec.emo, n: R0.rec ? R0.rec.phases.length : 0, ph: R0.ph, done: !!R0.done, hold: R0.hold, cur: cur && cur.el.isConnected ? { eat: R0.station === 'table', at: c(cur.el), to: to || null, tool: cur.el.classList.contains('tool'), cls: cur.el.className } : null };
+      return { rec: R0.rec && R0.rec.emo, n: R0.rec ? R0.rec.phases.length : 0, ph: R0.ph, done: !!R0.done, hold: R0.hold, cur: cur && cur.el.isConnected ? { eat: R0.station === 'table', at: c(cur.el), to: to || null, grab: cur.el.opt && cur.el.opt.grab ? { dx: (cur.el.opt.grab[0] - .5) * cur.el.offsetWidth, dy: (cur.el.opt.grab[1] - .5) * cur.el.offsetHeight } : null, tool: cur.el.classList.contains('tool'), cls: cur.el.className } : null };
     },
   };
 })(window.TT);

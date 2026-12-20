@@ -117,6 +117,19 @@
     return '';
   }
   TT.sticker = sticker;
+  // a face sticker drawn round its own middle, so it can be stuck anywhere
+  const STK_MID = { heart: [190, 166], star: [114, 169], rainbow: [191, 167], butterfly: [203, 150], whiskers: [150, 170], flower: [190, 168], moon: [110, 167] };
+  function stickerPiece(kind) {
+    switch (kind) {
+      case 'freckles': return [[-7, -3], [-1, 1], [-9, 4], [5, -2], [3, 5], [9, 2]].map(([x, y]) => C(x, y, 1.3, '#b0785a')).join('');
+      case 'glitter': return glitter(-11, -9, 22, 18, 7, 2, ['#fff6b0', '#ffffff', '#ffb3d9']);
+      case 'hearts2': return at(HEART, -5, 3, 7, '#ff8fc7') + at(HEART, 6, -2, 5.5, '#ff8fc7') + at(HEART, 1, -10, 4, '#ff4fa3');
+    }
+    const m = STK_MID[kind]; if (!m) return '';
+    return `<g transform="translate(${-m[0]} ${-m[1]})">${sticker(kind)}</g>`;
+  }
+  TT.stickerPiece = stickerPiece;
+  TT.placedStickers = m => (m.stickers || []).map(t => `<g transform="translate(${t.x.toFixed(1)} ${t.y.toFixed(1)}) rotate(${t.r || 0})">${stickerPiece(t.k)}</g>`).join('');
   TT.drawLashes = lashes; TT.drawEye = eye;
 
   TT.face = function (S, expr) {
@@ -149,7 +162,8 @@
       s += L('M139,179 Q150,190 161,179', '#c0566e', 2.8);
     }
     if (m.sticker) s += sticker(m.sticker);
-    s += expression(S, expr, sk, d);
+    if (m.stickers && m.stickers.length) s += TT.placedStickers(m);
+    s += `<g class="fx-expr">${expr ? expression(S, expr, sk, d) : ''}</g>`;
     // talking mouth: opened by the voice code while she speaks
     s += `<g class="talk" transform="translate(150 184)"><g class="tm" transform="scale(1 0)"><ellipse rx="9" ry="7.5" fill="#7a2140" stroke="${m.lips ? shade(base(m.lips), -0.3) : '#a0405a'}" stroke-width="1.6"/><ellipse cy="4" rx="5.5" ry="3" fill="#ff7d9b"/><rect x="-6" y="-7" width="12" height="3.2" rx="1.5" fill="#fff"/></g></g>`;
     return s;

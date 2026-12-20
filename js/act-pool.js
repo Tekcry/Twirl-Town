@@ -254,6 +254,13 @@
     return `<g class="pl-towel" style="animation-delay:-${Math.min(400, Math.max(0, age)).toFixed(0)}ms">` + bumps + P('M82,142 C72,40 228,40 218,142 C206,104 186,84 150,82 C114,84 94,104 82,142Z', '#ff9fd0', '#d0569a', 'stroke-width="3"') +
       P('M96,214 Q150,196 204,214 L214,420 Q150,436 86,420 Z', '#ff9fd0', '#d0569a', 'stroke-width="3"') + L('M92,380 Q150,394 208,380', '#ffffff', 7, 'opacity=".85"') + L('M90,398 Q150,412 210,398', '#c9a7ff', 5) + L('M92,96 Q150,58 208,96', '#ffffff', 6, 'opacity=".85"') + `</g>`;
   };
+  // redraw her with the old picture fading out on top (hair dries softly instead of snapping)
+  function xActor(a) {
+    const old = a.svg.querySelector('.pl-rig'), c = old && old.cloneNode(true);
+    drawActor(a);
+    const now = a.svg.querySelector('.pl-rig');
+    if (c && now) { c.classList.add('pl-xout'); now.after(c); setTimeout(() => c.remove(), 520); }
+  }
   function drawActor(a) {
     const st = a.getLook();
     a.arms = TT.isSwim(st);
@@ -529,8 +536,12 @@
   oTowel.up = () => { stopRub(); return false; };
   oSquirt.down = p => { squirt.classList.remove('glow'); squirting = p; };
   oSquirt.move = p => { squirting = p; };
-  oSquirt.up = () => { squirting = null; return false; };
+  oSquirt.up = () => { squirting = null; setSquirtFlip(false); return false; };
   const towel = TT.Act.tool(stage, oTowel), squirt = TT.Act.tool(stage, oSquirt);
+  // mirror the squirter about the finger so its nozzle faces her (turns smoothly, never upside down)
+  const sqPic = squirt.querySelector('svg');
+  sqPic.style.transformOrigin = '60% 50%'; sqPic.style.transition = 'transform .25s ease';
+  function setSquirtFlip(on) { squirt._flip = on; sqPic.style.transform = on ? 'scaleX(-1)' : ''; }
 
   /* ================= changing room ================= */
   const room = document.createElement('div'); room.className = 'pl-room'; room.hidden = true;
@@ -622,7 +633,7 @@
     const r0 = rchar.getBoundingClientRect(), wearIt = !cancel && d.on && d.cx > r0.left + r0.width * .15 && d.cx < r0.right - r0.width * .15 && d.cy > r0.top && d.cy < r0.bottom;
     if (!wearIt) restPreview();
     if (cancel) return;
-    if (!d.on) { if (Math.hypot(e.clientX - d.x, e.clientY - d.y) < 12) { hk = 'room-tap'; TT.Act.hint(pc, stage, rchar); } return; }
+    if (!d.on) { if (Math.hypot(e.clientX - d.x, e.clientY - d.y) < 12) wear(d.id); return; } // a tap puts it on
     const r = rchar.getBoundingClientRect();
     if (d.cx > r.left + r.width * .15 && d.cx < r.right - r.width * .15 && d.cy > r.top && d.cy < r.bottom) wear(d.id); else Sfx.whoosh();
   }
@@ -1178,7 +1189,7 @@
     if (Math.random() < .08) drop(me.x + rnd(-40, 40), me.y - rnd(40, 110), rnd(-30, 30), 20, 80, 600, 'drop sm');
     const prog = Math.min(1, dryAmt / 900);
     me.dryP = prog; wetFade(me); showMeter(prog, '💧', me.x + 74, me.y - 160);
-    if (Math.floor(prog * 4) !== me.dryLvl) { const hair = Math.floor(prog * 4) >= 3 && (me.dryLvl || 0) < 3; me.dryLvl = Math.floor(prog * 4); if (hair) drawActor(me); }
+    if (Math.floor(prog * 4) !== me.dryLvl) { const hair = Math.floor(prog * 4) >= 3 && (me.dryLvl || 0) < 3; me.dryLvl = Math.floor(prog * 4); if (hair) xActor(me); }
     if (prog >= 1) finishDry();
   }
   function stopRub() { if (me.towel && me.wet) { me.towel = false; hideMeter(); me.svg.classList.remove('rub'); towel.classList.remove('pl-ghosted'); drawActor(me); } }
@@ -1410,8 +1421,11 @@
     if (squirting && mode === 'float') {
       sqT -= dt;
       if (sqT <= 0) {
-        sqT = .09; const r = stage.getBoundingClientRect(), s = squirt.offsetWidth / 84;
-        const nz = toWorld(r.left + squirting.x - 50 * s, r.top + squirting.y - 6 * s), hx = me.x, hy = me.y - 80;
+        sqT = .09; const r = stage.getBoundingClientRect(), s = squirt.offsetWidth / 84, hx = me.x, hy = me.y - 80;
+        // the nozzle always points at her: held to her left, the squirter turns round to face right
+        const gw = toWorld(r.left + squirting.x, r.top + squirting.y);
+        if (!squirt._flip && gw.x < hx - 40) setSquirtFlip(true); else if (squirt._flip && gw.x > hx + 40) setSquirtFlip(false);
+        const nz = toWorld(r.left + squirting.x + (squirt._flip ? 50 : -50) * s, r.top + squirting.y - 6 * s);
         drop(nz.x, nz.y, hx - nz.x + rnd(-12, 12), Math.max(10, (nz.y - hy) * .2 + 30), hy - nz.y + rnd(-10, 10), 420);
         Noise.burst(2200, .08, .02, 1);
         if (Math.hypot(hx - nz.x, hy - nz.y) < 650) { hitDebt += 1; if (hitDebt >= 7) { hitDebt = 0; ses.later(hitHer, 400); } }

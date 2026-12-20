@@ -502,6 +502,11 @@
 .act.teeth .tb-brush.use svg { animation: tbJig .1s linear infinite alternate; }
 @keyframes tbJig { from { transform: translate(-3px, 1px) rotate(-2deg); } to { transform: translate(3px, -1px) rotate(2deg); } }
 .act.teeth .tb-tube.near .tb-tbody { transform-box: fill-box; transform-origin: 100% 50%; transform: scale(.96, .85); transition: transform .2s; }
+/* over the brush the tube tips its nozzle down onto the bristles (it turns about the nozzle, under the finger); the paste still drops straight down */
+.act.teeth .tb-tube svg { transform-origin: 6% 50%; transition: transform .28s ease; }
+.act.teeth .tb-tube.near svg { transform: rotate(-38deg); }
+.act.teeth .tb-tube .tb-squirt { transform-box: view-box; transform-origin: 9.6px 32px; transition: opacity .2s, transform .28s ease; }
+.act.teeth .tb-tube.near .tb-squirt { transform: rotate(38deg); }
 .act .bb-p.crumbd { color: #b0753a; font-size: 34px; }
 `);
   })();
