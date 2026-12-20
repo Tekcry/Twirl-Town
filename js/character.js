@@ -80,7 +80,7 @@
     let s = '';
     const lw = style === 'glam' ? 4.2 : 3.2;
     const lc = style === 'sparkle' ? '#ff4fa3' : style === 'rainbow' ? base('g:rainbow') : '#2b2330';
-    s += L(`M${x - 12},145 Q${x},131 ${x + 12},145`, lc, lw);
+    s += L(`M${x - 13.5},149 C${x - 9.5},136.5 ${x + 9.5},135 ${x + 13.5},147.5`, lc, lw);
     if (style === 'natural') s += L(`M${ox},145 l${dir * 5},-4 M${ox - dir * 3},140 l${dir * 4},-5`, '#2b2330', 2);
     if (style === 'glam') s += P(`M${ox - dir * 3},141 L${ox + dir * 9},136 L${ox},146Z`, '#2b2330', '#2b2330') + L(`M${ox - dir * 4},139 l${dir * 6},-7 M${ox - dir * 9},136 l${dir * 4},-8 M${x},134 l${dir * 1},-7`, '#2b2330', 2.4);
     if (style === 'doll') { s += L(`M${x - 9},139 l-3,-6 M${x - 3},135 l-1,-7 M${x + 3},135 l1,-7 M${x + 9},139 l3,-6`, '#2b2330', 2); s += L(`M${x - 6},161 l-2,4 M${x},162 l0,4 M${x + 6},161 l2,4`, '#2b2330', 1.6); }
@@ -88,12 +88,18 @@
     if (style === 'rainbow') s += L(`M${ox},145 l${dir * 5},-4 M${ox - dir * 3},140 l${dir * 4},-5`, '#ff5e7e', 2.2);
     return s;
   }
+  // a softer almond eye: the upper lid rests over the top of the iris, like a real relaxed eye
+  const eyeShape = x => `M${x - 12.5},149 C${x - 9},137.5 ${x + 9},136 ${x + 12.5},148 C${x + 10},157.5 ${x - 9},159.5 ${x - 12.5},149 Z`;
   function eye(x, S, dir) {
-    const ec = S.eyes;
-    return E(x, 148, 11.5, 13.5, '#ffffff', '#3a2a3a', 'stroke-width="1.2"') +
-      `<g class="pupil">` + C(x, 150, 8.6, ec, shade(ec, -0.35), 'stroke-width="1.4"') +
-      C(x, 151, 4.6, '#1d1420') +
-      C(x - 3, 146, 2.9, '#ffffff') + C(x + 3.5, 154, 1.3, '#ffffff') + `</g>`;
+    const ec = S.eyes, id = 'eyeclip' + x;
+    if (!TT.Defs.ids.has(id)) TT.Defs.add(id, `<clipPath id="${id}"><path d="${eyeShape(x)}"/></clipPath>`);
+    return `<g clip-path="url(#${id})">` + P(eyeShape(x), '#ffffff') +
+      `<g class="pupil">` + C(x, 149.5, 8.2, ec, shade(ec, -0.35), 'stroke-width="1.4"') +
+      C(x, 150.5, 4.4, '#1d1420') +
+      C(x - 3, 146.5, 2.6, '#ffffff') + C(x + 3.3, 153.5, 1.2, '#ffffff') + `</g>` +
+      // soft shadow under the upper lid
+      P(`M${x - 13},148 C${x - 9},136.5 ${x + 9},135 ${x + 13},147 L${x + 13},141 L${x - 13},141 Z`, '#3a2a3a', '', 'opacity=".12"') +
+      `</g><path d="${eyeShape(x)}" fill="none" stroke="#3a2a3a" stroke-width="1.1" opacity=".55"/>`;
   }
   function sticker(kind) {
     switch (kind) {

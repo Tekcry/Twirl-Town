@@ -92,7 +92,7 @@
     e.preventDefault(); Sfx.init(); Sfx.pop(); TT.Act.unhint();
     const src = e.currentTarget; try { src.setPointerCapture(e.pointerId); } catch (_) { }
     const f = div('k-float', html, stage); f.style.width = f.style.height = size + 'px';
-    const off = e.pointerType === 'touch' ? 24 : 0;
+    const off = TT.lift(e);
     const pos = ev => { const r = stage.getBoundingClientRect(); return { x: ev.clientX - r.left, y: ev.clientY - r.top - off }; };
     const put = p => { f.style.transform = `translate(${p.x - size / 2}px, ${p.y - size / 2}px)`; };
     put(pos(e));

@@ -20,6 +20,8 @@ window.TT = window.TT || {};
     return rgbToHex(r + (255 - r) * amt, g + (255 - g) * amt, b + (255 - b) * amt);
   }
   TT.shade = shade;
+  // on touch screens a picked-up thing floats this far above the finger, so kids can see it
+  TT.lift = e => (e && e.pointerType === 'touch' ? Math.round(Math.min(90, Math.max(64, innerHeight * .085))) : 0);
   // blend two hex colours: t = 0 gives a, t = 1 gives b
   TT.mix = (a, b, t) => { if (!a || a[0] !== '#' || !b || b[0] !== '#') return b || a; const x = hexToRgb(a), y = hexToRgb(b); return rgbToHex(x[0] + (y[0] - x[0]) * t, x[1] + (y[1] - x[1]) * t, x[2] + (y[2] - x[2]) * t); };
 

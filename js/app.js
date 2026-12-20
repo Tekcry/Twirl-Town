@@ -303,7 +303,8 @@
         act.path.setAttribute('d', 'M' + act.st.p.split(' ').join(' L'));
       } else if (act.mode === 'sticker') {
         if (Math.hypot(e.clientX - act.x0, e.clientY - act.y0) > 6) act.moved = true;
-        act.k.x = Math.round(p.x - act.ox); act.k.y = Math.round(p.y - act.oy);
+        const lp = toSvg(e.clientX, e.clientY - TT.lift(e));
+        act.k.x = Math.round(lp.x - act.ox); act.k.y = Math.round(lp.y - act.oy);
         act.el.setAttribute('transform', `translate(${act.k.x} ${act.k.y}) rotate(${act.k.r}) scale(${act.k.s})`);
         stage.classList.toggle('off-case', !onCase(act.k));
       }
@@ -564,7 +565,7 @@
       if (!act.moved && Math.hypot(e.clientX - act.x0, e.clientY - act.y0) > 8) { act.moved = true; if (act.mode === 'item') { trash.classList.add('show'); act.el.classList.add('dragging'); Sfx.pop(); } }
       if (!act.moved) return;
       const k = cam.vw / svg.getBoundingClientRect().width;
-      if (act.mode === 'item') { act.cx = e.clientX; act.cy = e.clientY; moveItem(); }
+      if (act.mode === 'item') { act.cx = e.clientX; act.cy = e.clientY - TT.lift(e); moveItem(); }
       else if (act.mode === 'me' && act.p.y > CHAR_Y - 600 * K * .75 && act.p.y < CHAR_Y - 600 * K * .45) {
         // rubbing her tummy tickles
         if (!act.tickled) { act.tickled = true; react('tickle'); }

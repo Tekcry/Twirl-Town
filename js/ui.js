@@ -125,7 +125,7 @@
         if (e.button > 0) return;
         Sfx.init(); TT.Toolbar.hide();
         const itemEl = e.target.closest('.item');
-        st = { id: e.pointerId, x0: e.clientX, y0: e.clientY, sl: car.scrollLeft, mode: null, itemEl, lx: e.clientX, lt: performance.now(), v: 0 };
+        st = { lift: TT.lift(e), id: e.pointerId, x0: e.clientX, y0: e.clientY, sl: car.scrollLeft, mode: null, itemEl, lx: e.clientX, lt: performance.now(), v: 0 };
         try { car.setPointerCapture(e.pointerId); } catch (_) { }
         cancelAnimationFrame(this.mom);
         if (itemEl) itemEl.classList.add('press');
@@ -177,17 +177,19 @@
       this.moveDrag(st, x, y);
     }
     moveDrag(st, x, y) {
-      st.ghost.style.transform = `translate(${x - 55}px, ${y - 80}px) scale(1.15)`;
-      const z = this.zoneAt(x, y - 25);
+      const L = st.lift || 0;
+      st.ghost.style.transform = `translate(${x - 55}px, ${y - 80 - L}px) scale(1.15)`;
+      const z = this.zoneAt(x, y - 25 - L);
       const hov = z ? z.el.closest('.stage') || z.el : null;
       if (hov !== st.hov) { if (st.hov) st.hov.classList.remove('hover'); if (hov) hov.classList.add('hover'); st.hov = hov; }
     }
     endDrag(st, x, y, cancelled) {
       const g = st.ghost; st.itemEl.classList.remove('lifted');
       if (st.hov) st.hov.classList.remove('hover');
-      const z = cancelled ? null : this.zoneAt(x, y - 25);
+      const L = st.lift || 0;
+      const z = cancelled ? null : this.zoneAt(x, y - 25 - L);
       if (z && this.apply(+st.itemEl.dataset.k, z, st.itemEl) !== false) {
-        g.classList.add('drop'); g.style.transform = `translate(${x - 55}px, ${y - 80}px) scale(.2)`;
+        g.classList.add('drop'); g.style.transform = `translate(${x - 55}px, ${y - 80 - L}px) scale(.2)`;
       } else {
         Sfx.whoosh();
         g.classList.add('back'); g.style.transform = `translate(${st.home.x - 55}px, ${st.home.y - 55}px) scale(.8)`;

@@ -714,10 +714,10 @@
     if (!drag) { if (!['sleep', 'alarm', 'reading', 'hop', 'change'].includes(phase)) { const l = toLocal(q.x, q.y); lookAt(l.x, l.y); } return; }
     lastAct = performance.now();
     if (!drag.moved && Math.hypot(ev.clientX - drag.sx, ev.clientY - drag.sy) > 10) drag.moved = true;
-    if (drag.moved && drag.ok) moveDrag(drag, q);
+    if (drag.moved && drag.ok) moveDrag(drag, W({ clientX: ev.clientX, clientY: ev.clientY - TT.lift(ev) }));
   });
   const endPtr = ev => {
-    if (!drag) return; const d = drag; drag = null; const q = W(ev);
+    if (!drag) return; const d = drag; drag = null; const q = d.moved ? W({ clientX: ev.clientX, clientY: ev.clientY - TT.lift(ev) }) : W(ev);
     if (!d.moved) { if (d.ok) dropHome(d); tap(d.kind, q); } else if (d.ok) endDrag(d, q);
   };
   svg.addEventListener('pointerup', endPtr); svg.addEventListener('pointercancel', endPtr);

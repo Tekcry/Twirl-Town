@@ -107,7 +107,7 @@
       const pt = e => { const r = stage.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
       const place = e => {
         const r = stage.getBoundingClientRect(), w = t.offsetWidth, h = t.offsetHeight;
-        const x = e.clientX - r.left - w * gx, y = e.clientY - r.top - h * gy - (e.pointerType === 'touch' ? 24 : 0);
+        const x = e.clientX - r.left - w * gx, y = e.clientY - r.top - h * gy - TT.lift(e);
         t.style.transform = `translate(${x - drag.ox}px, ${y - drag.oy}px)`;
         t._at = { x: x + w * gx, y: y + h * gy };
       };
