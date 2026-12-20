@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#ff8fc7">
+  <meta name="description" content="Twirl Town - a free dress-up, salon and dollhouse game for kids. Works offline.">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Twirl Town">
+  <title>Twirl Town</title>
+  <meta name="claude:search" content="A colourful kids dress-up game with a wardrobe, hair salon, nail salon, makeup table, phone case studio and a walk-through dollhouse. Players swipe through drawers and hold and drag clothes, polish, stickers and furniture onto their character, case or rooms. Pastel cartoon style, works offline, saves on the device.">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <svg id="gdefs" width="0" height="0" style="position:absolute" aria-hidden="true"><defs id="defs"></defs></svg>
+
+  <div id="app">
+    <section class="scene" id="s-home">
+      <div class="bubbles"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <h1 class="logo"><span>T</span><span>w</span><span>i</span><span>r</span><span>l</span> <span>T</span><span>o</span><span>w</span><span>n</span></h1>
+      <div class="home-main">
+        <div class="home-char"><svg id="homeChar" viewBox="-10 -14 320 600" aria-label="Your character"></svg></div>
+        <nav class="home-btns">
+          <button data-go="wardrobe" class="hbtn b1"><span>👗</span>Wardrobe</button>
+          <button data-go="hair" class="hbtn b2"><span>💇‍♀️</span>Hair Salon</button>
+          <button data-go="nails" class="hbtn b3"><span>💅</span>Nail Salon</button>
+          <button data-go="makeup" class="hbtn b4"><span>💄</span>Makeup</button>
+          <button data-go="phone" class="hbtn b5"><span>📱</span>Phone Case</button>
+          <button data-go="house" class="hbtn b6"><span>🏠</span>My House</button>
+        </nav>
+      </div>
+      <footer class="home-foot">
+        <button class="btn-round snd" aria-label="Sound"></button>
+        <button id="resetBtn" class="reset" aria-label="Grown-ups: hold to start over"><i></i>Grown-ups: hold 3s to start over</button>
+      </footer>
+    </section>
+  </div>
+
+  <div id="toolbar" class="toolbar"></div>
+  <div id="toast" class="toast"></div>
+  <div id="fx"></div>
+
+  <script>
+    window.TT = {};
+  </script>
+  <script src="js/util.js"></script>
+  <script>TT.Defs.el = document.getElementById('defs');</script>
+  <script src="js/wardrobe.js"></script>
+  <script src="js/character.js"></script>
+  <script src="js/house.js"></script>
+  <script src="js/phone.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
