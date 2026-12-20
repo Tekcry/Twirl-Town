@@ -96,6 +96,8 @@
       const t = this.tabs[i];
       this.items = t.items();
       this.car.innerHTML = this.items.map((it, k) => `<div class="item${it.on && it.on() ? ' on' : ''}${it.small ? ' small' : ''}" data-k="${k}">${it.thumb()}</div>`).join('');
+      // new tab contents slide up softly instead of swapping in one frame
+      this.car.classList.remove('swapin'); void this.car.offsetWidth; this.car.classList.add('swapin');
       this.car.scrollLeft = 0;
       requestAnimationFrame(() => TT.fitThumbs(this.car));
       const active = this.tabsEl.children[i]; if (active && active.scrollIntoView) active.scrollIntoView({ block: 'nearest', inline: 'nearest' });

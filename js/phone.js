@@ -59,26 +59,40 @@
   TT.CASE_PATH = CASE;
   TT.brushStroke = c => c === 'glitter' ? paint('#ffcf4a', '#ffffff', 'glitter', 10) : base(c);
 
-  TT.renderCase = function (ph, opt = {}) {
-    if (!TT.Defs.ids.has('caseclip')) TT.Defs.add('caseclip', `<clipPath id="caseclip"><path d="${CASE}"/></clipPath>`);
-    const fill = paint(ph.c1, ph.c2, ph.pat, 40);
-    let s = `<path d="${CASE}" fill="${fill}" stroke="#ffffff" stroke-width="10"/>`;
-    s += `<g clip-path="url(#caseclip)">`;
-    ph.strokes.forEach(st => {
-      const pts = st.p.split(' ');
-      const d = pts.length === 1 ? `M${pts[0]} l0.1,0` : 'M' + pts.join(' L');
-      s += `<path d="${d}" fill="none" stroke="${TT.brushStroke(st.c)}" stroke-width="${st.w}" stroke-linecap="round" stroke-linejoin="round"/>`;
-    });
-    ph.stickers.forEach(k => {
-      s += `<g class="pst" data-st="${k.u}" transform="translate(${k.x} ${k.y}) rotate(${k.r}) scale(${k.s})">${TT.STICKERS[k.k] || ''}</g>`;
-    });
-    s += `</g>`;
-    s += `<path d="${CASE}" fill="none" stroke="#e7d7f2" stroke-width="3"/>`;
-    // camera bump
-    s += R(58, 38, 96, 108, 28, '#2b2a3a', '#ffffff', 'stroke-width="4"') + C(84, 66, 16, '#1b1a28', '#4a4860', 'stroke-width="4"') + C(84, 118, 16, '#1b1a28', '#4a4860', 'stroke-width="4"') + C(130, 66, 8, '#fff6c4') + C(130, 116, 5, '#4a4860') + C(80, 62, 4, '#ffffff', '', 'opacity=".5"') + C(80, 114, 4, '#ffffff', '', 'opacity=".5"');
-    // charm on a little strap from the corner
-    if (ph.charm && TT.CHARMS[ph.charm]) s += L('M244,40 Q268,70 262,106', '#ff9ccf', 3) + `<g transform="translate(262 104)">${TT.CHARMS[ph.charm]}</g>`;
-    return s;
+  // the case is drawn in parts so the studio can layer them (and fade each part on its own)
+  TT.caseClip = () => { if (!TT.Defs.ids.has('caseclip')) TT.Defs.add('caseclip', `<clipPath id="caseclip"><path d="${CASE}"/></clipPath>`); };
+  TT.caseFill = ph => `<path d="${CASE}" fill="${paint(ph.c1, ph.c2, ph.pat, 40)}" stroke="#ffffff" stroke-width="10"/>`;
+  TT.caseStrokeD = p => { const pts = p.split(' '); return pts.length === 1 ? `M${pts[0]} l0.1,0` : 'M' + pts.join(' L'); };
+  TT.caseStroke = st => `<path d="${TT.caseStrokeD(st.p)}" fill="none" stroke="${TT.brushStroke(st.c)}" stroke-width="${st.w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+  TT.caseSticker = k => `<g class="pst" data-st="${k.u}" transform="translate(${k.x} ${k.y}) rotate(${k.r}) scale(${k.s})">${TT.STICKERS[k.k] || ''}</g>`;
+  // the rim and the camera bump sit on top of everything
+  TT.caseTop = () => `<path d="${CASE}" fill="none" stroke="#e7d7f2" stroke-width="3"/>` +
+    R(58, 38, 96, 108, 28, '#2b2a3a', '#ffffff', 'stroke-width="4"') + C(84, 66, 16, '#1b1a28', '#4a4860', 'stroke-width="4"') + C(84, 118, 16, '#1b1a28', '#4a4860', 'stroke-width="4"') + C(130, 66, 8, '#fff6c4') + C(130, 116, 5, '#4a4860') + C(80, 62, 4, '#ffffff', '', 'opacity=".5"') + C(80, 114, 4, '#ffffff', '', 'opacity=".5"');
+  // a charm on a little strap from the corner (inner groups let the studio sway and pop it)
+  TT.CHARM_AT = [262, 104];
+  TT.caseCharm = k => k && TT.CHARMS[k] ? L('M244,40 Q268,70 262,106', '#ff9ccf', 3) + `<g transform="translate(262 104)"><g class="sw"><g class="pop">${TT.CHARMS[k]}</g></g></g>` : '';
+
+  TT.renderCase = function (ph) {
+    TT.caseClip();
+    return TT.caseFill(ph) + `<g clip-path="url(#caseclip)">` + ph.strokes.map(TT.caseStroke).join('') + ph.stickers.map(TT.caseSticker).join('') + `</g>` + TT.caseTop() + TT.caseCharm(ph.charm);
+  };
+
+  // a paintbrush loaded with colour c, drawn in a 110x110 box with its tip at (14,14)
+  TT.BRUSH_TIP = [14, 14];
+  TT.paintBrush = c => {
+    const f = TT.brushStroke(c), o = c[0] === '#' ? shade(c, -0.3) : '#a77bc9';
+    return `<g transform="translate(14 14) rotate(-45)">` +
+      `<path d="M-6,44 L6,44 L5,112 Q0,120 -5,112Z" fill="#ff9ccf" stroke="#d0569a" stroke-width="2.4" stroke-linejoin="round"/>` + L('M-2,52 L-2,106', '#ffffff', 2.4, 'opacity=".5"') +
+      R(-10, 28, 20, 18, 4, '#e3e6f0', '#9aa0b4', 'stroke-width="2.2"') + L('M-10,36 L10,36', '#9aa0b4', 1.6) +
+      `<path d="M0,0 C-8,8 -12,20 -10,30 L10,30 C12,20 8,8 0,0Z" fill="${f}" stroke="${o}" stroke-width="2.2" stroke-linejoin="round"/>` +
+      `<path d="M-4,12 Q-6,20 -5,26" stroke="#ffffff" stroke-width="2.4" fill="none" stroke-linecap="round" opacity=".55"/></g>`;
+  };
+  // a drawer tile: a splash of paint with its brush resting in it
+  TT.paintTile = c => {
+    const f = TT.brushStroke(c), o = c[0] === '#' ? shade(c, -0.25) : '#b58ad0';
+    return `<path d="M30,52 Q22,32 44,30 Q52,18 66,28 Q86,26 82,48 Q94,62 78,72 Q76,90 56,84 Q40,96 32,80 Q14,74 30,52Z" fill="${f}" stroke="${o}" stroke-width="2.4" stroke-linejoin="round"/>` +
+      C(86, 84, 5, f, o, 'stroke-width="2"') + C(18, 34, 4, f, o, 'stroke-width="2"') + E(46, 42, 9, 5, '#ffffff', '', 'opacity=".45" transform="rotate(-25 46 42)"') +
+      `<g transform="translate(18 10) scale(.78)">${TT.paintBrush(c)}</g>`;
   };
 
   // character's hand item showing the custom phone

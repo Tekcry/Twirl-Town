@@ -522,3 +522,6 @@ svg { display: block; }
 .drawer .hint { display: none !important; }
 .morph { animation: morph .4s ease-out; }
 @keyframes morph { 0% { opacity: .55; transform: scale(.97); } 100% { opacity: 1; transform: none; } }
+.carousel.swapin { animation: swapin .3s ease-out; }
+@keyframes swapin { from { opacity: 0; transform: translateY(10px); } }
+.toolbar { transition: opacity .2s ease; }

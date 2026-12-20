@@ -254,111 +254,364 @@
   /* ================= PHONE CASE STUDIO ================= */
   (function () {
     const sec = shell('phone', '📱');
-    sec.querySelector('.hint').innerHTML = '👆↔️ &nbsp; ✊ ➡️ 📱';
     const stage = sec.querySelector('.stage');
-    stage.innerHTML = `<div class="desk"></div><svg class="case-svg char-svg" viewBox="-30 -10 360 590" data-drop="case"></svg>` + miniMe() + `<div class="paint-tip">🖌️ Draw on your case!</div>`;
-    const svg = stage.querySelector('.case-svg');
+    const car = sec.querySelector('.carousel');
+    const NS = 'http://www.w3.org/2000/svg', VB = '-30 -10 360 590';
+    // the case is a stack of layers: colour, paint, stickers + camera, charm. Each can change (and fade) on its own.
+    stage.innerHTML = `<div class="desk"></div><div class="pc-case" data-drop="case"><div class="pc-l pc-backs"></div><div class="pc-l pc-paints"></div>` +
+      `<svg class="pc-front" viewBox="${VB}"><g class="pc-stk" clip-path="url(#caseclip)"></g><g class="pc-top"></g></svg><svg class="pc-charm" viewBox="${VB}"></svg></div>` + miniMe() +
+      `<div class="pc-pill">${[6, 14, 28].map(w => `<button class="pc-size" data-w="${w}" aria-label="Brush"><svg viewBox="0 0 60 60"><circle cx="30" cy="30" r="${w * .85 + 2}"/></svg></button>`).join('')}` +
+      `<button class="pc-undo" aria-label="Undo"><span class="pc-bi">${TT.icon('replay')}</span></button><button class="pc-clear" aria-label="Clear"><span class="pc-bi">🧽</span></button></div>`;
+    stage.querySelector('.mini-me').removeAttribute('title');
+    const wrap = stage.querySelector('.pc-case'), backs = wrap.querySelector('.pc-backs'), paints = wrap.querySelector('.pc-paints');
+    const front = wrap.querySelector('.pc-front'), stkG = front.querySelector('.pc-stk'), charmSvg = wrap.querySelector('.pc-charm');
+    const pill = stage.querySelector('.pc-pill');
+    TT.caseClip();
+    front.querySelector('.pc-top').innerHTML = TT.caseTop();
     const Ph = () => S().phone;
-    let paintMode = false, brush = { c: '#ff4fa3', w: 12 };
-    const toSvg = (x, y) => { const p = svg.createSVGPoint(); p.x = x; p.y = y; const m = svg.getScreenCTM(); return m ? p.matrixTransform(m.inverse()) : { x: 0, y: 0 }; };
+    const PAINT = 3; // the paint tab
+    const brush = { c: '#ff4fa3', w: 14 };
+    const toSvg = (x, y) => { const p = front.createSVGPoint(); p.x = x; p.y = y; const m = front.getScreenCTM(); return m ? p.matrixTransform(m.inverse()) : { x: 0, y: 0 }; };
     const onCase = p => p.x > 44 && p.x < 256 && p.y > 24 && p.y < 536;
+    const svgEl = (cls, html) => { const s = document.createElementNS(NS, 'svg'); s.setAttribute('viewBox', VB); s.setAttribute('class', cls); if (html) s.innerHTML = html; return s; };
+    const fadeIn = el => { el.classList.add('pc-in'); void el.getBoundingClientRect(); el.classList.add('on'); };
+    const fadeOut = (el, ms = 450) => { el.classList.add('pc-out'); setTimeout(() => el.remove(), ms); };
     const caseThumb = (c1, c2, pat) => `<g transform="translate(18 4) scale(.16)"><path d="${TT.CASE_PATH}" fill="${TT.paint(c1, c2, pat, 40)}" stroke="#e7d7f2" stroke-width="10"/><rect x="58" y="38" width="96" height="108" rx="28" fill="#2b2a3a"/></g>`;
-    const sizeDot = w => `<circle cx="50" cy="50" r="${w * 1.4}" fill="${TT.brushStroke(brush.c)}" stroke="#d8cde3" stroke-width="2"/>`;
-    const btnThumb = e => `<text x="50" y="66" font-size="48" text-anchor="middle">${e}</text>`;
+
+    /* ---------- the drawer ---------- */
     const tabs = [
-      { icon: '🎨', label: 'Colour', zone: ['case'], onShow: () => setPaint(false), items: () => TT.CASE_COLORS.map(c => ({ thumb: () => TT.thumb(caseThumb(c, '#fff', 'solid'), '0 0 100 100'), on: () => Ph().pat === 'solid' && Ph().c1 === c, apply: () => { Object.assign(Ph(), { c1: c, c2: '#ffffff', pat: 'solid' }); } })) },
-      { icon: '🌈', label: 'Patterns', zone: ['case'], onShow: () => setPaint(false), items: () => TT.CASE_PATTERNS.map(([p, a, b]) => ({ thumb: () => TT.thumb(caseThumb(a, b, p), '0 0 100 100'), on: () => Ph().pat === p && Ph().c1 === a && Ph().c2 === b, apply: () => { Object.assign(Ph(), { c1: a, c2: b, pat: p }); } })) },
+      { icon: '🎨', label: 'Colour', zone: ['case'], onShow: () => tabShown(), items: () => TT.CASE_COLORS.map(c => ({ thumb: () => TT.thumb(caseThumb(c, '#fff', 'solid'), '0 0 100 100'), on: () => Ph().pat === 'solid' && Ph().c1 === c, apply: () => { Object.assign(Ph(), { c1: c, c2: '#ffffff', pat: 'solid' }); } })) },
+      { icon: '🌈', label: 'Patterns', zone: ['case'], onShow: () => tabShown(), items: () => TT.CASE_PATTERNS.map(([p, a, b]) => ({ thumb: () => TT.thumb(caseThumb(a, b, p), '0 0 100 100'), on: () => Ph().pat === p && Ph().c1 === a && Ph().c2 === b, apply: () => { Object.assign(Ph(), { c1: a, c2: b, pat: p }); } })) },
       {
-        icon: '⭐', label: 'Stickers', zone: ['case'], onShow: () => setPaint(false), items: () => TT.STICKER_KEYS.map(k => ({
+        icon: '⭐', label: 'Stickers', zone: ['case'], onShow: () => tabShown(), items: () => TT.STICKER_KEYS.map(k => ({
           thumb: () => TT.thumb(`<g>${TT.STICKERS[k]}</g>`),
           apply: d => {
-            const ph = Ph(); let p = d ? toSvg(d.x, d.y - 25) : { x: 80 + Math.random() * 140, y: 180 + Math.random() * 320 };
+            const ph = Ph(); const p = d ? toSvg(d.x, d.y - 25) : { x: 80 + Math.random() * 140, y: 180 + Math.random() * 320 };
             if (!onCase(p)) return false;
             ph.stickers.push({ u: ph.uid++, k, x: Math.round(p.x), y: Math.round(p.y), s: 1, r: Math.round(Math.random() * 30 - 15) });
             if (ph.stickers.length > 60) ph.stickers.shift();
           }
         }))
       },
-      {
-        icon: '🖌️', label: 'Paint', zone: ['case'], onShow: () => setPaint(true), items: () => [
-          ...[5, 12, 24].map(w => ({ thumb: () => TT.thumb(sizeDot(w), '0 0 100 100'), on: () => brush.w === w, apply: () => { brush.w = w; }, quiet: true, rebuild: false })),
-          ...TT.BRUSHES.map(c => ({
-            thumb: () => TT.thumb(`<path d="M20,80 Q30,40 50,50 Q70,60 80,20" fill="none" stroke="${TT.brushStroke(c)}" stroke-width="16" stroke-linecap="round"/>`, '0 0 100 100'), on: () => brush.c === c,
-            apply: d => { brush.c = c; if (d) { const p = toSvg(d.x, d.y - 25); if (onCase(p)) { Ph().strokes.push({ c, w: 34, p: `${Math.round(p.x)},${Math.round(p.y)}` }); return; } } return; },
-            quiet: false, rebuild: true
-          })),
-          { thumb: () => TT.thumb(btnThumb('↩️'), '0 0 100 100'), apply: () => { if (!Ph().strokes.length) return false; Ph().strokes.pop(); }, quiet: true },
-          { thumb: () => TT.thumb(btnThumb('🧽'), '0 0 100 100'), apply: () => { Ph().strokes = []; } },
-        ]
-      },
-      { icon: '💖', label: 'Charms', zone: ['case'], onShow: () => setPaint(false), items: () => [none(() => !Ph().charm, () => { Ph().charm = null; })].concat(TT.CHARM_KEYS.map(k => ({ thumb: () => TT.thumb(`<g>${TT.CHARMS[k]}</g>`), on: () => Ph().charm === k, apply: () => { Ph().charm = k; } }))) },
+      // paint: picking up a colour picks up a brush loaded with it (see the carousel handler below)
+      { icon: '🖌️', label: 'Paint', zone: ['case'], onShow: () => tabShown(), items: () => TT.BRUSHES.map(c => ({ thumb: () => TT.thumb(TT.paintTile(c), '0 0 100 100'), on: () => brush.c === c, apply: () => { setBrush(c); } })) },
+      { icon: '💖', label: 'Charms', zone: ['case'], onShow: () => tabShown(), items: () => [none(() => !Ph().charm, () => { Ph().charm = null; })].concat(TT.CHARM_KEYS.map(k => ({ thumb: () => TT.thumb(`<g>${TT.CHARMS[k]}</g>`), on: () => Ph().charm === k, apply: () => { Ph().charm = k; } }))) },
     ];
     const drawer = new TT.Drawer(sec, tabs, changed);
-    function setPaint(on) { paintMode = on; stage.classList.toggle('painting', on); }
+    function tabShown() {
+      const on = drawer.cur === PAINT;
+      stage.classList.toggle('painting', on);
+      if (on) placePill();
+      hintSoon(0);
+    }
 
-    // painting + moving stickers on the case
-    let act = null;
-    svg.addEventListener('pointerdown', e => {
+    /* ---------- drawing the case: only what changed, each change fading in ---------- */
+    const V = { key: null, strokes: [], st: new Map(), charm: undefined };
+    let curPaint = null;
+    function paintLayer() { if (!curPaint) { curPaint = svgEl('pc-paint', '<g clip-path="url(#caseclip)"></g>'); paints.appendChild(curPaint); } return curPaint.firstChild; }
+    function strokeEl(st) {
+      const el = document.createElementNS(NS, 'path');
+      el.setAttribute('d', TT.caseStrokeD(st.p)); el.setAttribute('fill', 'none'); el.setAttribute('stroke', TT.brushStroke(st.c)); el.setAttribute('stroke-width', st.w);
+      el.setAttribute('stroke-linecap', 'round'); el.setAttribute('stroke-linejoin', 'round');
+      paintLayer().appendChild(el); return el;
+    }
+    const stTf = v => `translate(${v.x} ${v.y}) rotate(${v.r}) scale(${v.s})`;
+    function stickerEl(k, anim) {
+      const g = document.createElementNS(NS, 'g'); g.setAttribute('class', 'pst' + (anim ? ' new' : '')); g.dataset.st = k.u;
+      g.innerHTML = `<g class="pin">${TT.STICKERS[k.k] || ''}</g>`;
+      g._v = { x: k.x, y: k.y, r: k.r, s: k.s }; g.setAttribute('transform', stTf(g._v));
+      if (anim) setTimeout(() => g.classList.remove('new'), 500);
+      return g;
+    }
+    // ease a sticker to its new size/turn/place instead of jumping
+    function tween(g, k) {
+      const a = Object.assign({}, g._v), b = { x: k.x, y: k.y, r: k.r, s: k.s };
+      let dr = ((b.r - a.r) % 360 + 540) % 360 - 180; if (Math.abs(dr) === 180) dr = 180;
+      cancelAnimationFrame(g._tw); const t0 = performance.now();
+      const step = now => {
+        const t = Math.min(1, (now - t0) / 320), e = 1 - Math.pow(1 - t, 3);
+        g._v = { x: a.x + (b.x - a.x) * e, y: a.y + (b.y - a.y) * e, r: a.r + dr * e, s: a.s + (b.s - a.s) * e };
+        g.setAttribute('transform', stTf(g._v));
+        if (t < 1) g._tw = requestAnimationFrame(step); else g._v = b;
+      };
+      g._tw = requestAnimationFrame(step);
+    }
+    function draw() {
+      const ph = Ph(), first = V.key === null;
+      // case colour or pattern: the new one fades in over the old
+      const key = ph.c1 + '|' + ph.c2 + '|' + ph.pat;
+      if (key !== V.key) {
+        const olds = [...backs.children], b = svgEl('pc-back', TT.caseFill(ph));
+        backs.appendChild(b); V.key = key;
+        if (!first) { fadeIn(b); setTimeout(() => olds.forEach(o => o.remove()), 420); } else olds.forEach(o => o.remove());
+      }
+      // paint: add new strokes, fade out ones that went away
+      const want = new Set(ph.strokes);
+      V.strokes = V.strokes.filter(r => { if (want.has(r.st)) return true; r.el.classList.add('gone'); setTimeout(() => r.el.remove(), 400); return false; });
+      const have = new Set(V.strokes.map(r => r.st));
+      ph.strokes.forEach(st => { if (!have.has(st)) { const el = strokeEl(st); if (!first) fadeIn(el); V.strokes.push({ st, el }); } });
+      // stickers: pop new ones in, fade removed ones out, ease moved ones
+      const live = new Set(ph.stickers);
+      for (const [k, g] of V.st) if (!live.has(k)) { V.st.delete(k); cancelAnimationFrame(g._tw); g.classList.add('out'); setTimeout(() => g.remove(), 380); }
+      ph.stickers.forEach(k => {
+        let g = V.st.get(k);
+        if (!g) { g = stickerEl(k, !first); V.st.set(k, g); stkG.appendChild(g); }
+        else if (g._v.x !== k.x || g._v.y !== k.y || g._v.r !== k.r || g._v.s !== k.s) tween(g, k);
+      });
+      const order = ph.stickers.map(k => V.st.get(k)), now = [...stkG.children].filter(g => !g.classList.contains('out'));
+      if (order.some((g, i) => now[i] !== g)) order.forEach(g => stkG.appendChild(g));
+      // charm: cross-fade
+      if (ph.charm !== V.charm) {
+        [...charmSvg.children].forEach(o => fadeOut(o, 400));
+        if (ph.charm) { const g = document.createElementNS(NS, 'g'); g.setAttribute('class', 'pc-ch' + (first ? '' : ' new')); g.innerHTML = TT.caseCharm(ph.charm); charmSvg.appendChild(g); if (!first) fadeIn(g); }
+        V.charm = ph.charm;
+      }
+    }
+
+    /* ---------- the brush ---------- */
+    let brushEl = null;
+    function setBrush(c) { brush.c = c; pill.style.setProperty('--bc', TT.brushStroke(c)); drawer.refresh(); }
+    pill.style.setProperty('--bc', TT.brushStroke(brush.c));
+    function brushShow(c) {
+      brushHide();
+      const b = brushEl = document.createElement('div'); b.className = 'pc-brush';
+      b.innerHTML = `<div class="pc-bw"><svg viewBox="0 0 110 110">${TT.paintBrush(c)}</svg></div>`;
+      sec.appendChild(b); return b;
+    }
+    function brushAt(x, y) { if (brushEl) brushEl.style.transform = `translate(${x - TT.BRUSH_TIP[0]}px, ${y - TT.BRUSH_TIP[1]}px)`; }
+    function brushHide(to) {
+      const b = brushEl; brushEl = null; if (!b) return;
+      b.classList.remove('wet'); b.classList.add('bye');
+      if (to) b.style.transform = `translate(${to.x - 55}px, ${to.y - 55}px) scale(.6)`;
+      setTimeout(() => b.remove(), 340);
+    }
+
+    /* ---------- painting: the line grows under the brush as you go ---------- */
+    let stroke = null, swish = 0;
+    function paintAt(cx, cy) {
+      const p = toSvg(cx, cy);
+      if (!onCase(p)) { endStroke(); return; }
+      const x = Math.round(p.x), y = Math.round(p.y);
+      if (!stroke) {
+        const st = { c: brush.c, w: brush.w, p: `${x},${y}` };
+        Ph().strokes.push(st);
+        stroke = { st, el: strokeEl(st), d: `M${x},${y}`, last: p, n: 1 };
+        stroke.el.setAttribute('d', stroke.d + ' l0.1,0');
+        V.strokes.push({ st, el: stroke.el });
+        if (brushEl) brushEl.classList.add('wet');
+        trim();
+        return;
+      }
+      const dist = Math.hypot(p.x - stroke.last.x, p.y - stroke.last.y);
+      if (dist < 2.5) return;
+      stroke.last = p; stroke.n++;
+      stroke.st.p += ` ${x},${y}`; stroke.d += ` L${x},${y}`;
+      stroke.el.setAttribute('d', stroke.d);
+      swish += dist; if (swish > 90) { swish = 0; Sfx.tone(520 + Math.random() * 260, .09, 'sine', .035, 0, 1.15); }
+      // very long lines carry on as a new piece (keeps the save small and quick)
+      if (stroke.n > 240) { endStroke(); paintAt(cx, cy); }
+    }
+    function endStroke() {
+      if (!stroke) return;
+      stroke = null; if (brushEl) brushEl.classList.remove('wet');
+      clearTimeout(endStroke.t); endStroke.t = setTimeout(() => { save(); drawMini(sec); }, 120);
+    }
+    // keep the saved picture a sensible size: the oldest paint fades away
+    function trim() {
+      const ph = Ph(); let n = 0; for (const s of ph.strokes) n += s.p.length;
+      let cut = 0; while (n > 90000 && cut < ph.strokes.length - 1) { n -= ph.strokes[cut].p.length; cut++; }
+      if (cut) { ph.strokes.splice(0, cut); draw(); }
+    }
+
+    // pick up a colour: the brush comes out of the pot loaded with it
+    let pd = null;
+    car.addEventListener('pointerdown', e => {
+      if (drawer.cur !== PAINT || e.button > 0) return;
+      const it = e.target.closest('.item'); if (!it) return;
+      e.stopPropagation(); e.preventDefault();
       Sfx.init(); TT.Toolbar.hide();
-      const p = toSvg(e.clientX, e.clientY);
-      const stEl = e.target.closest('.pst');
-      try { svg.setPointerCapture(e.pointerId); } catch (_) { }
-      if (stEl) {
-        const k = Ph().stickers.find(s => s.u === +stEl.dataset.st);
-        act = { mode: 'sticker', k, el: stEl, ox: p.x - k.x, oy: p.y - k.y, x0: e.clientX, y0: e.clientY, moved: false };
-        Sfx.pop();
-      } else if (paintMode && onCase(p)) {
-        act = { mode: 'paint', st: { c: brush.c, w: brush.w, p: `${Math.round(p.x)},${Math.round(p.y)}` }, last: p };
-        Ph().strokes.push(act.st);
-        if (Ph().strokes.length > 400) Ph().strokes.shift();
-        act.path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-        act.path.setAttribute('fill', 'none'); act.path.setAttribute('stroke', TT.brushStroke(brush.c)); act.path.setAttribute('stroke-width', brush.w);
-        act.path.setAttribute('stroke-linecap', 'round'); act.path.setAttribute('stroke-linejoin', 'round'); act.path.setAttribute('clip-path', 'url(#caseclip)');
-        act.path.setAttribute('d', `M${Math.round(p.x)},${Math.round(p.y)} l.1,0`);
-        svg.appendChild(act.path);
-      } else if (!paintMode && onCase(p)) {
-        TT.toast('🖌️ 📱 ⭐');
+      const c = TT.BRUSHES[+it.dataset.k];
+      pd = { id: e.pointerId, it, c, x0: e.clientX, y0: e.clientY, lx: e.clientX, ly: e.clientY, sl: car.scrollLeft, mode: null, lift: TT.lift(e) };
+      try { car.setPointerCapture(e.pointerId); } catch (_) { }
+      it.classList.add('press');
+      pd.hold = setTimeout(() => { if (pd && !pd.mode) liftBrush(); }, 200);
+    }, true);
+    function liftBrush() {
+      pd.mode = 'brush'; clearTimeout(pd.hold);
+      pd.it.classList.remove('press'); pd.it.classList.add('lifted');
+      setBrush(pd.c); Sfx.pop();
+      brushShow(pd.c); brushAt(pd.lx, pd.ly - pd.lift);
+    }
+    car.addEventListener('pointermove', e => {
+      if (!pd || e.pointerId !== pd.id) return;
+      e.stopPropagation();
+      const dx = e.clientX - pd.x0, dy = e.clientY - pd.y0;
+      pd.lx = e.clientX; pd.ly = e.clientY;
+      if (!pd.mode) {
+        if (Math.abs(dx) > 9 && Math.abs(dx) >= Math.abs(dy)) { pd.mode = 'scroll'; clearTimeout(pd.hold); pd.it.classList.remove('press'); }
+        else if (Math.abs(dy) > 9) liftBrush();
       }
+      if (pd.mode === 'scroll') car.scrollLeft = pd.sl - dx;
+      else if (pd.mode === 'brush') { const tx = e.clientX, ty = e.clientY - pd.lift; brushAt(tx, ty); paintAt(tx, ty); }
+    }, true);
+    const carUp = e => {
+      if (!pd || e.pointerId !== pd.id) return;
+      e.stopPropagation();
+      const d = pd; pd = null; clearTimeout(d.hold); d.it.classList.remove('press', 'lifted');
+      if (d.mode === 'brush') {
+        endStroke();
+        const r = d.it.getBoundingClientRect(); brushHide({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
+        hintSoon();
+      } else if (!d.mode && e.type === 'pointerup') { setBrush(d.c); Sfx.tap(); hintSoon(0); }
+    };
+    car.addEventListener('pointerup', carUp, true); car.addEventListener('pointercancel', carUp, true);
+
+    /* ---------- the brush pill: size, undo, clear (all single taps) ---------- */
+    const sizes = [...pill.querySelectorAll('.pc-size')];
+    const markSize = () => sizes.forEach(b => b.classList.toggle('on', +b.dataset.w === brush.w));
+    markSize();
+    const bounce = el => { el.classList.remove('boing'); void el.offsetWidth; el.classList.add('boing'); };
+    sizes.forEach(b => b.addEventListener('click', () => { brush.w = +b.dataset.w; markSize(); Sfx.tap(); bounce(b.firstElementChild); }));
+    pill.querySelector('.pc-undo').addEventListener('click', e => {
+      const b = e.currentTarget; bounce(b.firstElementChild);
+      if (!Ph().strokes.length) { Sfx.nope(); return; }
+      Sfx.whoosh(); Ph().strokes.pop(); draw(); save(); drawMini(sec);
     });
-    svg.addEventListener('pointermove', e => {
-      if (!act) return;
-      const p = toSvg(e.clientX, e.clientY);
-      if (act.mode === 'paint') {
-        if (Math.hypot(p.x - act.last.x, p.y - act.last.y) < 3) return;
-        act.last = p; const pts = act.st.p.split(' ');
-        if (pts.length > 500) return;
-        act.st.p += ` ${Math.round(p.x)},${Math.round(p.y)}`;
-        act.path.setAttribute('d', 'M' + act.st.p.split(' ').join(' L'));
-      } else if (act.mode === 'sticker') {
-        if (Math.hypot(e.clientX - act.x0, e.clientY - act.y0) > 6) act.moved = true;
-        const lp = toSvg(e.clientX, e.clientY - TT.lift(e));
-        act.k.x = Math.round(lp.x - act.ox); act.k.y = Math.round(lp.y - act.oy);
-        act.el.setAttribute('transform', `translate(${act.k.x} ${act.k.y}) rotate(${act.k.r}) scale(${act.k.s})`);
-        stage.classList.toggle('off-case', !onCase(act.k));
-      }
+    pill.querySelector('.pc-clear').addEventListener('click', e => {
+      const b = e.currentTarget; bounce(b.firstElementChild);
+      if (!Ph().strokes.length) { Sfx.nope(); return; }
+      // the whole paint layer wipes away softly; new paint goes on a fresh layer
+      Sfx.poof(); Ph().strokes = []; V.strokes = []; stroke = null;
+      if (curPaint) { fadeOut(curPaint, 500); curPaint = null; }
+      save(); drawMini(sec);
+      const r = wrap.getBoundingClientRect(); TT.sparkle(r.left + r.width / 2, r.top + r.height / 2, 10);
+    });
+    // keep the pill beside the case, clear of the back button
+    function placePill() {
+      const a = TT.Act.svgToStage(front, 40, 20), b = TT.Act.svgToStage(front, 40, 540);
+      const h = pill.offsetHeight || 330, sh = stage.clientHeight;
+      pill.style.left = Math.max(8, Math.round(a.x - pill.offsetWidth - 18)) + 'px';
+      pill.style.top = Math.max(96, Math.min(sh - h - 8, Math.round((a.y + b.y) / 2 - h / 2))) + 'px';
+    }
+    addEventListener('resize', () => { if (sec.classList.contains('active')) placePill(); });
+
+    /* ---------- on the case: paint (paint tab) or move stickers ---------- */
+    let act = null;
+    wrap.addEventListener('pointerdown', e => {
+      if (e.button > 0) return;
+      Sfx.init(); TT.Toolbar.hide();
+      const p = toSvg(e.clientX, e.clientY), lift = TT.lift(e);
+      const stEl = e.target.closest('.pst');
+      try { wrap.setPointerCapture(e.pointerId); } catch (_) { }
+      if (drawer.cur === PAINT) {
+        act = { mode: 'paint', id: e.pointerId, lift };
+        brushShow(brush.c); brushAt(e.clientX, e.clientY - lift); paintAt(e.clientX, e.clientY - lift);
+      } else if (stEl) {
+        const k = Ph().stickers.find(s => s.u === +stEl.dataset.st); if (!k) return;
+        cancelAnimationFrame(stEl._tw); stEl._v = { x: k.x, y: k.y, r: k.r, s: k.s };
+        act = { mode: 'sticker', id: e.pointerId, k, el: stEl, ox: p.x - k.x, oy: p.y - k.y, x0: e.clientX, y0: e.clientY, moved: false };
+        stEl.classList.add('lift'); Sfx.pop();
+      } else if (onCase(p)) hintSoon(0);
+    });
+    wrap.addEventListener('pointermove', e => {
+      if (!act || e.pointerId !== act.id) return;
+      if (act.mode === 'paint') { const x = e.clientX, y = e.clientY - act.lift; brushAt(x, y); paintAt(x, y); return; }
+      if (Math.hypot(e.clientX - act.x0, e.clientY - act.y0) > 6) act.moved = true;
+      if (!act.moved) return;
+      const lp = toSvg(e.clientX, e.clientY - TT.lift(e)), k = act.k;
+      k.x = Math.round(lp.x - act.ox); k.y = Math.round(lp.y - act.oy);
+      act.el._v = { x: k.x, y: k.y, r: k.r, s: k.s }; act.el.setAttribute('transform', stTf(act.el._v));
+      act.el.classList.toggle('off', !onCase(k));
     });
     const up = e => {
-      if (!act) return;
+      if (!act || e.pointerId !== act.id) return;
       const a = act; act = null;
-      stage.classList.remove('off-case');
-      if (a.mode === 'paint') { changed(); }
-      else if (a.mode === 'sticker') {
-        const ph = Ph();
-        if (!onCase(a.k)) { ph.stickers = ph.stickers.filter(s => s !== a.k); Sfx.poof(); TT.poof(e.clientX, e.clientY); changed(); }
-        else if (!a.moved) {
-          const k = a.k, r = a.el.getBoundingClientRect();
-          TT.Toolbar.show(r.left + r.width / 2, r.top, [
-            ['➕', () => { k.s = Math.min(2.6, +(k.s + .25).toFixed(2)); changed(); }, 'Bigger'],
-            ['➖', () => { k.s = Math.max(.4, +(k.s - .25).toFixed(2)); changed(); }, 'Smaller'],
-            ['🔄', () => { k.r = (k.r + 30) % 360; changed(); }, 'Spin'],
-            ['⬆️', () => { ph.stickers = ph.stickers.filter(s => s !== k).concat([k]); changed(); }, 'To front'],
-            ['🗑️', () => { ph.stickers = ph.stickers.filter(s => s !== k); TT.Toolbar.hide(); Sfx.poof(); changed(); }, 'Remove'],
-          ]);
-        } else changed();
-      }
+      hintSoon();
+      if (a.mode === 'paint') { endStroke(); brushHide(); return; }
+      a.el.classList.remove('lift', 'off');
+      const ph = Ph(), k = a.k;
+      if (!onCase(k)) { ph.stickers = ph.stickers.filter(s => s !== k); Sfx.poof(); TT.poof(e.clientX, e.clientY); changed(); }
+      else if (!a.moved) {
+        const r = a.el.getBoundingClientRect();
+        TT.Toolbar.show(r.left + r.width / 2, r.top, [
+          ['➕', () => { k.s = Math.min(2.6, +(k.s + .25).toFixed(2)); changed(); }, 'Bigger'],
+          ['➖', () => { k.s = Math.max(.4, +(k.s - .25).toFixed(2)); changed(); }, 'Smaller'],
+          ['🔄', () => { k.r = (k.r + 30) % 360; changed(); }, 'Spin'],
+          ['⬆️', () => { ph.stickers = ph.stickers.filter(s => s !== k).concat([k]); changed(); }, 'To front'],
+          ['🗑️', () => { ph.stickers = ph.stickers.filter(s => s !== k); TT.Toolbar.hide(); Sfx.poof(); changed(); }, 'Remove'],
+        ]);
+      } else changed();
     };
-    svg.addEventListener('pointerup', up); svg.addEventListener('pointercancel', up);
-    SCENES.phone = { drawer, enter() { drawer.show(drawer.cur); }, leave() { setPaint(false); }, render() { svg.innerHTML = TT.renderCase(Ph()); drawMini(sec); } };
+    wrap.addEventListener('pointerup', up); wrap.addEventListener('pointercancel', up);
+
+    /* ---------- guidance: after a short pause the helping hand carries a tile onto the case ---------- */
+    const SPOT = [[150, 330], [150, 330], [150, 300], [150, 340], TT.CHARM_AT];
+    let hintT = 0;
+    function hintSoon(ms = 5000) { clearTimeout(hintT); hintT = setTimeout(showHint, ms); }
+    function showHint() {
+      if (!sec.classList.contains('active') || act || pd) return;
+      const cr = car.getBoundingClientRect();
+      const items = [...car.querySelectorAll('.item:not(.small)')].filter(i => { const r = i.getBoundingClientRect(); return r.left >= cr.left - 2 && r.right <= cr.right + 2; });
+      const pick = items.find(i => !i.classList.contains('on')) || items[0]; if (!pick) return;
+      const [x, y] = SPOT[drawer.cur] || SPOT[0];
+      TT.Act.hint(pick, stage, () => TT.Act.svgToStage(front, x, y));
+    }
+    // any touch puts the help away; it comes back after a while of nothing happening
+    sec.addEventListener('pointerdown', () => { clearTimeout(hintT); TT.Act.unhint(); }, true);
+    sec.addEventListener('pointerup', () => { if (!act && !pd) hintSoon(); }, true);
+
+    SCENES.phone = {
+      drawer,
+      enter() { drawer.show(drawer.cur); requestAnimationFrame(placePill); },
+      leave() { clearTimeout(hintT); TT.Act.unhint(); endStroke(); brushHide(); act = null; pd = null; stage.classList.remove('painting'); },
+      render() { draw(); drawMini(sec); },
+    };
+
+    const st = document.createElement('style');
+    st.textContent = `
+.phone .pc-case { position: absolute; inset: 4px 0 0; z-index: 1; touch-action: none; }
+.phone .pc-l { position: absolute; inset: 0; pointer-events: none; }
+.phone .pc-case svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.phone .pc-back, .phone .pc-paint { will-change: opacity; }
+.phone .pc-charm { pointer-events: none; }
+.phone .stage.painting .pc-case { cursor: crosshair; }
+.phone .stage svg.morph { animation: none; }
+.phone .pc-in { opacity: 0; transition: opacity .35s ease; }
+.phone .pc-in.on { opacity: 1; }
+.phone .pc-out { opacity: 0 !important; transition: opacity .45s ease; }
+.phone .pc-paint path { transition: opacity .35s ease; }
+.phone .pc-paint path.gone { opacity: 0; }
+.phone .pst { cursor: grab; }
+.phone .pst .pin { transform-box: fill-box; transform-origin: center; transition: transform .22s ease, opacity .3s ease; }
+.phone .pst.new .pin { animation: pcpop .45s cubic-bezier(.3, 1.5, .5, 1) both; }
+.phone .pst.lift .pin { transform: scale(1.12); }
+.phone .pst.off .pin { opacity: .45; }
+.phone .pst.out .pin { opacity: 0; transform: scale(.3); }
+.phone .pc-ch .sw { transform-box: fill-box; transform-origin: 50% 0; animation: pcsway 3.2s ease-in-out infinite; }
+.phone .pc-ch.new .pop { transform-box: fill-box; transform-origin: 50% 0; animation: pcpop .45s cubic-bezier(.3, 1.5, .5, 1) both; }
+@keyframes pcpop { from { opacity: 0; transform: scale(.3); } }
+@keyframes pcsway { 0%, 100% { transform: rotate(-6deg); } 50% { transform: rotate(6deg); } }
+.phone .pc-brush { position: fixed; left: 0; top: 0; width: 110px; height: 110px; pointer-events: none; z-index: 70; will-change: transform; transition: opacity .3s ease; }
+.phone .pc-brush.bye { opacity: 0; transition: transform .32s ease, opacity .32s ease; }
+.phone .pc-bw { width: 100%; height: 100%; transform-origin: 12.7% 12.7%; animation: pcin .25s ease-out both; }
+.phone .pc-bw svg { width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 8px 8px rgba(90, 40, 110, .3)); }
+.phone .pc-brush.wet .pc-bw { animation: pcwig .5s ease-in-out infinite alternate; }
+@keyframes pcin { from { opacity: 0; transform: scale(.6); } }
+@keyframes pcwig { from { transform: rotate(-5deg); } to { transform: rotate(5deg); } }
+.phone .pc-pill { position: absolute; left: 8px; top: 110px; z-index: 3; display: flex; flex-direction: column; gap: 6px; padding: 6px; background: rgba(255, 255, 255, .88); border-radius: 28px; box-shadow: 0 6px 16px rgba(80, 120, 160, .22);
+  opacity: 0; transform: translateX(-24px); pointer-events: none; transition: opacity .35s ease, transform .35s ease; }
+.phone .stage.painting .pc-pill { opacity: 1; transform: none; pointer-events: auto; }
+.phone .pc-pill button { width: 60px; height: 56px; border: none; border-radius: 20px; background: #f6eefc; display: grid; place-items: center; padding: 0; color: var(--ink); transition: background .25s ease, box-shadow .25s ease; }
+.phone .pc-pill button.on { background: #fff0f8; box-shadow: inset 0 0 0 3px var(--pink); }
+.phone .pc-pill .pc-size svg { width: 46px; height: 46px; }
+.phone .pc-pill .pc-size circle { fill: var(--bc); stroke: #d8cde3; stroke-width: 2; transition: fill .3s ease; }
+.phone .pc-pill .pc-bi { display: inline-block; font-size: 30px; line-height: 1; }
+.phone .pc-pill .pc-bi .ic { width: 32px; height: 32px; display: block; }
+.phone .pc-pill .boing { animation: pcboing .4s ease; }
+@keyframes pcboing { 35% { transform: scale(.8) rotate(-10deg); } 70% { transform: scale(1.1) rotate(6deg); } }
+.lowfx .phone .pc-ch .sw, .lowfx .phone .pc-brush.wet .pc-bw { animation: none; }
+`;
+    document.head.appendChild(st);
   })();
 
   /* ================= HOUSE: walk around, tap a spot to do things there ================= */
