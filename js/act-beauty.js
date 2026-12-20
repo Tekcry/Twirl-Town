@@ -199,7 +199,7 @@
 .bt-tile.on { border-color: #ff6fb5; background: #fff0f8; box-shadow: 0 0 0 3px #ffd1ea; }
 .bt-tile:active { transform: scale(.94); }
 .bt-shapes { display: grid; grid-template-columns: repeat(3, 62px); gap: 8px; }
-.bt-land .bt-shapes { grid-template-columns: repeat(2, 66px); } .bt-land .bt-shapes .bt-tile { width: 66px; height: 66px; }
+.bt-land .bt-shapes { grid-template-columns: repeat(3, 62px); } .bt-land .bt-shapes .bt-tile { width: 62px; height: 62px; }
 .bt-bottles { display: flex; gap: 8px; overflow-x: auto; overflow-y: hidden; touch-action: pan-x; scrollbar-width: none; }
 .bt-bottles::-webkit-scrollbar { display: none; }
 .bt-bottles .bt-tile { flex: none; width: 60px; height: 74px; }

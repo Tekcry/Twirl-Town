@@ -71,6 +71,12 @@ window.TT = window.TT || {};
     sky: ['#9fd8ff', '#d9f1ff'],
     night: ['#1b1f4b', '#3b2f74'],
     glass: ['#e8f7ff', '#bfe6ff'],
+    mermaid: ['#38d9c4', '#4dabf7', '#9775fa'],
+    cottoncandy: ['#ffc4e1', '#e3d6ff', '#c4e4ff'],
+    rosegold: ['#ffe4dc', '#f2b8a8', '#d98f7e', '#ffd9cc'],
+    lemonade: ['#fff3a0', '#ffc4a8', '#ff9ccf'],
+    lime: ['#e9ff8a', '#7de38a'],
+    twilight: ['#ff9ccf', '#9775fa', '#3b2f74'],
   };
   TT.GRADS = GRADS;
 
