@@ -251,7 +251,9 @@
     const r = c.el.getBoundingClientRect();
     if (r.width < 260 && r.height < 260) {
       ghost = document.createElement('div'); ghost.className = 'guide-ghost';
-      const cl = c.el.cloneNode(true); cl.removeAttribute('id'); cl.classList.remove('nudge', 'nudge-svg', 'glow');
+      // drawer cards: carry just the picture, never the card around it
+      const src = c.el.classList.contains('item') && c.el.querySelector('svg') || c.el;
+      const cl = src.cloneNode(true); cl.removeAttribute('id'); cl.classList.remove('nudge', 'nudge-svg', 'glow');
       if (c.el instanceof SVGElement && !(c.el instanceof SVGSVGElement)) {
         const owner = c.el.ownerSVGElement, vb = c.el.getBBox ? c.el.getBBox() : null;
         if (owner && vb) { const sv = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); sv.setAttribute('viewBox', `${vb.x} ${vb.y} ${vb.width} ${vb.height}`); cl.removeAttribute('transform'); sv.appendChild(cl); ghost.appendChild(sv); }
