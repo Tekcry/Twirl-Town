@@ -35,7 +35,7 @@
   const now = () => performance.now();
 
   /* ---------- the yard (world units; the picture is W x H, kids walk around y 612-664) ---------- */
-  const W = 3900, H = 700, K = .34, HANDS = 80;          // K: kid size; HANDS: char-space y of the hands in the arms-up pose
+  const W = 3900, H = 700, SKY = 520, K = .34, HANDS = 80;          // SKY: extra sky above the yard, seen on tall phones          // K: kid size; HANDS: char-space y of the hands in the arms-up pose
   const UPK = (556 - HANDS) * K;                           // feet sit this far below the hands when hanging
   const DOOR = { x: 300, y: 614 };
   const SW = { seats: [{ px: 1060, py: 250, L: 266 }, { px: 1072, py: 240, L: 262 }] };   // front and back swing
@@ -65,7 +65,7 @@
   };
   // camera focus and where each badge floats (world units)
   const EQ = {
-    hop: { x: 645, badge: [645, 556] },
+    hop: { x: 670, badge: [645, 556] },
     swing: { x: 1060, badge: [1060, 186] },
     slide: { x: 1470, badge: [1500, 370] },
     bars: { x: 1950, badge: [1950, 232] },
@@ -81,18 +81,23 @@
   const stage = act.stage, sec = act.sec;
   let world, bgSvg, doneBtn, built = false;
   let k = 1, oy = 0, viewW = 600, cam = 0, camFree = false, worldTf = '';
+  let zoomEq = null;
+  // [camera centre, world width that must fit] while playing on each piece
+  const FIT = { hop: [() => me.x + 125, 330], swing: [1066, 430], slide: [1474, 400], bars: [1925, 385], climb: [2340, 300], seesaw: [2660, 420], round: [2975, 300], sand: [3290, 330], ball: [3670, 300] };   // hop: the camera runs along with her
   let raf = 0, lastT = 0, DT = 16, NOW = 0, visit = 0;
   let me = null, friends = [], game = null, invite = null, lastIn = 0, idleThink = 0, inviteAt = 0;
   const parts = [], rings = new Set(), glows = {};
+  let laters = [];
+  const later = (ms, fn) => laters.push([NOW + ms, fn]);
   let BALL = null, BELL = null, HEAP = null, PLANK = null, PLAT = null;
 
   TT.css(`
 .yard { background: #8fd0ff; }
 .yard .topbar { position: absolute; left: 0; right: 0; top: 0; z-index: 5; pointer-events: none; }
 .yard .topbar > * { pointer-events: auto; }
-.yard .stage { background: linear-gradient(#7fc6f5, #a9dcfb 70%); }
+.yard .stage { background: #6dbdf2; }
 .yd-world { position: absolute; left: 0; top: 0; will-change: transform; }
-.yd-bg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; }
+.yd-bg { position: absolute; left: 0; top: 0; width: 100%; display: block; }
 .yd-kid, .yd-body { position: absolute; left: 0; top: 0; width: 0; height: 0; will-change: transform; }
 .yd-body svg { position: absolute; overflow: visible; pointer-events: none; }
 .yd-body .yd-l, .yd-body .yd-r { will-change: transform; }
@@ -104,8 +109,9 @@
 .yd-part.mov { will-change: transform; }
 .yd-part svg { width: 100%; height: 100%; display: block; overflow: visible; }
 .yd-ball { pointer-events: auto; cursor: pointer; }
-.yd-ring { position: absolute; border-radius: 50%; border: 5px solid #fff; box-shadow: 0 0 0 4px #ff5fa2, 0 0 16px 6px rgba(255, 228, 110, .95); background: rgba(255, 240, 150, .25); pointer-events: none; z-index: 600; animation: ydring .9s ease-in-out infinite; }
-.yd-ring.dim { opacity: .25; animation: none; }
+.yd-ring { position: absolute; left: 0; top: 0; pointer-events: none; z-index: 600; display: grid; place-items: center; font-size: 30px; line-height: 1; }
+.yd-ring::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: 50%; border: 5px solid #fff; box-shadow: 0 0 0 4px #ff5fa2, 0 0 16px 6px rgba(255, 228, 110, .95); background: rgba(255, 240, 150, .25); animation: ydring .9s ease-in-out infinite; }
+.yd-ring.dim::before { opacity: .25; animation: none; }
 .yd-ring.gone { display: none; }
 @keyframes ydring { 50% { transform: scale(1.2); } }
 .yd-badge { position: absolute; width: 60px; height: 60px; margin: -30px 0 0 -30px; border-radius: 50%; background: #fff; border: 4px solid #ffb3d9; display: grid; place-items: center; font-size: 32px; line-height: 1; z-index: 550; cursor: pointer; box-shadow: 0 4px 10px rgba(120, 60, 140, .22); }
@@ -121,12 +127,41 @@
 .yd-done { position: absolute; right: calc(env(safe-area-inset-right) + 16px); bottom: calc(env(safe-area-inset-bottom) + 18px); width: 78px; height: 78px; border-radius: 50%; border: 5px solid #fff; background: #5fd38a; color: #fff; box-shadow: 0 6px 0 #33a862, 0 8px 18px rgba(40, 120, 70, .3); z-index: 20; display: none; padding: 0; cursor: pointer; }
 .yd-done.on { display: grid; place-items: center; }
 .yd-done .ic { width: 64%; height: 64%; stroke-width: 3.6; }
+.yd-done.glowing { animation: ydwant .8s ease-in-out infinite; }
 .yd-done:active { transform: translateY(4px); box-shadow: 0 2px 0 #33a862; }
 .yd-bell.ring svg { animation: ydbell .9s ease; transform-origin: 50% 0; }
 @keyframes ydbell { 15% { transform: rotate(26deg); } 35% { transform: rotate(-22deg); } 55% { transform: rotate(14deg); } 75% { transform: rotate(-8deg); } }
 .yd-heap.pat svg { animation: ydpat .3s ease; transform-origin: 50% 100%; }
 @keyframes ydpat { 40% { transform: scale(1.08, .9); } }
 .yd-spade.tool { z-index: 30; }
+.yd-ring.grab { z-index: 620; }
+.yd-ring.grab::before { border: 4px dashed #ff5fa2; box-shadow: 0 4px 10px rgba(120, 60, 140, .25); background: rgba(255, 255, 255, .8); animation: none; }
+.yard .steps { gap: 5px; }
+.yard .steps i { width: 36px; height: 36px; font-size: 19px; }
+.yard .steps i.done::after { margin: 20px 0 0 20px; }
+@media (max-aspect-ratio: 3/4) { .yd-done { top: calc(env(safe-area-inset-top) + 86px); bottom: auto; } }
+@media (max-width: 480px) { .yard .steps { gap: 3px; margin-left: 2px; } .yard .steps i { width: 31px; height: 31px; font-size: 16px; } .yard .steps i.done::after { margin: 17px 0 0 17px; font-size: 12px; } }
+.yd-bi { display: grid; place-items: center; width: 100%; height: 100%; animation: ydbob 2.6s ease-in-out infinite; }
+@keyframes ydbob { 50% { transform: translateY(-4px) rotate(-4deg); } }
+.yd-bell svg { animation: ydsway 3.2s ease-in-out infinite; transform-origin: 50% 0; }
+@keyframes ydsway { 50% { transform: rotate(5deg); } }
+.yd-fly { position: absolute; margin: -17px 0 0 -17px; pointer-events: none; z-index: 520; animation: ydfly 11s ease-in-out infinite; }
+.yd-fly i { display: block; width: 100%; height: 100%; animation: ydflap .26s ease-in-out infinite alternate; }
+.yd-fly svg { width: 100%; height: 100%; display: block; }
+@keyframes ydfly { 0%, 100% { transform: translate(0, 0); } 20% { transform: translate(60px, -40px); } 45% { transform: translate(120px, -10px); } 70% { transform: translate(50px, -70px); } 85% { transform: translate(-20px, -30px); } }
+@keyframes ydflap { to { transform: scaleX(.35); } }
+.yd-cup, .yd-whistle { position: absolute; pointer-events: none; }
+.yd-cup svg, .yd-whistle svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; overflow: visible; }
+.yd-cup.off { opacity: 0; }
+.yd-steam { position: absolute; inset: 0; display: block; animation: ydsteam 2.4s ease-in-out infinite; }
+@keyframes ydsteam { 0% { opacity: .2; transform: translateY(2px); } 50% { opacity: 1; } 100% { opacity: 0; transform: translateY(-7px); } }
+.yd-whistle { opacity: 0; }
+.yd-whistle.on { opacity: 1; animation: ydblow .16s ease-in-out infinite alternate; }
+@keyframes ydblow { to { transform: translateX(2px) scale(1.06); } }
+.lowfx .yd-bi, .lowfx .yd-bell svg, .lowfx .yd-fly i, .lowfx .yd-steam, .lowfx .yd-whistle.on { animation: none; }
+.lowfx .yd-fly { animation-duration: 22s; }
+.lowfx .yd-ring::before { animation: none; }
+.lowfx .yd-badge.want { animation: none; transform: scale(1.12); }
 `);
 
   /* ================= the picture ================= */
@@ -163,7 +198,12 @@
 
   function bgMarkup() {
     let s = `<defs><linearGradient id="ydSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7fc6f5"/><stop offset="1" stop-color="#e6f6ff"/></linearGradient></defs>`;
-    s += `<rect x="-10" y="-10" width="${W + 20}" height="580" fill="url(#ydSky)"/>`;
+    s += `<rect x="-10" y="${-SKY - 10}" width="${W + 20}" height="${SKY + 20}" fill="#7fc6f5"/><rect x="-10" y="-10" width="${W + 20}" height="580" fill="url(#ydSky)"/>`;
+    // high sky (tall phone screens): clouds, a rainbow, balloons and birds
+    for (let i = 0; i < 12; i++) s += cloud(120 + i * 330 + (i % 2) * 90, -380 + (i % 3) * 110, .9 + (i % 2) * .3);
+    [[900, -170], [2450, -200], [3500, -160]].forEach(([x, y]) => { ['#ff8fa3', '#ffc078', '#ffe066', '#8ce99a', '#74c0fc', '#b197fc'].forEach((c, j) => { s += `<path d="M${x - 260 + j * 14},${y + 120} A${246 - j * 14},${200 - j * 14} 0 0 1 ${x + 260 - j * 14},${y + 120}" fill="none" stroke="${c}" stroke-width="14" opacity=".55"/>`; }); s += cloud(x - 236, y + 118, .9) + cloud(x + 236, y + 118, .9); });
+    [[420, -250, '#ff8fc7'], [1500, -300, '#c9a7ff'], [1960, -200, '#7de3c4'], [3020, -280, '#ffd24a'], [3720, -330, '#ff8fc7']].forEach(([x, y, c]) => { s += li(`M${x},${y + 36} q-8,30 4,60`, '#fff', 2) + elo(x, y, 24, 30, c, 2.5) + pa(`M${x - 5},${y + 30} L${x + 5},${y + 30} L${x},${y + 37}Z`, O(c)) + el(x - 8, y - 10, 6, 10, '#fff', 'none', 0, 'opacity=".5"'); });
+    for (let i = 0; i < 9; i++) { const x = 300 + i * 420 + (i % 3) * 40, y = -60 - (i % 4) * 70; s += li(`M${x - 12},${y} q6,-8 12,0 q6,-8 12,0`, '#5a6a8a', 2.5); }
     // sun and clouds
     s += `<g transform="translate(640 92)">` + Array.from({ length: 10 }, (_, i) => `<path d="M0,-58 L0,-72" transform="rotate(${i * 36})" stroke="#ffcf4a" stroke-width="6" stroke-linecap="round"/>`).join('') + cio(0, 0, 44, '#ffe066', 4) + ci(-14, -4, 4, '#c99a1e') + ci(14, -4, 4, '#c99a1e') + li('M-12,12 Q0,22 12,12', '#c99a1e', 3.5) + `</g>`;
     for (let i = 0; i < 13; i++) s += cloud(220 + i * 300 + (i % 2) * 70, 70 + (i % 3) * 38, .8 + (i % 3) * .2);
@@ -279,36 +319,40 @@
     s.width = o.w * k + 'px'; s.height = o.h * k + 'px'; s.transformOrigin = `${o.ox * k}px ${o.oy * k}px`;
   }
   // a glowing ring that shows the next thing to touch
-  function ring(wx, wy, size = 70) {
-    const d = document.createElement('div'); d.className = 'yd-ring'; world.appendChild(d);
+  function ring(wx, wy, size = 70, cls = '') {
+    const d = document.createElement('div'); d.className = 'yd-ring ' + cls; world.appendChild(d);
     const o = {
       el: d, x: wx, y: wy, size,
-      at(x, y) { o.x = x; o.y = y; const sz = Math.max(58, o.size * Math.min(1.1, k)); d.style.width = d.style.height = sz + 'px'; d.style.left = (x * k - sz / 2) + 'px'; d.style.top = (y * k - sz / 2) + 'px'; return o; },
+      at(x, y) { o.x = x; o.y = y; const sz = f1(Math.max(58, o.size * Math.min(1.1, k))), tf = `translate3d(${f1(x * k - sz / 2)}px,${f1(y * k - sz / 2)}px,0)`; if (sz !== o.sz) { o.sz = sz; d.style.width = d.style.height = sz + 'px'; } if (tf !== o.tf) { o.tf = tf; d.style.transform = tf; } return o; },
       show(on) { d.classList.toggle('gone', !on); },
       kill() { d.remove(); rings.delete(o); },
     };
     rings.add(o); return o.at(wx, wy);
   }
+  const FLIES = [[640, 560, '#ff9fd0'], [1900, 520, '#a98bff'], [3150, 540, '#ffc94a'], [3650, 560, '#7cc8ff']];
+  const flySvg = c => `<svg viewBox="-20 -20 40 40"><path d="M0,0 C-6,-18 -20,-16 -16,-4 C-14,4 -6,4 0,0 C-8,6 -14,16 -6,16 C-2,16 0,8 0,0 Z" fill="${c}" stroke="${O(c)}" stroke-width="1.6"/><path d="M0,0 C6,-18 20,-16 16,-4 C14,4 6,4 0,0 C8,6 14,16 6,16 C2,16 0,8 0,0 Z" fill="${c}" stroke="${O(c)}" stroke-width="1.6"/><path d="M0,-6 L0,10" stroke="#6b4a7a" stroke-width="3" stroke-linecap="round"/></svg>`;
   function placeBadge(b) { b.style.left = b._x * k + 'px'; b.style.top = b._y * k + 'px'; }
 
   function build() {
     built = true;
-    stage.innerHTML = `<div class="yd-world"><svg class="yd-bg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"></svg></div><button class="yd-done" aria-label="Done">${TT.icon('check')}</button>`;
+    stage.innerHTML = `<div class="yd-world"><svg class="yd-bg" viewBox="0 ${-SKY} ${W} ${H + SKY}" preserveAspectRatio="none"></svg></div><button class="yd-done" aria-label="Done">${TT.icon('check')}</button>`;
     world = stage.querySelector('.yd-world'); bgSvg = stage.querySelector('.yd-bg'); doneBtn = stage.querySelector('.yd-done');
     bgSvg.innerHTML = bgMarkup();
     TT.Defs.add('ydrigclips', `<clipPath id="ydrigU"><rect x="-200" y="-300" width="700" height="647"/></clipPath><clipPath id="ydrigL"><rect x="-200" y="343" width="350.5" height="500"/></clipPath><clipPath id="ydrigR"><rect x="149.5" y="343" width="350" height="500"/></clipPath>`);
-    SW.seats.forEach((st, i) => { st.part = part('mov yd-seat', st.px, st.py, 80, st.L + 30, 40, 2, seatSvg(st.L), 300 - i); st.A = 0; st.ph = 0; st.r = 0; });
+    SW.seats.forEach((st, i) => { st.part = part('mov yd-seat', st.px, st.py, 80, st.L + 30, 40, 2, seatSvg(st.L), 300 - i); st.A = 0; st.ph = i * 2.6; st.r = 0; });
     PLANK = part('mov yd-plank', SS.x, SS.y, 360, 70, 180, 46, plankSvg(), 300);
     PLAT = part('mov yd-plat', RD.x, RD.y, 252, 252, 126, 126, platSvg(), 300);
     part('yd-pole', RD.x, RD.y, 90, 120, 45, 112, poleSvg(), 100 + Math.round(RD.y / 2));
     BELL = part('yd-bell', CL.bell[0], CL.bell[1], 50, 56, 25, 2, bellSvg(), 300);
+    BELL.el.addEventListener('animationend', e => { if (e.animationName === 'ydbell') BELL.el.classList.remove('ring'); });
     HEAP = part('mov yd-heap', SD.hx, SD.hy, 150, 130, 75, 122, heapSvg(0), 100 + Math.round(SD.hy / 2) + 3);
     BALL = { part: part('mov yd-ball', 0, 0, 40, 40, 20, 20, ballSvg(), 420), x: FD.a + 60, y: FD.y + 4, held: null, spin: 0, z: '' };
     BALL.part.el.dataset.eq = 'ball';
     for (const id in EQ) {
-      const b = document.createElement('div'); b.className = 'yd-badge'; b.dataset.eq = id; b.innerHTML = ICON[id];
+      const b = document.createElement('div'); b.className = 'yd-badge'; b.dataset.eq = id; b.innerHTML = `<span class="yd-bi" style="animation-delay:${(-Object.keys(EQ).indexOf(id) * .37).toFixed(2)}s">${ICON[id]}</span>`;
       b._x = EQ[id].badge[0]; b._y = EQ[id].badge[1]; world.appendChild(b); EQ[id].el = b;
     }
+    FLIES.forEach((f, i) => { const d = document.createElement('div'); d.className = 'yd-fly'; d.style.animationDelay = (-i * 2.3) + 's'; d.innerHTML = `<i style="animation-delay:${-i * .13}s">${flySvg(f[2])}</i>`; world.appendChild(d); f.el = d; });
     const d = document.createElement('div'); d.className = 'yd-badge door'; d.dataset.door = '1'; d.innerHTML = TT.icon('back');
     d._x = DOOR.x; d._y = 404; world.appendChild(d); EQ.door = { el: d };
     doneBtn.addEventListener('click', e => { e.stopPropagation(); Sfx.tap(); if (!game) return; if (!game.live) quitGame(); else { game.quit = true; game.quitAt = NOW; } TT.Act.unhint(); });
@@ -318,10 +362,16 @@
 
   function layout() {
     const sw = stage.clientWidth, sh = stage.clientHeight; if (!sw || !sh) return;
-    k = Math.min(sh / H, sw / 520); oy = Math.max(0, sh - H * k); viewW = sw / k;
+    // phones in portrait: zoom in so the ground and the kids fill the screen (about 300 world units across);
+    // during a game, zoom out just enough for that piece of equipment to fit
+    const f = game && game.live && FIT[game.eq], kb = Math.min(sh / H, sw / 300);
+    k = f ? Math.min(kb, sw / f[1]) : kb; zoomEq = f ? game.eq : null;
+    oy = Math.max(0, sh - H * k); viewW = sw / k;
     world.style.width = W * k + 'px'; world.style.height = H * k + 'px';
+    bgSvg.style.top = -SKY * k + 'px'; bgSvg.style.height = (H + SKY) * k + 'px';
     parts.forEach(placePart); rings.forEach(o => o.at(o.x, o.y));
     for (const id in EQ) placeBadge(EQ[id].el);
+    FLIES.forEach(f => { f.el.style.left = f[0] * k + 'px'; f.el.style.top = f[1] * k + 'px'; f.el.style.width = f.el.style.height = Math.max(24, 34 * k) + 'px'; });
     allKids().forEach(kidLayout);
     cam = clampCam(cam); worldTf = ''; applyWorld();
     if (game && game.toolOpt && game.tool) { const h = toStage(game.toolAt[0], game.toolAt[1]); game.toolOpt.x = h.x - 40; game.toolOpt.y = h.y - 40; game.tool.reset(); }
@@ -409,13 +459,14 @@
   }
   const setBox = (n, x, y, w, h) => { n.style.left = x + 'px'; n.style.top = y + 'px'; n.style.width = w + 'px'; n.style.height = h + 'px'; };
   function kidLayout(kd) {
-    const s = K * k;
+    const s = K * k * (kd.sc || 1);
     setBox(kd.b, -210 * s, -596 * s, 420 * s, 640 * s); setBox(kd.m, -210 * s, -596 * s, 420 * s, 640 * s);
     setBox(kd.l, -90 * s, -256 * s, 180 * s, 300 * s); setBox(kd.r, -90 * s, -256 * s, 180 * s, 300 * s);
     kd.l.style.transformOrigin = `${71 * s}px ${45 * s}px`; kd.r.style.transformOrigin = `${109 * s}px ${45 * s}px`;
     const hw = Math.max(64, 140 * s);
     setBox(kd.hit, -hw / 2, -510 * s, hw, 520 * s);
     if (kd.tag) kd.tag.style.top = (-536 * s) + 'px';
+    if (kd.extra) for (const [el, cx, cy, w] of kd.extra) setBox(el, (cx - 150 - w / 2) * s, (cy - 556 - w / 2) * s, w * s, w * s);
     kd.tf = kd.bt = kd.lt = kd.rt = '';
   }
   const legTf = (lift, a, lk, s) => (lift > .001 || Math.abs(a) > .001 || lk !== 1) ? `translateY(${f1(-lift * 16 * s)}px) rotate(${f1(a * 4)}deg) scaleY(${((1 - lift * 16 / 260) * lk).toFixed(3)})` : 'none';
@@ -428,7 +479,7 @@
     if (kd.poseT && NOW > kd.poseT) { kd.poseT = 0; if (kd.pose === kd.tmpPose) { kd.pose = null; kidDraw(kd); } }
   }
   function kidApply(kd) {
-    const s = K * k;
+    const s = K * k * (kd.sc || 1);
     if (kd.attach) { const a = kd.attach(); kd.x = a.x; kd.y = a.y; kd.rot = a.rot || 0; kd.ay = a.ay || 556; }
     const bob = kd.walking ? Math.abs(Math.sin(kd.phase)) * 4 * kd.amt : 0;
     const tf = `translate3d(${f1(kd.x * k)}px,${f1((kd.y - kd.jy - bob) * k)}px,0)` + (Math.abs(kd.rot) > .05 ? ` rotate(${f1(kd.rot)}deg)` : '') + (kd.ay !== 556 ? ` translateY(${f1((556 - kd.ay) * s)}px)` : '');
@@ -442,7 +493,7 @@
     const z = String(100 + Math.round(kd.y / 2) + (kd.zb || 0));
     if (z !== kd.z) { kd.z = z; kd.el.style.zIndex = z; }
   }
-  const allKids = () => (me ? [me] : []).concat(friends.map(F => F.kid));
+  const allKids = () => (me ? [me] : []).concat(friends.map(F => F.kid), teacher ? [teacher] : []);
   function setExpr(kd, ex, ms = 0) { kd.expr = ex; kd.exprT = ex && ms ? NOW + ms : 0; kidDraw(kd); }
   function setPose(kd, p) { kd.pose = p; kd.poseT = 0; kidDraw(kd); }
   function tempPose(kd, p, ms) { if (kd.pose && kd.pose !== kd.tmpPose) return; kd.pose = p; kd.tmpPose = p; kd.poseT = NOW + ms; kidDraw(kd); }
@@ -454,15 +505,19 @@
     if (kd.pose) setPose(kd, null);
   }
   // where to pop a bubble: just above her head
-  function headAt(kd) { return { x: kd.x, y: kd.y - kd.jy - (kd.ay - 56) * K }; }
+  function headAt(kd) { return { x: kd.x, y: kd.y - kd.jy - (kd.ay - 56) * K * (kd.sc || 1) }; }
   function bubble(kd, emo, think = false, ms = 1800, small = false) {
     if (!kd || !world) return;
     if (kd.em && kd.em.isConnected) kd.em.remove();
     const h = headAt(kd);
     kd.em = TT.emote(world, emo, h.x * k, h.y * k - 4, { think, cls: 'yd-em' + (small ? ' sm' : ''), ms });
   }
-  function burst(wx, wy, n = 12) { const c = toClient(wx, wy); TT.sparkle(c.x, c.y, n); }
-  const floaty = (txt, wx, wy, cls = 'up') => TT.floaty(world, txt, wx * k, wy * k, cls);
+  const lowfx = () => document.documentElement.classList.contains('lowfx');
+  let fxLive = [];
+  // never more than a handful of particles alive at once (older iPads)
+  function fxRoom(n) { const t = now(); fxLive = fxLive.filter(e => e > t); const cap = lowfx() ? 8 : 24, ok = Math.max(0, Math.min(n, cap - fxLive.length)); for (let i = 0; i < ok; i++) fxLive.push(t + 1300); return ok; }
+  function burst(wx, wy, n = 10) { const m = fxRoom(lowfx() ? Math.min(3, n) : Math.min(10, n)); if (!m) return; const c = toClient(wx, wy); TT.sparkle(c.x, c.y, m); }
+  const floaty = (txt, wx, wy, cls = 'up') => { if (fxRoom(1)) TT.floaty(world, txt, wx * k, wy * k, cls); };
   const handsAt = kd => ({ x: kd.x + kd.face * 3, y: kd.y - kd.jy - (556 - 266) * K });
 
   /* ---------- sounds ---------- */
@@ -524,7 +579,8 @@
   const ssAt = side => () => { const q = ssSeat(side); return { x: q.x, y: q.y, rot: SS.a * .3, ay: 345 }; };
   const ridePos = (rd, th = RD.th) => { const a = rd.ang + th; return { x: RD.x + RD.ride * Math.cos(a), y: RD.y + RD.ride * RD.sq * Math.sin(a) }; };
   const rideAt = rd => () => ridePos(rd);
-  function board(kd) { const rd = { kid: kd, ang: Math.PI * (.75 + Math.random() * .3) - RD.th }; return rd; }
+  function board(kd) { return { kid: kd, ang: Math.PI * (.75 + Math.random() * .3) - RD.th }; }
+  function* hopOn(kd, rd) { const x0 = kd.x, y0 = kd.y; yield* tween(380, e => { const p = ridePos(rd); kd.x = lerp(x0, p.x, e); kd.y = lerp(y0, p.y, e); kd.jy = Math.sin(e * Math.PI) * 28; }); kd.jy = 0; }
 
   /* ================= friends playing by themselves ================= */
   function* tWander(F) { const kd = F.kid; yield* walk(kd, clamp(kd.x + rand(-450, 450), 470, W - 90), rand(614, 662), 170); yield* wait(rand(700, 2200)); if (Math.random() < .3) { tempPose(kd, 'wave', 900); setExpr(kd, 'happy', 900); } }
@@ -605,9 +661,9 @@
   function* tRide(F, g) {
     const kd = F.kid;
     yield* walk(kd, RD.x - 150 + rand(-20, 20), 624, 190);
-    const rd = board(kd); const q = ridePos(rd);
+    const rd = board(kd);
     try {
-      yield* jump(kd, q.x, q.y, 360, 26);
+      yield* hopOn(kd, rd);
       RD.riders.push(rd); kd.attach = rideAt(rd); kd.face = 1;
       const dur = g ? 1e9 : rand(8000, 12000);
       for (let t = 0; t < dur; t += DT) {
@@ -752,7 +808,7 @@
     const m = idleMate();
     if (m) {
       if (!SS.users && !busy('seesaw')) add(2, 'seesaw', () => { const p = puppet(); setTask(m, p, 'pair'); m.lead = F; setTask(F, tSeesaw(F, m, p), 'seesaw'); });
-      if (!BALL.users && !busy('ball') && !BALL.held || (BALL.held && BALL.held !== me && !BALL.users && !busy('ball'))) add(2.5, 'ball', () => { const p = puppet(); setTask(m, p, 'pair'); m.lead = F; setTask(F, tCatch(F, m, p), 'ball'); });
+      if (!BALL.users && !busy('ball') && BALL.held !== me) add(2.5, 'ball', () => { const p = puppet(); setTask(m, p, 'pair'); m.lead = F; setTask(F, tCatch(F, m, p), 'ball'); });
       add(1.2, null, () => { const p = puppet(); setTask(m, p, 'pair'); m.lead = F; setTask(F, tChase(F, m, p), 'chase'); });
     }
     add(1.5, null, () => setTask(F, tWander(F), 'wander'));
@@ -807,9 +863,10 @@
   }
 
   /* ================= her: walking, hugs and high fives ================= */
+  function meTask(gen) { const old = me.task; me.task = gen; if (old && old !== gen) try { old.return(); } catch (_) { } }
   function walkMe(x, y) {
     camFree = false; Sfx.tap();
-    me.task = walk(me, clamp(x, 60, W - 60), clamp(y, 612, 664), 300);
+    meTask(walk(me, clamp(x, 60, W - 60), clamp(y, 612, 664), 300));
   }
   function tapFriend(F) {
     const kd = F.kid;
@@ -820,12 +877,13 @@
       tempPose(kd, 'wave', 1000); setExpr(kd, 'happy', 1000);
       if (['swing', 'round', 'sand', 'seesaw'].includes(F.kind) || (F.kind === 'pair' && F.lead && F.lead.kind === 'seesaw')) {
         const eq = F.kind === 'pair' ? 'seesaw' : F.kind;
-        if (eq !== 'seesaw' && !(eq === 'swing' && !SW.seats.some(s => !s.user))) { invite = { F, eq, until: NOW + 12000 }; setTimeout(() => { if (invite && invite.F === F && kd.isConnected) bubble(kd, ICON[eq] + '❓', true, 3500); }, 600); glow(eq, 12000); }
+        if (eq !== 'seesaw' && !(eq === 'swing' && !SW.seats.some(s => !s.user))) { invite = { F, eq, until: NOW + 12000 }; later(600, () => { if (invite && invite.F === F) bubble(kd, ICON[eq] + '❓', true, 3500); }); glow(eq, 12000); }
       }
       return;
     }
     const pp = puppet(); setTask(F, pp, 'greet');
-    me.task = (function* () {
+    meTask((function* () {
+      try {
       const side = me.x < kd.x ? -1 : 1;
       yield* walk(me, clamp(kd.x + side * 72, 60, W - 60), kd.y, 300);
       if (kd.task !== pp) return;
@@ -835,7 +893,7 @@
         const x0 = me.x; yield* tween(260, e => { me.x = lerp(x0, kd.x + side * 44, e); });
         setExpr(me, 'love', 1300); setExpr(kd, 'love', 1300); Sfx.sparkle();
         bubble(me, '🤗', false, 1400);
-        const h = headAt(kd); ['💕', '💖', '💗'].forEach((t, i) => setTimeout(() => world && floaty(t, (h.x + me.x) / 2 + (i - 1) * 20, h.y), i * 140));
+        const h = headAt(kd); ['💕', '💖', '💗'].forEach((t, i) => later(i * 140, () => floaty(t, (h.x + me.x) / 2 + (i - 1) * 20, h.y)));
         yield* wait(1100);
       } else {
         setPose(me, 'wave'); setPose(kd, 'wave'); setExpr(me, 'happy'); setExpr(kd, 'happy');
@@ -846,7 +904,8 @@
       setPose(me, null); setExpr(me, null); setPose(kd, null); setExpr(kd, null);
       if (F.greets === 1) addPal(F);
       if (kd.task === pp) { F.buddyUntil = NOW + 30000; setTask(F, tFollow(F), 'follow'); }
-    })();
+      } finally { if (kd.task === pp) { setTask(F, null); F.kind = null; } if (me.pose === 'wave') setPose(me, null); }
+    })());
     camFree = false;
   }
 
@@ -857,12 +916,13 @@
     if (!partner) partner = friends.find(F => F.kind === 'follow');
     if (invite) { delete glows[invite.eq]; EQ[invite.eq].el.classList.remove('want'); invite = null; }
     TT.Act.unhint(); Sfx.tap();
-    me.task = null; camFree = false;
+    meTask(null); camFree = false;
     const g = game = { eq, partner: partner || null, inp: { taps: [], isDown: false, cur: null }, rings: [], live: false, quit: false, visit };
-    g.ring = (x, y, s) => { const o = ring(x, y, s); g.rings.push(o); return o; };
+    g.ring = (x, y, s, c) => { const o = ring(x, y, s, c); g.rings.push(o); return o; };
     EQ[eq].el.classList.add('gone');
     doneBtn.classList.add('on');
     g.it = GAMES[eq](g);
+    if (g.partner) later(1200, () => { if (game === g) tReact('🤗'); });
   }
   function endGame() {
     const g = game; if (!g) return;
@@ -870,9 +930,9 @@
     g.rings.forEach(o => o.kill());
     if (g.tool) { g.tool.remove(); g.tool = null; }
     EQ[g.eq].el.classList.remove('gone');
-    doneBtn.classList.remove('on');
+    doneBtn.classList.remove('on', 'glowing');
+    act.steps([]);
     TT.Act.unhint();
-    if (g.partner && g.partner.kind === 'mate') g.partner.kid.task && setTask(g.partner, null);
     lastIn = NOW; idleThink = NOW + 9000;
   }
   function quitGame() { const g = game; if (!g) return; try { g.it.return(); } catch (_) { } endGame(); }
@@ -885,7 +945,7 @@
   }
   const near = (t, wx, wy, px = 110) => Math.hypot((t.wx - wx) * k, (t.wy - wy) * k) < px;
   // wait for a touch that ok() likes; shows a helping hand and repeats it while the child waits
-  function* waitTap(g, ok, hintEl, to) {
+  function* waitTap(g, ok, hintEl, to, think) {
     g.inp.taps.length = 0;
     if (hintEl) TT.Act.hint(hintEl, stage, to);
     let idle = 0;
@@ -893,9 +953,50 @@
       if (g.quit) { TT.Act.unhint(); return null; }
       while (g.inp.taps.length) { const t = g.inp.taps.shift(); if (ok(t)) { TT.Act.unhint(); return t; } if (hintEl) TT.Guide.wiggle(hintEl); idle = 0; }
       idle += DT;
-      if (hintEl && idle > 6500) { idle = 0; TT.Act.hint(hintEl, stage, to); }
+      if (hintEl && idle > 6500) { idle = 0; TT.Act.hint(hintEl, stage, to); if (think) tHelp(me.x + 200, think); }
       yield;
     }
+  }
+  // the step dots in the top bar show how far along she is
+  function progress(list) { act.steps(list); }
+  /* Drag a hand (or her) from `from` towards `target` (both give world points). A dashed hand marker starts at her hand
+     and follows the finger (floating above it on touch); she leans along as it goes. Done once it is ~80% of the way.
+     A quick swipe the right way counts too, so nobody gets stuck. */
+  function* dragTo(g, from, target, onProg) {
+    const T0 = target(), tr = g.ring(T0.x, T0.y, 62), gr = g.ring(0, 0, 56, 'grab');
+    gr.el.textContent = '✋';
+    const F0 = from(); gr.at(F0.x, F0.y);
+    const to = () => { const t = target(); return toStage(t.x, t.y); };
+    g.inp.taps.length = 0;
+    let idle = 0, st = null, ok = false, F = F0;
+    yield;
+    TT.Act.hint(gr.el, stage, to);
+    try {
+      for (;;) {
+        if (g.quit) return false;
+        const T = target();
+        if (g.inp.isDown && g.inp.cur) {
+          const c = g.inp.cur;
+          if (!st) { F = from(); st = { x: c.wx, y: c.wy, grab: Math.hypot((c.wx - F.x) * k, (c.wy - F.y) * k) < 70 }; TT.Act.unhint(); }
+          const M = st.grab ? { x: c.wx, y: c.wy } : { x: F.x + c.wx - st.x, y: F.y + c.wy - st.y };
+          gr.at(M.x, M.y);
+          const vx = (T.x - F.x) * k, vy = (T.y - F.y) * k, L = Math.max(30, Math.hypot(vx, vy));
+          const prog = clamp(((M.x - F.x) * k * vx + (M.y - F.y) * k * vy) / (L * L), 0, 1);
+          onProg && onProg(prog);
+          idle = 0;
+          if (prog >= .8 || (prog > .5 && Math.hypot((M.x - T.x) * k, (M.y - T.y) * k) < 22)) { ok = true; break; }
+        } else if (st) { st = null; onProg && onProg(0); F = from(); gr.at(F.x, F.y); idle = 3500; }
+        while (g.inp.taps.length) {
+          const t = g.inp.taps.shift(), Fp = from(), vx = (T.x - Fp.x) * k, vy = (T.y - Fp.y) * k, L = Math.hypot(vx, vy) || 1;
+          if (t.swipe && (t.dx * vx + t.dy * vy) / L > Math.min(60, L * .6)) { ok = true; break; }
+          if (!t.swipe) { TT.Act.hint(gr.el, stage, to); idle = 0; }
+        }
+        if (ok) break;
+        idle += DT; if (idle > 6000) { idle = 0; TT.Act.hint(gr.el, stage, to); const F1 = from(); tHelp(T.x, '✋' + arrowFor(T.x - F1.x, T.y - F1.y)); }
+        yield;
+      }
+      return ok;
+    } finally { TT.Act.unhint(); gr.kill(); tr.kill(); }
   }
   // let the camera arrive before pointing at things
   function* settle() { for (let i = 0; i < 80 && Math.abs(camWant() - cam) > 3; i++) yield; }
@@ -905,7 +1006,8 @@
     Sfx.sparkle(); const h = headAt(me); burst(h.x, h.y + 20, 14);
     bubble(me, emo, false, 1500);
     const P = g.partner;
-    if (P) { addPal(P); tempPose(P.kid, 'cheer', 1200); setExpr(P.kid, 'happy', 1300); setTimeout(() => P.kid.el.isConnected && bubble(P.kid, '💖', false, 1300, true), 350); }
+    later(300, () => tReact('👏', 'cheer'));
+    if (P) { addPal(P); tempPose(P.kid, 'cheer', 1200); setExpr(P.kid, 'happy', 1300); later(350, () => bubble(P.kid, '💖', false, 1300, true)); }
     yield* wait(1250);
     setPose(me, null); setExpr(me, null);
   }
@@ -913,77 +1015,98 @@
   function claim(kinds) { friends.forEach(F => { if (kinds.includes(F.kind) && F !== (game && game.partner)) kick(F); }); }
 
   const GAMES = {
-    /* --- swing: pump when the swing is at the back --- */
+    /* --- swing: hold her, pull her back and let go. Each pull can go a bit higher --- */
     *swing(g) {
-      let st = SW.seats.find(s => !s.user && s !== (g.partner && g.partner.seat)) || SW.seats[0];
+      let st = SW.seats.find(s => !s.user) || SW.seats[0];
       if (g.partner && SW.seats.find(s => s.user === g.partner.kid)) st = SW.seats.find(s => s.user !== g.partner.kid);
-      if (st.user) { const F = friends.find(F => F.kid === st.user); kick(F); }
+      if (st.user) kick(friends.find(F => F.kid === st.user));
       const other = SW.seats.find(s => s !== st);
       if (g.partner && other.user !== g.partner.kid) { if (other.user) kick(friends.find(F => F.kid === other.user)); setTask(g.partner, tSwing(g.partner, other, g), 'mate'); }
       try {
         yield* walk(me, st.px + (st === SW.seats[1] ? 8 : 0), st === SW.seats[1] ? 606 : 618, 300);
         g.live = true; me.face = 1;
-        st.user = me; st.A = Math.max(st.A, 4);
+        st.user = me; st.A = 0; st.hold = null;
         me.attach = seatAt(st, me); me.legK = .72; me.legAmt = .3;
         Sfx.pop(); setExpr(me, 'happy', 900);
+        progress(['⭐', '⭐', '⭐', '⭐', '🤩']);
         yield* settle();
-        const rg = g.ring(0, 0, 76); let shownA = -1, pumps = 0, idle = 0, laugh = 0, win0 = null;
-        const place = () => { const p = seatPos(st, Math.max(10, st.A)); rg.at(p.x, p.y - 30); shownA = st.A; };
-        place(); TT.Act.hint(rg.el, stage);
+        // a dashed hand rides on her seat: hold it, pull her back (up behind), let go
+        const gr = g.ring(0, 0, 60, 'grab'); gr.el.textContent = '✋';
+        const tr = g.ring(0, 0, 62);
+        const cap = () => Math.min(46, st.A + 10);
+        const backPt = () => { const p = seatPos(st, cap()); return { x: p.x, y: p.y - 24 }; };
+        const seatPt = () => { const p = seatPos(st); return { x: p.x, y: p.y - 24 }; };
+        const hintIt = () => { if (done) return; const b = backPt(); tr.at(b.x, b.y); TT.Act.hint(gr.el, stage, () => toStage(b.x, b.y)); };
+        let idle = 0, laugh = 0, done = false, lvl = 0, held = false, lim = 0, tcap = 10;
+        hintIt();
         for (;;) {
           if (g.quit) break;
-          if (Math.abs(st.A - shownA) > 1.5) place();
-          const win = Math.sin(st.ph) > .55;
-          if (win !== win0) { win0 = win; rg.el.classList.toggle('dim', !win); }
-          let input = 0; while (g.inp.taps.length) { g.inp.taps.shift(); input++; }
-          if (input) {
-            idle = 0; TT.Act.unhint();
-            if (win) { pumps++; st.A = Math.min(46, st.A + 6.5); Sfx.tone(380 + st.A * 15, .18, 'sine', .1, 0, 1.4); if (pumps === 2) bubble(me, '😄', false, 1100); const h = headAt(me); if (pumps % 2) burst(h.x, h.y + 40, 5); }
-            else { st.A = Math.min(46, st.A + 1.2); Sfx.tap(); }
+          const inp = g.inp;
+          if (inp.isDown && inp.cur) {
+            const c = inp.cur, s = seatPt();
+            if (!held && Math.hypot((c.rx - s.x) * k, (c.ry - s.y) * k) < 140) { held = true; lim = cap(); st.hold = st.r; TT.Act.unhint(); tr.show(false); Sfx.pop(); setExpr(me, 'happy'); }
+            if (held) {
+              const want = clamp(Math.atan2(st.px - c.rx, Math.max(40, c.ry - st.py)) * 180 / Math.PI, -lim, lim);
+              st.hold += (want - st.hold) * Math.min(1, DT * .02);
+              idle = 0;
+            }
+          } else if (held) {
+            // let go: she swings from where she was let go
+            held = false; const a = st.hold; st.hold = null; tr.show(true);
+            if (Math.abs(a) > 5) {
+              st.A = Math.max(st.A * .6, Math.abs(a)); st.ph = Math.sign(a) * Math.PI / 2;
+              Sfx.whoosh(); Sfx.tone(380 + st.A * 15, .18, 'sine', .1, 0, 1.4);
+              const h = headAt(me); burst(h.x, h.y + 40, 4);
+              const nl = st.A >= 40 ? 5 : st.A >= 33 ? 4 : st.A >= 26 ? 3 : st.A >= 19 ? 2 : st.A >= 12 ? 1 : 0;
+              if (nl > lvl) { lvl = nl; act.step(lvl); if (lvl === 2) bubble(me, '😄', false, 1100); }
+              idle = 3000;
+            } else idle = 3500;
           }
-          st.A *= Math.pow(.99994, DT);
+          inp.taps.length = 0;
+          if (!held) { const s = seatPt(); gr.at(s.x, s.y); } else { const p = seatPos(st, st.hold); gr.at(p.x, p.y - 24); }
+          if (!held) st.A *= Math.pow(.99994, DT);
           if (st.A > 24) { laugh += DT; if (laugh > 2300) { laugh = 0; setExpr(me, 'giggle', 1100); giggle(); bubble(me, pick(['😆', '🤩', '😄']), false, 1100); } }
-          idle += DT;
-          if (pumps < 4 && idle > 5500) { idle = 0; TT.Act.hint(rg.el, stage); }
-          if (pumps >= 3 && idle > 4500 && st.A < 7) break;   // slowed right down: time to hop off
-          if (pumps > 0 && idle > 9000) break;
+          if (lvl >= 5 && !done) { tReact('⭐', 'cheer'); later(1800, () => tReact('👏')); done = true; gr.show(false); tr.show(false); TT.Act.unhint(); TT.Needs.bump('fun', 6); g.won = true; if (g.partner) addPal(g.partner); Sfx.sparkle(); bubble(me, '🤩', false, 1500); doneBtn.classList.add('glowing'); TT.Act.hint(doneBtn, stage); }
+          if (!held) idle += DT;
+          if (!done && !held && idle > 6000) { idle = 0; hintIt(); tHelp(st.px, '✋↖️'); }
+          if (!done && !held && Math.abs(cap() - tcap) > 1) { tcap = cap(); const b = backPt(); tr.at(b.x, b.y); }
+          if (!held && idle > (done ? 6000 : 15000) && st.A < 9) break;   // slowed right down: time to hop off
           yield;
         }
-        rg.kill();
-        // slow to a stop, then hop off
+        gr.kill(); tr.kill(); st.hold = null; TT.Act.unhint();
         while (st.A > 8) { st.A *= Math.pow(.997, DT); yield; }
         const q = seatPos(st); me.attach = null; resetKid(me, q.x, st.py + st.L); me.y = 600;
         yield* jump(me, q.x + 34, 622, 340, 28);
-        if (pumps >= 3) yield* cheer(g, '🤩');
-      } finally { if (st.user === me) st.user = null; resetKid(me); }
+        if (done) { setPose(me, 'cheer'); setExpr(me, 'happy'); yield* wait(900); }
+      } finally { st.hold = null; if (st.user === me) st.user = null; resetKid(me); }
     },
 
-    /* --- slide: climb the ladder rung by rung, then drag her down --- */
+    /* --- slide: drag her up the ladder rung by rung, then drag her down the slide --- */
     *slide(g) {
       if (SL.user && SL.user !== me) kick(friends.find(F => F.kid === SL.user));
       partnerMate(g, 1700, 630, -1);
       try {
         yield* walk(me, SL.x, 618, 300); me.face = 1; g.live = true;
+        progress(['⭐', '⭐', '⭐', '⭐', '⭐', '🛝']);
         yield* settle();
         setPose(me, 'up');
-        const rg = g.ring(SL.x, 560, 60);
         for (let i = 0; i < SL.rungs.length; i++) {
-          const ry = SL.rungs[i]; rg.at(SL.x, ry - 18);
-          const t = yield* waitTap(g, t => t.swipe ? t.dy < -15 : (t.eq === 'slide' || near(t, SL.x, ry, 130)), rg.el);
-          if (!t) return;
+          const ry = SL.rungs[i], y0 = me.y, side = i % 2 ? 1 : -1;
+          const ok = yield* dragTo(g, () => ({ x: me.x + side * 24.5, y: me.y - UPK }), () => ({ x: SL.x + side * 24.5, y: ry - UPK - 4 }), p => { me.y = y0 + (ry - y0) * p * .3; });
+          if (!ok) return;
           Sfx.tone(480 + i * 90, .12, 'triangle', .08, 0, 1.3);
-          const y0 = me.y; yield* tween(260, e => { me.y = lerp(y0, ry, ease(e)); });
+          const y1 = me.y; yield* tween(220, e => { me.y = lerp(y1, ry, ease(e)); });
+          act.step(i + 1);
           if (i === 2 && g.partner) bubble(g.partner.kid, '👏', false, 1000, true);
         }
-        rg.kill();
         setPose(me, null);
         yield* walk(me, SL.P[0][0] - 10, SL.top, 130);
         let st = 0, sliding = false, spk = 0;
         me.attach = slideAt(() => st); me.legK = .72;
         setExpr(me, 'happy'); bubble(me, '😃', false, 1100);
-        const endP = slidePt(1);
+        const endP = slidePt(1), endTo = () => toStage(endP.x - 20, endP.y - 30);
         g.inp.taps.length = 0;
-        TT.Act.hint(me.hit, stage, () => toStage(endP.x - 20, endP.y - 30));
+        TT.Act.hint(me.hit, stage, endTo);
         let idle = 0;
         for (;;) {
           if (g.quit) return;
@@ -995,12 +1118,13 @@
           while (g.inp.taps.length) { const t = g.inp.taps.shift(); if (t.swipe && (t.dx > 25 || t.dy > 25)) sliding = true; }
           if (!g.inp.isDown && st > .25) sliding = true;
           if (sliding) { if (!g.whoosh) { g.whoosh = 1; Sfx.whoosh(); setExpr(me, 'giggle'); } st = Math.min(1, st + DT * .0012); }
-          if (st > .05 && (spk += DT) > 110) { spk = 0; const p = slidePt(st); burst(p.x, p.y - 10, 3); }
+          if (st > .05 && (spk += DT) > 160) { spk = 0; const p = slidePt(st); burst(p.x, p.y - 10, 2); }
           if (st >= 1) break;
-          idle += DT; if (idle > 6500) { idle = 0; TT.Act.hint(me.hit, stage, () => toStage(endP.x - 20, endP.y - 30)); }
+          idle += DT; if (idle > 6500) { idle = 0; TT.Act.hint(me.hit, stage, endTo); tHelp(endP.x, '↘️'); }
           yield;
         }
         me.attach = null; me.ay = 556; me.rot = 0; me.legK = 1; me.x = endP.x; me.y = endP.y + 4;
+        act.step(6);
         yield* jump(me, endP.x + 50, 622, 320, 20);
         setExpr(me, 'giggle', 1300); giggle(); bubble(me, '😆', false, 1100);
         yield* wait(700);
@@ -1008,65 +1132,65 @@
       } finally { if (SL.user === me) SL.user = null; resetKid(me); }
     },
 
-    /* --- monkey bars: tap the glowing bar, hand over hand --- */
+    /* --- monkey bars: drag her hand to the next glowing bar, hand over hand --- */
     *bars(g) {
       if (MB.user && MB.user !== me) kick(friends.find(F => F.kid === MB.user));
       partnerMate(g, 2190, 630, -1);
       try {
         yield* walk(me, MB.left, 618, 300); me.face = 1; g.live = true;
+        progress(['⭐', '⭐', '⭐', '⭐', '⭐', '🙌']);
         setPose(me, 'up'); me.y -= UPK; me.ay = HANDS;
         const x0 = me.x, y0 = me.y; yield* tween(800, e => { me.y = lerp(y0, MB.y, e); me.x = lerp(x0, (bx(0) + bx(1)) / 2 + 4, e); });
         me.legAmt = .35; yield* settle();
-        const rg = g.ring(bx(2) + 6, MB.y - 6, 60);
         for (let i = 0; i + 2 < MB.n; i++) {
-          rg.at(bx(i + 2) + 6, MB.y - 6);
-          const t = yield* waitTap(g, t => t.swipe ? t.dx > 20 : (t.eq === 'bars' || near(t, bx(i + 2), MB.y, 150)), rg.el);
-          if (!t) return;
+          const a = me.x;
+          const ok = yield* dragTo(g, () => ({ x: me.x + 24.5, y: MB.y }), () => ({ x: bx(i + 2) + 6, y: MB.y - 4 }), p => { me.x = a + p * 8; me.rot = p * 7; });
+          if (!ok) return;
           Sfx.tone(520 + i * 80, .1, 'triangle', .08, 0, 1.4);
-          setPose(me, 'reach'); me.ay = 118; const a = me.x;
-          yield* tween(230, e => { me.x = lerp(a, bx(i + 1) + 4, e); me.rot = Math.sin(e * Math.PI) * 6; });
+          setPose(me, 'reach'); me.ay = 118; const a2 = me.x, r0 = me.rot;
+          yield* tween(200, e => { me.x = lerp(a2, bx(i + 1) + 4, e); me.rot = lerp(r0, 0, e) + Math.sin(e * Math.PI) * 4; });
           yield* wait(110);
           setPose(me, 'up'); me.ay = HANDS; const b = me.x;
           yield* tween(230, e => { me.x = lerp(b, (bx(i + 1) + bx(i + 2)) / 2 + 4, e); });
-          me.rot = 0;
+          me.rot = 0; act.step(i + 1);
           if (i === 1) bubble(me, '💪', false, 1000);
           if (i === 3 && g.partner) bubble(g.partner.kid, '👏', false, 1000, true);
         }
-        rg.kill();
         setPose(me, null); me.legAmt = null; me.y += UPK; me.ay = 556;
         const y1 = me.y; yield* tween(380, e => { me.y = lerp(y1, 622, e * e); });
-        Sfx.pop();
+        Sfx.pop(); act.step(6);
         yield* cheer(g, '🙌');
       } finally { if (MB.user === me) MB.user = null; resetKid(me); }
     },
 
-    /* --- climbing wall: tap the glowing holds, then ring the bell --- */
+    /* --- climbing wall: drag a hand to each glowing hold, then ring the bell --- */
     *climb(g) {
       if (CL.user && CL.user !== me) kick(friends.find(F => F.kid === CL.user));
       partnerMate(g, 2180, 632, 1);
       try {
         yield* walk(me, CL.x, 618, 300); me.face = 1; g.live = true;
+        progress(['⭐', '⭐', '⭐', '⭐', '🔔']);
         yield* settle();
         setPose(me, 'up'); me.y -= UPK; me.ay = HANDS;
-        const rg = g.ring(0, 0, 58);
         for (let i = 0; i < CL.holds.length; i++) {
-          const [hx, hy, side] = CL.holds[i]; rg.at(hx, hy);
-          const t = yield* waitTap(g, t => t.eq === 'climb' || near(t, hx, hy, 130), rg.el);
-          if (!t) return;
+          const [hx, hy, side] = CL.holds[i], x0 = me.x, y0 = me.y, tx = side ? hx - 24.5 : hx + 24.5;
+          const ok = yield* dragTo(g, () => ({ x: me.x + (side ? 24.5 : -24.5), y: me.y }), () => ({ x: hx, y: hy }), p => { me.x = lerp(x0, tx, p * .3); me.y = lerp(y0, hy, p * .3); me.rot = p * (side ? 5 : -5); });
+          if (!ok) return;
           Sfx.tone(500 + i * 110, .12, 'triangle', .08, 0, 1.3);
-          const x0 = me.x, y0 = me.y, tx = side ? hx - 24.5 : hx + 24.5;
-          yield* tween(340, e => { me.x = lerp(x0, tx, e); me.y = lerp(y0, hy, ease(e)); me.rot = Math.sin(e * Math.PI) * (side ? 5 : -5); });
-          me.rot = 0;
+          const x1 = me.x, y1 = me.y, r1 = me.rot;
+          yield* tween(300, e => { me.x = lerp(x1, tx, e); me.y = lerp(y1, hy, ease(e)); me.rot = lerp(r1, 0, e); });
+          me.rot = 0; act.step(i + 1);
           if (i === 1) bubble(me, '💪', false, 1000);
         }
-        rg.kill();
         setPose(me, null); me.y += UPK; me.ay = 556;
-        const y0 = me.y, x0 = me.x; yield* tween(520, e => { me.y = lerp(y0, CL.deck, ease(e)); me.x = lerp(x0, 2334, e); });
-        bubble(me, '😃', false, 1000);
-        const br = g.ring(CL.bell[0], CL.bell[1] + 28, 64);
-        const t = yield* waitTap(g, t => t.eq === 'climb' || near(t, CL.bell[0], CL.bell[1] + 26, 150), br.el);
-        br.kill(); if (!t) return;
-        setPose(me, 'wave'); ringBell(); setExpr(me, 'happy');
+        const y0 = me.y, x0 = me.x; yield* tween(520, e => { me.y = lerp(y0, CL.deck, ease(e)); me.x = lerp(x0, 2312, e); });
+        bubble(me, '😃', false, 1000); tReact('⭐');
+        // reach up and give the bell a swing: drag her hand to it
+        me.face = 1; setPose(me, 'catch');
+        const xb = me.x;
+        const okb = yield* dragTo(g, () => { const h = handsAt(me); return { x: h.x + 8, y: h.y }; }, () => ({ x: CL.bell[0], y: CL.bell[1] + 34 }), p => { me.x = xb + p * 8; me.rot = p * 6; });
+        me.rot = 0; if (!okb) return;
+        setPose(me, 'wave'); ringBell(); setExpr(me, 'happy'); act.step(5);
         yield* wait(500);
         yield* cheer(g, '🔔');
         yield* walk(me, 2394, CL.deck, 120);
@@ -1074,45 +1198,55 @@
       } finally { if (CL.user === me) CL.user = null; resetKid(me); }
     },
 
-    /* --- see-saw: bring a friend, then tap when her side is down --- */
     *seesaw(g) {
       claim(['seesaw']);
       friends.forEach(F => { if (F.kind === 'pair' && F.lead && F.lead.kind === 'seesaw') kick(F); });
       try {
         yield* walk(me, SS.x - SS.seat, 618, 300); me.face = 1; g.live = true;
+        progress(['⭐', '⭐', '⭐', '⭐', '⭐']);
         yield* settle();
         const a0 = SS.a; yield* tween(400, e => { SS.a = lerp(a0, -SS.max, ease(e)); });
         me.attach = ssAt(-1); me.legK = .72;
         if (!g.partner) {
           // she needs a friend on the other end
           bubble(me, '👭❓', true, 3500);
-          const cand = friends.filter(F => F.kind !== 'pair' && F.kind !== 'mate').sort((p, q) => Math.abs(p.kid.x - me.x) - Math.abs(q.kid.x - me.x));
-          const t = yield* waitTap(g, t => !!t.kid && t.kid !== 'me', cand[0] && cand[0].kid.hit);
+          // the nearest friend comes over and waves: tap her to invite her
+          const near1 = L => L.sort((p, q) => Math.abs(p.kid.x - me.x) - Math.abs(q.kid.x - me.x))[0];
+          const c = near1(friends.filter(F => !['mate', 'pair', 'chase', 'ball', 'seesaw', 'follow'].includes(F.kind))) || near1(friends.filter(F => F.kind !== 'mate'));
+          if (c && Math.abs(c.kid.x - (SS.x + 200)) > 120) {
+            setTask(c, (function* () {
+              yield* walk(c.kid, SS.x + 200, 634, 260); c.kid.face = -1;
+              // she waits there, waving now and then, until the child picks a friend
+              for (let n = 0; game === g && !g.partner && n < 12; n++) { tempPose(c.kid, 'wave', 1400); setExpr(c.kid, 'happy', 1400); bubble(c.kid, n ? '😊' : '👋', false, 1300, true); yield* wait(4000); }
+            })(), 'aside');
+            for (let t = 0; t < 6000 && c.kid.task && Math.abs(c.kid.x - (SS.x + 200)) > 4 && !g.inp.taps.some(t => t.kid && t.kid !== 'me' && t.kid !== 'teacher'); t += DT) { if (g.quit) return; yield; }
+          }
+          const pre = g.inp.taps.find(t => t.kid && t.kid !== 'me' && t.kid !== 'teacher');
+          const t = pre || (yield* waitTap(g, t => !!t.kid && t.kid !== 'me' && t.kid !== 'teacher', c && c.kid.hit, undefined, '👭'));
           if (!t) return;
           g.partner = friends.find(F => F.def.id === t.kid);
           if (!g.partner) return;
+          tReact('🤗');
           setExpr(me, 'happy', 900);
         }
         const P = g.partner;
         setTask(P, tMate(P, g, SS.x + SS.seat, 618, -1, function* (kd) { const q = ssSeat(1); yield* jump(kd, q.x, kd.y, 280, 30); kd.attach = ssAt(1); kd.legK = .72; }), 'mate');
         while (!g.mateReady) { if (g.quit) return; yield; }
         bubble(P.kid, '😊', false, 1000, true);
-        const rg = g.ring(0, 0, 76);
         for (let n = 0; n < 5; n++) {
-          const sp = ssSeat(-1, -SS.max); rg.at(sp.x, sp.y - 40); rg.show(true);
-          const t = yield* waitTap(g, () => true, rg.el);
-          if (!t) return;
-          rg.show(false);
+          // push off: drag her up, her end rises and the friend goes down
+          const lo = ssSeat(-1, -SS.max), hi = ssSeat(-1, SS.max);
+          const ok = yield* dragTo(g, () => ({ x: lo.x, y: lo.y - 40 }), () => ({ x: hi.x, y: hi.y - 40 }), p => { SS.a = lerp(-SS.max, SS.max, p * .45); });
+          if (!ok) return;
           boing(true); setExpr(me, 'happy', 1200);
-          yield* tween(620, e => { SS.a = lerp(-SS.max, SS.max, ease(e)); me.jy = Math.sin(e * Math.PI) * 12; });
-          me.jy = 0; bubble(me, pick(['😆', '🤩', '😄']), false, 900);
+          const a1 = SS.a; yield* tween(520, e => { SS.a = lerp(a1, SS.max, ease(e)); me.jy = Math.sin(e * Math.PI) * 12; });
+          me.jy = 0; bubble(me, pick(['😆', '🤩', '😄']), false, 900); act.step(n + 1);
           yield* wait(240);
           boing(false); setExpr(P.kid, 'giggle', 900);
           yield* tween(620, e => { SS.a = lerp(SS.max, -SS.max, ease(e)); P.kid.jy = Math.sin(e * Math.PI) * 12; });
           P.kid.jy = 0;
           if (g.quit) return;
         }
-        rg.kill();
         yield* cheer(g, '🎉');
       } finally { resetKid(me, me.x, 618); }
     },
@@ -1120,10 +1254,11 @@
     /* --- roundabout: spin it round with a circle drag --- */
     *round(g) {
       if (g.partner) setTask(g.partner, tRide(g.partner, g), 'mate');
-      const rd = board(me);
+      let rd = null;
       try {
         yield* walk(me, RD.x - 150, 624, 300); me.face = 1; g.live = true;
-        const q = ridePos(rd); yield* jump(me, q.x, q.y, 380, 30);
+        rd = board(me); yield* hopOn(me, rd);
+        progress(['🌀', '🌀', '🌀']);
         RD.riders.push(rd); me.attach = rideAt(rd);
         yield* settle();
         const rg = g.ring(RD.x + RD.r - 10, RD.y + 6, 64);
@@ -1138,12 +1273,13 @@
             if (last != null) { let d = a - last; if (d > Math.PI) d -= 2 * Math.PI; if (d < -Math.PI) d += 2 * Math.PI; if (Math.abs(d) < 1.2) { RD.th += d; RD.w = RD.w * .75 + clamp(d / Math.max(DT, 8), -.012, .012) * .25; spun += Math.abs(d); } }
             last = a; idle = 0; TT.Act.unhint();
           } else { last = null; spun += Math.abs(RD.w) * DT; }
-          while (inp.taps.length) { const t = inp.taps.shift(); if (!t.swipe) { RD.w = clamp(RD.w + (RD.w >= 0 ? .0035 : -.0035), -.012, .012); idle = 0; TT.Act.unhint(); Sfx.tone(300, .1, 'triangle', .06, 0, 1.5); } }
+          while (inp.taps.length) { const t = inp.taps.shift(); if (!t.swipe) { idle = 0; TT.Act.hint(rg.el, stage, hintTo); } }
           const spin = Math.abs(RD.w) > .002;
           if (spin !== wasSpin) { wasSpin = spin; rg.show(!spin); if (spin) Sfx.whoosh(); }
           if (Math.abs(RD.w) > .004) { laugh += DT; if (laugh > 1600) { laugh = 0; const r = pick(RD.riders); if (r) { setExpr(r.kid, 'giggle', 1000); bubble(r.kid, pick(['😆', '🤩', '😄']), false, 1000, r.kid !== me); giggle(); } } }
+          const turns = Math.min(3, Math.floor(spun / (Math.PI * 2))); if (turns !== act.cur) act.step(turns);
           if (spun > Math.PI * 6) break;
-          idle += DT; if (idle > 6000) { idle = 0; if (!spin) TT.Act.hint(rg.el, stage, hintTo); }
+          idle += DT; if (idle > 6000) { idle = 0; if (!spin) { TT.Act.hint(rg.el, stage, hintTo); tHelp(RD.x, '🔄'); } }
           yield;
         }
         rg.kill();
@@ -1159,8 +1295,9 @@
       if (g.partner) setTask(g.partner, tSand(g.partner, g), 'mate');
       try {
         yield* walk(me, SD.x - 96, 630, 300); me.face = 1; g.live = true;
+        progress(['⭐', '⭐', '⭐', '⭐', '⭐', '🏰']);
         yield* settle();
-        let dig = 0, crumb = 0;
+        let dig = 0, crumb = 0, patting = false, inHeap = false, pats = 0;
         HEAP.el.innerHTML = `<svg viewBox="-75 -122 150 130">${heapSvg(0)}</svg>`; HEAP.set('scale(.12)');
         g.toolAt = [SD.x - 120, 548];
         const h0 = toStage(g.toolAt[0], g.toolAt[1]), scrub = TT.Act.scrubber();
@@ -1169,6 +1306,13 @@
           down() { setPose(me, 'catch'); },
           move(p, d) {
             const w = toWorld(p.x, p.y);
+            if (patting) {
+              // bring the spade down on the heap to pat it into shape
+              const dd = Math.hypot((w.x - SD.hx) * k, (w.y - (SD.hy - 40)) * k);
+              if (!inHeap && dd < 60 * Math.max(.8, k) && d.dy > 1 && d.dy > Math.abs(d.dx)) { inHeap = true; pats++; }
+              else if (inHeap && dd > 85 * Math.max(.8, k)) inHeap = false;
+              return;
+            }
             if (((w.x - SD.x) / (SD.rx + 30)) ** 2 + ((w.y - SD.y) / (SD.ry + 50)) ** 2 < 1) {
               dig += scrub.feed(d.dx, d.dy) / Math.max(.6, k);
               if ((crumb += Math.hypot(d.dx, d.dy)) > 26) { crumb = 0; floaty('●', w.x, w.y, 'crumb'); digS(); }
@@ -1183,50 +1327,63 @@
         const NEED = 1300;
         while (dig < NEED) {
           if (g.quit) return;
-          if (dig !== lastDig) { lastDig = dig; idle = 0; HEAP.set(`scale(${(.12 + .88 * Math.min(1, dig / NEED)).toFixed(3)})`); }
-          idle += DT; if (idle > 6000) { idle = 0; TT.Act.hint(tool, stage, heapTo); }
+          if (dig !== lastDig) { lastDig = dig; idle = 0; HEAP.set(`scale(${(.12 + .88 * Math.min(1, dig / NEED)).toFixed(3)})`); const sd = Math.floor(dig / NEED * 3); if (sd !== act.cur) act.step(sd); }
+          idle += DT; if (idle > 6000) { idle = 0; TT.Act.hint(tool, stage, heapTo); tHelp(SD.x, '🏰'); }
           yield;
         }
-        HEAP.set('scale(1)'); tool.remove(); g.tool = null; setPose(me, null);
+        HEAP.set('scale(1)'); setPose(me, null);
         Sfx.pop(); bubble(me, '😃', false, 1000);
-        const rg = g.ring(SD.hx, SD.hy - 36, 76);
-        for (let i = 1; i <= 3; i++) {
-          const t = yield* waitTap(g, t => t.eq === 'sand' || near(t, SD.hx, SD.hy - 30, 140), rg.el);
-          if (!t) return;
-          tempPose(me, 'catch', 300); Sfx.tone(240, .08, 'triangle', .09); Sfx.tone(320 + i * 80, .12, 'sine', .07, .08);
-          HEAP.el.innerHTML = `<svg viewBox="-75 -122 150 130">${heapSvg(i)}</svg>`;
-          HEAP.el.classList.remove('pat'); void HEAP.el.offsetWidth; HEAP.el.classList.add('pat');
-          for (let j = 0; j < 3; j++) floaty('●', SD.hx + rand(-50, 50), SD.hy - rand(10, 40), 'crumb');
-          if (i === 3) burst(SD.hx, SD.hy - 60, 12);
-          yield* wait(300);
+        // now pat it with the spade: bring it down on the heap, lift, and again
+        while (tool.classList.contains('held')) { if (g.quit) return; yield; }   // let go of the spade first
+        patting = true; tool.reset();
+        const rg = g.ring(SD.hx, SD.hy - 40, 76);
+        const patTo = () => toStage(SD.hx, SD.hy - 40);
+        TT.Act.hint(tool, stage, patTo);
+        let done = 0; idle = 0;
+        while (done < 3) {
+          if (g.quit) return;
+          if (pats > done) {
+            done++; idle = 0;
+            tempPose(me, 'catch', 300); Sfx.tone(240, .08, 'triangle', .09); Sfx.tone(320 + done * 80, .12, 'sine', .07, .08);
+            HEAP.el.innerHTML = `<svg viewBox="-75 -122 150 130">${heapSvg(done)}</svg>`; act.step(3 + done);
+            HEAP.el.classList.remove('pat'); void HEAP.el.offsetWidth; HEAP.el.classList.add('pat');
+            for (let j = 0; j < 3; j++) floaty('●', SD.hx + rand(-50, 50), SD.hy - rand(10, 40), 'crumb');
+            if (done === 3) burst(SD.hx, SD.hy - 60, 12);
+          }
+          if (tool.classList.contains('held')) idle = 0;
+          idle += DT; if (idle > 6000) { idle = 0; TT.Act.hint(tool, stage, patTo); tHelp(SD.hx, '🏰'); }
+          yield;
         }
-        rg.kill();
+        rg.kill(); tool.remove(); g.tool = null; TT.Act.unhint();
         yield* cheer(g, '🏰');
       } finally { setPose(me, null); resetKid(me); }
     },
 
-    /* --- hopscotch: tap the glowing square, hop, hop, hop --- */
+    /* --- hopscotch: drag her onto the next square, hop, hop, hop --- */
     *hop(g) {
       if (HOPS.user && HOPS.user !== me) kick(friends.find(F => F.kid === HOPS.user));
       partnerMate(g, 856, 640, -1);
       try {
         yield* walk(me, 462, HOP_Y, 300); me.face = 1; g.live = true;
+        progress(['⭐', '⭐', '⭐', '⭐', '⭐', '⭐']);
         yield* settle();
         for (let i = 0; i < HOPS.length; i++) {
           const h = HOPS[i];
-          const rs = h.n.length > 1 ? [g.ring(h.x, 624, 50), g.ring(h.x, 660, 50)] : [g.ring(h.x, HOP_Y, 62)];
-          const t = yield* waitTap(g, t => t.eq === 'hop' || near(t, h.x, HOP_Y, 120), rs[0].el);
-          rs.forEach(r => r.kill()); if (!t) return;
+          // drag her onto the next glowing square, then she hops there
+          const x0 = me.x;
+          const ok = yield* dragTo(g, () => ({ x: me.x, y: HOP_Y - 30 }), () => ({ x: h.x, y: HOP_Y - 30 }), p => { me.x = x0 + (h.x - x0) * p * .25; me.jy = p * 6; });
+          me.jy = 0; if (!ok) return;
           hopS(i);
           yield* jump(me, h.x, HOP_Y, 380, 34);
           if (h.n.length > 1) burst(h.x, HOP_Y - 20, 4);
+          act.step(i + 1);
         }
         me.face = -1; yield* jump(me, 790, HOP_Y, 320, 28);
         yield* cheer(g, '🎉');
       } finally { resetKid(me); }
     },
 
-    /* --- catch with a friend: tap to catch, swipe to throw back --- */
+    /* --- catch with a friend: drag the ball up into her hands, then drag it back to the friend --- */
     *ball(g) {
       let P = g.partner;
       const pair = friends.find(F => F.kind === 'ball');
@@ -1237,6 +1394,7 @@
       setTask(P, tMate(P, g, FD.b, FD.y, -1), 'mate');
       try {
         yield* walk(me, FD.a, FD.y, 300); me.face = 1; g.live = true;
+        progress(['⚽', '⚽', '⚽']);
         while (!g.mateReady) { if (g.quit) return; yield; }
         yield* settle();
         if (BALL.held !== P.kid) yield* throwBall(BALL.held, P.kid, 600, 40);
@@ -1245,38 +1403,155 @@
           tempPose(P.kid, 'catch', 600); setExpr(P.kid, 'happy', 900);
           yield* wait(500);
           Sfx.whoosh();
-          const rg = g.ring(0, 0, 70), p0 = handsAt(P.kid), T = 1800;
-          BALL.held = null; BALL.fly = true; g.inp.taps.length = 0;
-          let caught = false;
-          for (let t = 0; t < T; t += DT) {
-            if (g.quit) return;
-            const e = t / T, p1 = handsAt(me);
-            BALL.x = lerp(p0.x, p1.x + 10, e); BALL.y = lerp(p0.y, p1.y, e) - Math.sin(e * Math.PI) * 130; BALL.spin += DT * .5;
-            rg.at(BALL.x, BALL.y);
-            if (t === 0 || (t < 300 && !TT.Guide.cur)) TT.Act.hint(rg.el, stage);
-            if (g.inp.taps.length && e > .12) { caught = true; break; }
-            g.inp.taps.length = 0;
-            yield;
-          }
-          rg.kill(); TT.Act.unhint();
-          if (caught) { const b0 = { x: BALL.x, y: BALL.y }; yield* tween(140, e => { const p1 = handsAt(me); BALL.x = lerp(b0.x, p1.x, e); BALL.y = lerp(b0.y, p1.y, e); }); bubble(me, '🙌', false, 1000); setExpr(me, 'happy', 900); giggle(); }
-          else { const b0 = { x: BALL.x, y: BALL.y }; yield* tween(300, e => { BALL.x = lerp(b0.x, me.x + 26, e); BALL.y = lerp(b0.y, 646, e) - Math.sin(e * Math.PI) * 20; }); bubble(me, '😊', false, 900); }
-          BALL.fly = false; BALL.held = me; setPose(me, 'catch'); Sfx.pop();
-          yield* wait(350);
-          // throw it back: swipe towards the friend
-          const to = () => { const h = handsAt(P.kid); return toStage(h.x, h.y); };
-          const t = yield* waitTap(g, t => (t.swipe && Math.hypot(t.dx, t.dy) > 30) || t.kid === P.def.id || near(t, P.kid.x, P.kid.y - 80, 150), ballEl, to);
-          if (!t) return;
+          // the friend tosses it; it bounces over to her feet
+          const p0 = handsAt(P.kid), land = { x: me.x + 34, y: 648 };
+          BALL.held = null; BALL.fly = true;
+          yield* tween(1000, e => { BALL.x = lerp(p0.x, land.x, e); BALL.y = lerp(p0.y, land.y, e) - Math.sin(e * Math.PI) * 120; BALL.spin += DT * .5; });
+          yield* tween(360, e => { BALL.y = land.y - Math.sin(e * Math.PI) * 26; BALL.spin += DT * .3; });
+          BALL.fly = false; Sfx.pop(); setPose(me, 'catch');
+          if (g.quit) return;
+          // pick it up: drag the ball up into her hands
+          const b0 = { x: BALL.x, y: BALL.y };
+          const okc = yield* dragTo(g, () => b0, () => handsAt(me), q => { const h = handsAt(me); BALL.x = lerp(b0.x, h.x, q); BALL.y = lerp(b0.y, h.y, q); });
+          if (!okc) return;
+          BALL.held = me; bubble(me, '🙌', false, 1000); setExpr(me, 'happy', 900); giggle(); Sfx.pop();
+          yield* wait(300);
+          // throw it back: drag the ball towards the friend and let go
+          const okt = yield* dragTo(g, () => handsAt(me), () => { const a = handsAt(me), b = handsAt(P.kid); return { x: lerp(a.x, b.x, .4), y: lerp(a.y, b.y, .4) - 30 }; }, q => {
+            if (!q) { BALL.held = me; return; }
+            const a = handsAt(me), b = handsAt(P.kid); BALL.held = null; BALL.x = lerp(a.x, b.x, q * .3); BALL.y = lerp(a.y, b.y, q * .3) - q * 10;
+          });
+          if (!okt) return;
           setPose(me, 'cheer'); Sfx.whoosh();
-          yield* throwBall(me, P.kid, 850, 100);
+          yield* throwBall(null, P.kid, 800, 90);
           setPose(me, null); tempPose(P.kid, 'catch', 600); Sfx.pop();
-          bubble(P.kid, n === 2 ? '👏' : pick(['😄', '🙌']), false, 1000, true);
+          bubble(P.kid, n === 2 ? '👏' : pick(['😄', '🙌']), false, 1000, true); act.step(n + 1);
           yield* wait(450);
         }
         yield* cheer(g, '⚽');
       } finally { if (BALL.held === me || BALL.fly) dropBall(); setPose(me, null); resetKid(me); }
     },
   };
+
+  /* ================= the teacher on playground duty ================= */
+  // the same teacher as the classroom (look copied from act-school.js)
+  const TEACHER = (() => {
+    const o = { top: null, bottom: null, dress: 'dress_shirtdress_0', jacket: 'jacket_cardigan_0', shoes: 'shoes_flats_0', socks: null, hat: null, neck: null, hand: null, eyewear: 'eyewear_round_0', back: null, hairacc: null };
+    for (const n in o) if (o[n] && TT.ITEMS && !TT.ITEMS[o[n]]) o[n] = null;
+    return { skin: TT.SKINS[4], eyes: TT.EYES[1], hair: { style: 'bun', color: '#4a2f22' }, makeup: { shadow: null, blush: null, lips: '#d98a7a', lashes: 'natural', sticker: null }, nails: { shape: 'round', list: [0, 1, 2, 3, 4].map(() => ({ c: '#ff8fb1', art: null, gem: null })) }, outfit: o };
+  })();
+  // where she stands while the child plays on each piece (beside it, not on it)
+  const TSPOT = { hop: 830, swing: 1215, slide: 1722, bars: 2105, climb: 2212, seesaw: 2560, round: 3115, sand: 3445, ball: 3680 };
+  const T_Y = 598;
+  const CUP = `<i class="yd-steam"><svg viewBox="-24 -34 48 58"><path d="M-6,-12 Q-10,-20 -6,-27 M4,-12 Q0,-20 4,-28" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".85"/></svg></i><svg viewBox="-24 -34 48 58"><path d="M-15,-8 L15,-8 L12,14 Q0,20 -12,14 Z" fill="#ff9fd0" stroke="${O('#ff9fd0')}" stroke-width="2.4" stroke-linejoin="round"/><path d="M14,-3 Q24,-2 22,7 Q20,12 12,10" fill="none" stroke="${O('#ff9fd0')}" stroke-width="3"/><circle cx="-3" cy="3" r="3.5" fill="#fff" opacity=".7"/><ellipse cx="0" cy="-8" rx="15" ry="3.5" fill="#c98a5a" stroke="${O('#ff9fd0')}" stroke-width="2"/></svg>`;
+  const WHISTLE = `<svg viewBox="-30 -30 60 60"><g class="yd-wl"><path d="M18,-14 l8,-6 M20,-4 l10,-2 M18,6 l8,5" stroke="#fff" stroke-width="3" stroke-linecap="round"/></g><rect x="-22" y="-7" width="22" height="12" rx="4" fill="#9fb4c8" stroke="#5f7184" stroke-width="2"/><circle cx="6" cy="2" r="11" fill="#c7d6e4" stroke="#5f7184" stroke-width="2.2"/><circle cx="6" cy="2" r="4" fill="#5f7184"/></svg>`;
+  let teacher = null, tHelpAt = 0, whistleAt = 0, tLookAt = 0, tCupOn = null;
+  function makeTeacher() {
+    const kd = makeKid('teacher', () => TEACHER, null);
+    kd.sc = 1.22;
+    const cup = document.createElement('div'); cup.className = 'yd-cup'; cup.innerHTML = CUP;
+    const wh = document.createElement('div'); wh.className = 'yd-whistle'; wh.innerHTML = WHISTLE;
+    kd.body.append(cup, wh); kd.cupEl = cup; kd.whEl = wh;
+    kd.extra = [[cup, 214, 326, 44], [wh, 150, 186, 46]];
+    kidLayout(kd);
+    return kd;
+  }
+  function* tWalk(kd, x, y, speed) {
+    if (kd.ay !== 556 || kd.attach) resetKid(kd);
+    kd.walking = true;
+    try {
+      for (;;) {
+        const dx = x - kd.x, dy = y - kd.y, d = Math.hypot(dx, dy), st = speed * DT / 1000;
+        if (d <= st || d < 1) break;
+        kd.x += dx / d * st; kd.y += dy / d * st;
+        if (Math.abs(dx) > 2) kd.face = dx > 0 ? 1 : -1;
+        yield;
+      }
+      kd.x = x; kd.y = y;
+    } finally { kd.walking = false; }
+  }
+  // she strolls slowly so she is always near where the child is playing
+  function dutySpot() {
+    if (game && TSPOT[game.eq]) return TSPOT[game.eq];
+    const gap = Math.abs((teacher.want || 0) - me.x);
+    if (!teacher.want || gap > Math.max(200, viewW * .5) || (gap < 80 && !me.walking)) {
+      const off = clamp(viewW * rand(.28, .36), 95, 320), side = me.x - off < 470 ? 1 : me.x + off > W - 120 ? -1 : Math.random() < .5 ? -1 : 1;
+      teacher.want = clamp(me.x + side * off, 470, W - 120);
+    }
+    return teacher.want;
+  }
+  function* tDuty() {
+    const kd = teacher;
+    for (;;) {
+      const x = dutySpot();
+      if (Math.abs(x - kd.x) > 30) yield* guard(tWalk(kd, x, T_Y, game ? 150 : 95), () => dutySpot() === x);
+      else {
+        // stand and watch her
+        if (!kd.walking && Math.abs(me.x - kd.x) > 20) { const f = me.x > kd.x ? 1 : -1; if (f !== kd.face) kd.face = f; }
+        yield* wait(500);
+        if (!game && Math.random() < .03) teacher.want = 0;
+      }
+    }
+  }
+  // her eyes follow the child
+  function teacherLook() {
+    if (NOW < tLookAt) return; tLookAt = NOW + 160;
+    const kd = teacher, s = kd.sc, hx = kd.x, hy = kd.y - (556 - 150) * K * s, m = headAt(me);
+    let dx = (m.x - hx) * kd.face, dy = m.y - hy; const d = Math.hypot(dx, dy) || 1, r = Math.min(3.2, d / 30);
+    dx = Math.round(dx / d * r * 2) / 2; dy = Math.round(dy / d * r * 2) / 2;
+    const on = !kd.pose;
+    if (on !== tCupOn) { tCupOn = on; kd.cupEl.classList.toggle('off', !on); }
+    const key = kd.key + '|' + dx + ',' + dy;
+    if (key === kd.pk) return; kd.pk = key;
+    kd.m.querySelectorAll('.pupil').forEach(p => p.setAttribute('transform', `translate(${dx} ${dy})`));
+  }
+  function tReact(emo, pose) {
+    if (!teacher) return;
+    setExpr(teacher, 'happy', 1400);
+    if (pose) tempPose(teacher, pose, 1100);
+    bubble(teacher, emo, false, 1500, true);
+  }
+  // when the child is stuck she points the way and thinks of the next step
+  function tHelp(wx, emo) {
+    if (!teacher || NOW < tHelpAt) return; tHelpAt = NOW + 6500;
+    if (!teacher.walking) teacher.face = wx > teacher.x ? 1 : -1;
+    tempPose(teacher, 'wave', 1800); setExpr(teacher, 'happy', 1800);
+    bubble(teacher, emo, true, 2600, true);
+  }
+  const ARROWS = ['➡️', '↘️', '⬇️', '↙️', '⬅️', '↖️', '⬆️', '↗️'];
+  const arrowFor = (dx, dy) => ARROWS[(Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) + 8) % 8];
+  function teacherTap() {
+    if (!teacher) return;
+    Sfx.tone(660, .12, 'sine', .08); Sfx.tone(880, .14, 'sine', .07, .1);
+    if (!teacher.walking) teacher.face = me.x > teacher.x ? 1 : -1;
+    if (Math.random() < .5) { tempPose(teacher, 'wave', 1200); setExpr(teacher, 'happy', 1200); }
+    else setExpr(teacher, 'wink', 1100);
+    bubble(teacher, pick(['😊', '⭐', '👋', '💖', '🌟']), false, 1300, true);
+  }
+  // now and then: a whistle, and the kids wave and run somewhere new (never during her game)
+  function blowWhistle() {
+    const kd = teacher; if (!kd) return;
+    kd.whEl.classList.add('on'); setExpr(kd, 'surprised', 1000);
+    [0, .16, .32].forEach(t => Sfx.tone(2100, .12, 'square', .025, t, 1.05));
+    later(1100, () => kd.whEl.classList.remove('on'));
+    later(650, () => {
+      if (game) return;
+      const busy = ['follow', 'pair', 'mate', 'chase', 'ball', 'seesaw'];
+      friends.forEach(F => {
+        if (busy.includes(F.kind) || (invite && invite.F === F)) return;
+        setTask(F, (function* () {
+          const c = F.kid; resetKid(c); tempPose(c, 'wave', 900); setExpr(c, 'happy', 900); bubble(c, '👋', false, 1000, true);
+          yield* wait(rand(200, 700));
+          yield* walk(c, clamp(cam + viewW / 2 + rand(-500, 500), 470, W - 90), rand(616, 662), 300);
+        })(), 'run');
+      });
+    });
+  }
+  function teacherTick() {
+    if (!teacher) return;
+    teacherLook();
+    if (!game && NOW > whistleAt && !teacher.walking) { whistleAt = NOW + rand(38000, 52000); blowWhistle(); }
+  }
 
   /* ================= touch ================= */
   function bindInput() {
@@ -1310,6 +1585,7 @@
         game.inp.isDown = false; game.inp.cur = null;
         if (e.type === 'pointercancel') return;
         if (!t.moved) {
+          if (tap.kid === 'teacher') { teacherTap(); return; }
           if ((tap.badge && tap.eq !== game.eq) || tap.door) { quitGame(); onTap(tap); return; }
           game.inp.taps.push(tap);
         } else game.inp.taps.push(Object.assign(tap, { swipe: true, dx: p.x - t.x0, dy: p.y - t.y0 }));
@@ -1325,16 +1601,17 @@
     if (!me) return;
     TT.Act.unhint();
     if (t.kid) {
+      if (t.kid === 'teacher') { teacherTap(); return; }
       if (t.kid === 'me') { if (!me.attach) { setExpr(me, 'giggle', 1000); giggle(); bubble(me, pick(['😆', '🤭', '😊']), false, 1100); tempPose(me, 'cheer', 700); } return; }
       const F = friends.find(F => F.def.id === t.kid); if (F) { tapFriend(F); return; }
     }
-    if (t.door) { camFree = false; me.task = (function* () { yield* walk(me, DOOR.x, 612, 320); Sfx.whoosh(); bubble(me, '🏫', true, 900); yield* wait(450); if (sec.classList.contains('active')) A.go('school'); })(); return; }
+    if (t.door) { camFree = false; meTask((function* () { yield* walk(me, DOOR.x, 612, 320); Sfx.whoosh(); bubble(me, '🏫', true, 900); yield* wait(450); if (sec.classList.contains('active')) later(0, () => A.go('school')); })()); return; }
     if (t.eq) { startGame(t.eq); return; }
     walkMe(t.wx, t.wy);
   }
 
   /* ================= the loop ================= */
-  const camWant = () => clampCam(game && game.live ? EQ[game.eq].x - viewW / 2 : me.x - viewW / 2);
+  const camWant = () => clampCam(game && game.live ? (FIT[game.eq] ? (typeof FIT[game.eq][0] === 'function' ? FIT[game.eq][0]() : FIT[game.eq][0]) : EQ[game.eq].x) - viewW / 2 : me.x - viewW / 2);
   function frame(t) {
     raf = requestAnimationFrame(frame);
     DT = Math.min(50, t - (lastT || t)) || 16; lastT = t; NOW = t;
@@ -1342,37 +1619,43 @@
       stepKid(me);
       if (game) stepGame();
       for (const F of friends) { stepKid(F.kid); friendLife(F); }
+      if (teacher) { stepKid(teacher); teacherTick(); }
       // swings
       for (const st of SW.seats) {
-        st.ph += DT * .0029;
-        if (!st.user) st.A *= Math.pow(.9975, DT);
-        if (st.A < .05) st.A = 0;
-        st.r = st.A * Math.sin(st.ph);
-        st.part.set(st.A ? `rotate(${f1(st.r)}deg)` : 'none');
+        if (st.hold == null) st.ph += DT * .0029;
+        if (!st.user) { st.A *= Math.pow(.9975, DT); if (st.A < 2.5) st.A = 2.5; }   // empty seats sway in the breeze
+        st.r = st.hold != null ? st.hold : st.A * Math.sin(st.ph);
+        st.part.set(`rotate(${f1(st.r)}deg)`);
       }
-      PLANK.set(`rotate(${f1(SS.a)}deg)`);
+      PLANK.set(`rotate(${f1(SS.a + Math.sin(NOW * .0016) * .7)}deg)`);   // a little wobble keeps it alive
       // roundabout
       const holding = game && game.eq === 'round' && game.inp.isDown;
       if (!holding) { RD.th += RD.w * DT; RD.w *= Math.pow(.99935, DT); }
+      if (!(game && game.eq === 'round') && Math.abs(RD.w) < .00025) RD.w = RD.w < 0 ? -.00025 : .00025;   // drifts round slowly
       if (Math.abs(RD.w) < 1e-5) RD.w = 0;
       PLAT.set(`scaleY(${RD.sq}) rotate(${f1((RD.th * 180 / Math.PI) % 360)}deg)`);
       // ball
       if (BALL.held) { const h = handsAt(BALL.held); BALL.x = h.x; BALL.y = h.y; }
       const bz = String(BALL.held ? +BALL.held.z + 1 : 100 + Math.round(Math.max(BALL.y, 560) / 2) + 2);
       if (bz !== BALL.z) { BALL.z = bz; BALL.part.el.style.zIndex = bz; }
-      BALL.part.set(`translate3d(${f1(BALL.x * k)}px,${f1(BALL.y * k)}px,0) rotate(${Math.round(BALL.spin) % 360}deg)`);
+      const rest = !BALL.held && !BALL.fly && !(game && game.eq === 'ball'), rk = rest ? Math.sin(NOW * .0035) : 0;   // resting ball rocks to and fro
+      BALL.part.set(`translate3d(${f1((BALL.x + rk * 1.6) * k)}px,${f1(BALL.y * k)}px,0) rotate(${Math.round(BALL.spin + rk * 14) % 360}deg)`);
       // kids
       for (const kd of allKids()) { kidTick(kd); kidApply(kd); }
+      // zoom to fit the piece she is playing on (phones in portrait); a one-off relayout, never per frame
+      if ((game && game.live && FIT[game.eq] ? game.eq : null) !== zoomEq) { const kOld = k; layout(); if (k !== kOld) { cam = camWant(); worldTf = ''; } }
       // camera
       if (!camFree || (game && game.live)) { const want = camWant(); cam += (want - cam) * Math.min(1, DT * .005); if (Math.abs(want - cam) < .3) cam = want; }
       applyWorld();
       glowTick(); inviteTick();
+      if (laters.length) { const due = laters.filter(l => NOW >= l[0]); laters = laters.filter(l => NOW < l[0]); due.forEach(l => l[1]()); }
       // she thinks of something to play when nothing is happening
       if (!game && !me.task && !me.walking && NOW - lastIn > 7500 && NOW > idleThink) {
         idleThink = NOW + 9000;
         const eq = invite ? invite.eq : Object.keys(EQ).filter(id => id !== 'door').sort((a, b) => Math.abs(EQ[a].x - me.x) - Math.abs(EQ[b].x - me.x))[Math.floor(Math.random() * 2)];
         bubble(me, ICON[eq], true, 2800); glow(eq, 4000);
         if (TT.Guide.usable(EQ[eq].el)) TT.Act.hint(EQ[eq].el, stage);
+        later(900, () => { if (!game) tHelp(EQ[eq].x, ICON[eq]); });
       }
     } catch (err) { console.error(err); }
   }
@@ -1385,6 +1668,7 @@
     TT.Act.unhint();
     if (world) world.querySelectorAll('.emote, .bp').forEach(n => n.remove());
     rings.forEach(o => o.kill());
+    laters = [];
   }
   A.SCENES.yard = {
     enter() {
@@ -1393,7 +1677,7 @@
       visit++;
       layout();
       // clean playground
-      allKids().forEach(kd => kd.el.remove()); friends = []; me = null;
+      allKids().forEach(kd => kd.el.remove()); friends = []; me = null; teacher = null; tCupOn = null;
       SW.seats.forEach(st => { st.user = null; st.A = 0; st.r = 0; });
       SS.a = 10; SS.users = 0; RD.th = 0; RD.w = 0; RD.riders = []; SD.users = 0; SL.user = MB.user = CL.user = HOPS.user = null;
       HEAP.el.innerHTML = ''; HEAP.set('scale(1)');
@@ -1413,9 +1697,11 @@
       b.kid.x = SL.x; b.kid.y = 618; setTask(b, tSlide(b), 'slide');
       c.kid.x = 462; c.kid.y = HOP_Y; setTask(c, tHop(c), 'hop');
       d.kid.x = 860; d.kid.y = 650; e.kid.x = 760; e.kid.y = 660; { const p = puppet(); setTask(e, p, 'pair'); e.lead = d; setTask(d, tChase(d, e, p), 'chase'); }
+      // the teacher on playground duty, cup of tea in hand
+      teacher = makeTeacher(); teacher.x = 620; teacher.y = T_Y; teacher.face = -1; teacher.task = tDuty();
       cam = clampCam(me.x - viewW * .3); camFree = false; worldTf = '';
       allKids().forEach(kidApply); applyWorld();
-      NOW = now(); lastIn = NOW; idleThink = NOW + 6000; inviteAt = NOW + 7000;
+      NOW = now(); lastIn = NOW; idleThink = NOW + 6000; inviteAt = NOW + 7000; whistleAt = NOW + 26000; tHelpAt = 0; tLookAt = 0;
       lastT = 0; raf = requestAnimationFrame(frame);
     },
     leave() { stopAll(); },
@@ -1423,5 +1709,5 @@
   };
 
   // for tests and grown-ups poking at the console
-  TT.Yard = { toClient, game: () => game, me: () => me, friends: () => friends, start: startGame, EQ, SW, SS, RD, SD, BALL: () => BALL, k: () => k, cam: () => cam };
+  TT.Yard = { toClient, game: () => game, me: () => me, teacher: () => teacher, whistle: () => blowWhistle(), friends: () => friends, start: startGame, EQ, SW, SS, RD, SD, BALL: () => BALL, k: () => k, cam: () => cam };
 })(window.TT);
