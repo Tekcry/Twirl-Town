@@ -525,3 +525,6 @@ svg { display: block; }
 .carousel.swapin { animation: swapin .3s ease-out; }
 @keyframes swapin { from { opacity: 0; transform: translateY(10px); } }
 .toolbar { transition: opacity .2s ease; }
+/* tools dim and brighten smoothly when their turn comes */
+.tool { transition: opacity .3s ease; }
+.tool.back { transition: transform .28s ease, opacity .3s ease; }

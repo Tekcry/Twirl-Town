@@ -125,6 +125,17 @@
   }
   // keep a tool's home spot/size in step with the screen
   function placeTool(t, o, pos) { Object.assign(o, pos); t.style.width = pos.w + 'px'; t.style.height = pos.h + 'px'; t.reset(); }
+  // a small progress bar that sits near the work, so slow changes are always visible (fill is a scaleX transform)
+  function bar(stage) {
+    const b = document.createElement('div'); b.className = 'bb-bar'; b.innerHTML = '<i></i>'; stage.appendChild(b);
+    const fill = b.firstChild;
+    return {
+      el: b,
+      at(x, y) { b.style.left = x + 'px'; b.style.top = y + 'px'; },
+      set(f) { fill.style.transform = `scaleX(${clamp(f, 0, 1).toFixed(3)})`; },
+      show(on) { b.classList.toggle('on', !!on); },
+    };
+  }
   const stagePt = (stage, elm, fx = .5, fy = .5) => { const s = stage.getBoundingClientRect(), r = elm.getBoundingClientRect(); return { x: r.left - s.left + r.width * fx, y: r.top - s.top + r.height * fy }; };
   const toClient = (stage, p) => { const s = stage.getBoundingClientRect(); return { x: s.left + p.x, y: s.top + p.y }; };
 
@@ -139,7 +150,6 @@
 @keyframes bbTw { 0%, 100% { transform: scale(.35); opacity: .5; } 50% { transform: scale(1.15); opacity: 1; } }
 .bb-in { transform-box: fill-box; transform-origin: center; animation: bbIn .25s ease-out; }
 @keyframes bbIn { from { transform: scale(0); } }
-.act .tool.bb-hide { visibility: hidden; }
 /* idle life on an inner wrapper (individual transform properties, so it never fights a reaction transform) */
 .act .bb-idle { width: 100%; height: 100%; }
 .act .tool:not(.held):not(.off) .bb-idle.bob { animation: bbBob 2.6s ease-in-out infinite; }
@@ -149,12 +159,22 @@
 @keyframes bbSway { 0%, 100% { rotate: -4deg; } 50% { rotate: 4deg; } }
 @keyframes bbFloat { 0%, 100% { translate: 0 0; rotate: -3deg; } 50% { translate: 0 -7px; rotate: 3deg; } }
 /* a "turn me" ring that circles round a knob or a dial */
-.act .bb-turn { position: absolute; z-index: 7; pointer-events: none; border-radius: 50%; border: 5px dashed rgba(255, 255, 255, .95); box-shadow: 0 0 0 3px rgba(255, 111, 181, .55); display: none; }
-.act .bb-turn.on { display: block; animation: bbTurn 2.2s linear infinite; }
-.act .bb-turn::after { content: ''; position: absolute; right: -9px; top: 22%; border: 9px solid transparent; border-bottom: 14px solid #ff5fa8; transform: rotate(18deg); }
-@keyframes bbTurn { to { rotate: -360deg; } }
+.act .bb-turn { position: absolute; z-index: 7; pointer-events: none; border-radius: 50%; border: 6px solid #ff6fb5; border-left-color: transparent; border-bottom-color: transparent; opacity: 0; transition: opacity .4s ease; }
+.act .bb-turn.on { opacity: .9; animation: bbTurn 1.8s ease-in-out infinite; }
+.act .bb-turn::after { content: ''; position: absolute; right: -12px; bottom: 2%; border: 10px solid transparent; border-top: 15px solid #ff6fb5; }
+@keyframes bbTurn { 0% { rotate: 40deg; } 60%, 100% { rotate: -50deg; } }
 .act .tool:not(.held) .bb-idle { filter: drop-shadow(0 5px 5px rgba(90, 40, 110, .22)); } /* shadow on the animated wrapper itself, never on a parent of something that animates */
 .lowfx .act .bb-idle, .lowfx .act .bb-turn.on { animation: none !important; }
+/* dimming, waking up and fading things are never instant */
+.act.teeth .tool, .act.bath .tool { transition: opacity .4s ease, filter .4s ease; }
+.act.teeth .tool.back, .act.bath .tool.back { transition: transform .28s ease, opacity .4s ease, filter .4s ease; }
+.act .tool.bb-hide { visibility: visible; opacity: 0 !important; pointer-events: none; }
+.act .bb-bar { position: absolute; z-index: 9; width: 92px; height: 14px; margin: -7px 0 0 -46px; border-radius: 8px; background: rgba(255,255,255,.85); box-shadow: 0 0 0 3px #ffb3d9; overflow: hidden; pointer-events: none; opacity: 0; transition: opacity .4s ease; }
+.act .bb-bar.on { opacity: 1; }
+.act .bb-bar i { position: absolute; inset: 0; border-radius: 8px; background: linear-gradient(90deg, #ff8fc7, #ffd24a); transform-origin: 0 50%; transform: scaleX(0); transition: transform .15s linear; }
+.bb-fadein { animation: bbFadeIn .5s ease-out backwards; }
+@keyframes bbFadeIn { from { opacity: 0; } }
+.bb-fadeout { transition: opacity .35s ease; opacity: 0 !important; }
 .lowfx .act .tool .bb-idle { filter: none; }
 `);
 
@@ -175,7 +195,8 @@
     const MOUTH = 'M118,174 Q150,168 182,174 Q180,197 150,198 Q120,197 118,174Z';
     const UPW = [8.5, 9, 10.5, 10.5, 9, 8.5], LOW = [7.5, 8, 8.5, 8.5, 8, 7.5];
     let teeth = [], foam = [], paste = 0, ses = deadSession, lastAct = 0, held = null;
-    let rub, lastNope = 0, scrubbed = 0, done = false;
+    let rub, lastNope = 0, scrubbed = 0, done = false, nearHead = false, nearCup = false, sip = 0, dirt0 = 1, sqT = 0;
+    const prog = bar(stage);
 
     const face = faceCtl(e => { charG.innerHTML = TT.renderCharacter(S(), { expr: e }); });
 
@@ -228,10 +249,11 @@
       `<path d="M52,31 L80,27 L80,38 L52,40 Z" fill="#ff8fc7" stroke="#d0569a" stroke-width="2.4" stroke-linejoin="round"/>` +
       Array.from({ length: 7 }, (_, i) => `<rect x="${6 + i * 6.8}" y="16" width="5.4" height="15" rx="2" fill="${i % 2 ? '#bfe6ff' : '#ffffff'}" stroke="#8fbad6" stroke-width="1"/>`).join('') +
       `<rect x="3" y="29" width="54" height="11" rx="5.5" fill="#ff8fc7" stroke="#d0569a" stroke-width="2.4"/>` +
+      `<path class="tb-pghost" d="M6,16 C4,8 13,5 17,10 C20,3 29,3 31,9 C34,3 43,4 45,10 C50,7 56,11 53,17 Z" fill="#ffffff" fill-opacity=".35" stroke="#ff6fb5" stroke-width="1.6" stroke-dasharray="3 3"/>` +
       `<g class="tb-paste" style="transform-origin:29px 18px;transform:scale(0)"><path d="M6,16 C4,8 13,5 17,10 C20,3 29,3 31,9 C34,3 43,4 45,10 C50,7 56,11 53,17 Z" fill="#ffffff" stroke="#8fd0f0" stroke-width="1.6"/>` +
       `<path d="M10,13 C16,8 23,14 29,9 C35,13 41,8 48,13" fill="none" stroke="#5fd3b0" stroke-width="2.6" stroke-linecap="round"/><path d="M14,10 C19,6 25,10 30,6" fill="none" stroke="#ff8fc7" stroke-width="1.8" stroke-linecap="round"/></g>`);
     const tubeArt = svgIcon('0 0 160 64',
-      `<path class="tb-squirt" d="M14,32 C2,30 -6,22 -12,30 C-16,36 -6,42 2,38" fill="none" stroke="#ffffff" stroke-width="7" stroke-linecap="round"/>` +
+      `<g class="tb-squirt"><path d="M4,32 C-2,46 8,64 2,84" fill="none" stroke="#8fd0f0" stroke-width="10" stroke-linecap="round"/><path d="M4,32 C-2,46 8,64 2,84" fill="none" stroke="#ffffff" stroke-width="6" stroke-linecap="round"/></g>` +
       `<g class="tb-tbody"><path d="M28,16 Q34,6 52,6 L146,4 L146,60 L52,58 Q34,58 28,48 Z" fill="#ffffff" stroke="#9fb7d6" stroke-width="2.5" stroke-linejoin="round"/>` +
       `<path d="M66,5.6 L104,4.9 L104,59.1 L66,58.4Z" fill="#7de3c4"/>` + at(TT.HEART, 85, 32, 20, '#ff6fb5') + at(TT.STAR, 122, 22, 6, '#ffd24a') + at(TT.STAR, 128, 42, 4, '#9fd8ff') +
       `<rect x="142" y="2" width="13" height="60" rx="3" fill="#e6eef8" stroke="#9fb7d6" stroke-width="2"/>` + L('M146,8 V56 M151,8 V56', '#9fb7d6', 1.4) + `</g>` +
@@ -239,47 +261,65 @@
       `<rect x="1" y="21" width="15" height="22" rx="4" fill="#ff8fc7" stroke="#d0569a" stroke-width="2.2"/>` + L('M5,25 V39 M9,25 V39', '#ffffff', 1.6, 'opacity=".6"'));
     const cupArt = svgIcon('0 0 80 100',
       `<path d="M10,14 L70,14 L63,92 Q40,99 17,92Z" fill="#e3f4ff" stroke="#8fbad6" stroke-width="3" stroke-linejoin="round"/>` +
-      `<path d="M13.5,40 Q40,47 66.5,40 L63,91 Q40,97 17,91Z" fill="#7cc8ff" opacity=".8"/>` +
+      `<path class="tb-cw" d="M13.5,40 Q40,47 66.5,40 L63,91 Q40,97 17,91Z" fill="#7cc8ff" opacity=".8"/>` +
       `<ellipse cx="40" cy="14" rx="30" ry="5.5" fill="#f4fbff" stroke="#8fbad6" stroke-width="3"/>` +
       L('M21,24 L24,84', '#ffffff', 4.5, 'opacity=".85"') + at(TT.HEART, 47, 66, 18, '#ff8fc7', '#d0569a', 1.5));
 
     const oBrush = { html: live(brushArt, 'sway'), cls: 'tb-brush', x: 0, y: 0, w: 180, h: 54, grab: [.145, .4] };
     const oTube = { html: live(tubeArt, 'bob'), cls: 'tb-tube', x: 0, y: 0, w: 140, h: 56, grab: [.06, .5] };
     const oCup = { html: live(cupArt, 'float'), cls: 'tb-cup', x: 0, y: 0, w: 64, h: 80, grab: [.5, .2] };
-    let overT = 0;
+    // hold the tube's nozzle on the bristles: the paste grows bit by bit while it squeezes
     oTube.down = p => { held = 'tube'; tube.classList.remove('glow'); look(p); };
-    oTube.move = p => {
-      look(p);
-      tube.classList.toggle('near', nearBrushHead(p));
-      if (nearBrushHead(p)) { if (!overT) overT = now(); else if (now() - overT > 280 && paste < .9) squeeze(); } else overT = 0;
-    };
-    oTube.up = p => { held = null; overT = 0; tube.classList.remove('near'); if (nearBrushHead(p) && paste < .9) { squeeze(); return true; } return false; };
+    oTube.move = p => { look(p); nearHead = act.cur === 0 && nearBrushHead(p); tube.classList.toggle('near', nearHead); };
+    oTube.up = () => { held = null; nearHead = false; tube.classList.remove('near', 'sq'); return false; };
     oBrush.down = p => { held = 'brush'; brush.classList.remove('glow'); rub = rubber(() => Noise.burst(rnd(3200, 4200), .13, .045, 1.4)); look(p); };
     oBrush.move = (p, d) => { look(p); brushAt(p, d); };
     oBrush.up = () => { held = null; return false; };
     oCup.down = p => { held = 'cup'; cup.classList.remove('glow'); look(p); };
-    oCup.move = p => { look(p); cup.classList.toggle('near', act.cur === 2 && !done && nearMouth(p, 95)); };
-    oCup.up = p => { held = null; cup.classList.remove('near'); if (act.cur === 2 && !done && nearMouth(p, 70)) { rinse(); return true; } return false; };
+    // hold the cup to her lips: the water level goes down as she sips
+    oCup.move = p => { look(p); nearCup = act.cur === 2 && !done && nearMouth(p, 80); cup.classList.toggle('near', act.cur === 2 && !done && nearMouth(p, 110)); cup.classList.toggle('sip', nearCup); };
+    oCup.up = () => { held = null; nearCup = false; cup.classList.remove('near', 'sip'); return false; };
     const brush = TT.Act.tool(stage, oBrush), tube = TT.Act.tool(stage, oTube), cup = TT.Act.tool(stage, oCup);
-    const pasteG = brush.querySelector('.tb-paste');
+    const pasteG = brush.querySelector('.tb-paste'), pGhost = brush.querySelector('.tb-pghost'), cupW = cup.querySelector('.tb-cw');
 
     function look(p) { const q = TT.Act.stageToSvg(svg, p.x, p.y); lookAt(svg, q); }
-    function nearBrushHead(p) { const h = stagePt(stage, brush, .145, .4), r = brush.getBoundingClientRect(); return Math.hypot(p.x - h.x, p.y - h.y) < Math.max(44, r.width * .2); }
+    // the tube is held just above the bristles (so the paste can be seen growing under its nozzle)
+    function nearBrushHead(p) { const h = headPt(), r = brush.getBoundingClientRect(); return Math.hypot(p.x - h.x, p.y - (h.y - squeezeLift())) < Math.max(48, r.width * .22); }
+    const squeezeLift = () => Math.max(26, brush.offsetHeight * .75);
     function nearMouth(p, px) { const m = TT.Act.svgToStage(svg, 150, 185); return Math.hypot(p.x - m.x, p.y - m.y) < px; }
     function setPaste(v) { paste = v; pasteG.style.transform = `scale(${v.toFixed(3)})`; }
-    function emote(e, opt = {}) { const p = TT.Act.svgToStage(svg, 196, 92); return TT.emote(stage, e, p.x, p.y, opt); }
-
-    // step 1: squeeze the tube over the brush
-    function squeeze() {
-      tube.classList.add('sq'); overT = 0;
-      Sfx.tone(300, .3, 'sine', .1, 0, .55); Noise.burst(600, .3, .05, 1.2);
-      pasteG.style.transition = 'transform .5s ease-out'; setPaste(1);
-      ses.later(() => { pasteG.style.transition = ''; tube.classList.remove('sq'); if (held !== 'tube') tube.reset(); }, 700);
-      if (act.cur === 0) {
-        act.step(1); face.flash('happy', 900);
-        ses.later(() => { emote('😁'); brush.classList.add('glow'); }, 600);
+    function setSip(v) { sip = v; cupW.style.transform = `scaleY(${(1 - .92 * v).toFixed(3)})`; }
+    // the bristles (where the tube's nozzle goes) and her mouth, for hints: placed so the faded copy sits exactly where the item will be
+    const headPt = () => stagePt(stage, brush, .145, .4);
+    const mouthPt = () => TT.Act.svgToStage(svg, 150, 185);
+    const tubeTo = () => { const h = headPt(); return { x: h.x + tube.offsetWidth * (.5 - .06), y: h.y - squeezeLift() }; };
+    const brushTo = () => { const m = mouthPt(); return { x: m.x + brush.offsetWidth * (.5 - .145), y: m.y + brush.offsetHeight * (.5 - .4) }; };
+    const cupTo = () => { const m = mouthPt(); return { x: m.x + cup.offsetWidth * .12, y: m.y + cup.offsetHeight * (.5 - .2) }; };
+    const cleanF = () => 1 - teeth.reduce((a, t) => a + t.dirt, 0) / dirt0;
+    // things that run every frame: squeezing the tube, sipping
+    function frame(dt) {
+      if (held === 'tube' && nearHead && paste < 1 && act.cur === 0) {
+        tube.classList.add('sq');
+        setPaste(Math.min(1, paste + dt * .75));
+        if (now() - sqT > 260) { sqT = now(); Noise.burst(600, .2, .035, 1.2); Sfx.tone(260 + paste * 200, .12, 'sine', .05, 0, 1.3); }
+        if (paste >= 1) squeezed();
+      } else if (held === 'tube') tube.classList.remove('sq');
+      if (held === 'cup' && nearCup && !done && act.cur === 2) {
+        setSip(Math.min(1, sip + dt / 1.3));
+        if (now() - sqT > 320) { sqT = now(); Sfx.tone(380 + sip * 160, .1, 'sine', .05, 0, .8); }
+        if (sip >= 1) rinse();
       }
     }
+    function emote(e, opt = {}) { const p = TT.Act.svgToStage(svg, 196, 92); return TT.emote(stage, e, p.x, p.y, opt); }
+
+    // step 1 done: a full blob of paste sits on the bristles
+    function squeezed() {
+      tube.classList.remove('sq'); pGhost.style.opacity = '0'; TT.Act.unhint();
+      Sfx.tone(300, .3, 'sine', .1, 0, .55);
+      act.step(1); face.flash('happy', 900); tube.classList.add('off');
+      ses.later(() => { emote('😁'); brush.classList.add('glow'); prog.set(0); placeBar(); prog.show(true); hintNext(); }, 600);
+    }
+    function placeBar() { const m = TT.Act.svgToStage(svg, 150, 214); prog.at(m.x, Math.min(m.y + 18, stage.clientHeight * .55)); }
 
     // step 2: real back-and-forth scrubbing cleans the teeth under the brush and makes foam
     function brushAt(p, d) {
@@ -311,6 +351,7 @@
       while (scrubbed > 9) { scrubbed -= 9; addFoam(q); }
       if (Math.random() < len * .012) fly(stage, p.x + rnd(-10, 10), p.y - 6, { dx: rnd(-50, 50), dy: rnd(-70, -30), ms: 650, cls: 'foamp', ease: 'ease-out' });
       setPaste(Math.max(.35, paste - len * .0004));
+      if (any) prog.set(cleanF());
       if (any && teeth.every(th => th.dirt <= 0)) allClean();
     }
     function dropBit(th) {
@@ -330,15 +371,16 @@
     }
     function shake() { svg.classList.remove('shake'); void svg.getBoundingClientRect(); svg.classList.add('shake'); Sfx.tone(380, .12, 'triangle', .06, 0, .8); Sfx.tone(380, .12, 'triangle', .06, .18, .8); }
     function allClean() {
-      act.step(2); Sfx.sparkle(); face.flash('happy', 1200);
-      ses.later(() => { emote('🥤', { think: true }); cup.classList.remove('off'); cup.classList.add('glow'); }, 700);
+      act.step(2); Sfx.sparkle(); face.flash('happy', 1200); TT.Act.unhint(); prog.set(1);
+      ses.later(() => prog.show(false), 500);
+      ses.later(() => { emote('🥤', { think: true }); brush.classList.add('off'); cup.classList.remove('off'); cup.classList.add('glow'); hintNext(); }, 700);
     }
 
     // step 3: swish the water, spit into the sink, then a sparkly smile
     function rinse() {
-      done = true; cup.classList.add('sip'); Sfx.tone(520, .25, 'sine', .08, 0, .6);
+      done = true; TT.Act.unhint(); Sfx.tone(520, .25, 'sine', .08, 0, .6);
       ses.later(() => {
-        cup.classList.remove('sip'); cup.reset(); cup.classList.add('off');
+        cup.classList.remove('sip', 'near'); cup.classList.add('off');
         svg.classList.remove('m-open'); svg.classList.add('m-puff'); face.base(null);
         foamG.style.opacity = '0';
         for (let i = 0; i < 9; i++) ses.later(() => Noise.burst(i % 2 ? 650 : 900, .16, .05, 2), i * 190);
@@ -360,7 +402,7 @@
       let s = `<path d="M124,177.5 Q150,173 176,177.5" fill="none" stroke="#ffffff" stroke-width="1.6" opacity=".9"/>`;
       [[133, 175, 4.5], [158, 174, 5.5], [145, 191, 4], [170, 189, 3.5]].forEach(([x, y, k], i) => { s += `<g style="animation-delay:${i * .25}s" class="bb-tw">${at(TT.SPARK, x, y, k, '#ffffff', '#bfe6ff', .8)}</g>`; });
       [[106, 132, 7], [196, 128, 6], [150, 212, 5]].forEach(([x, y, k], i) => { s += `<g style="animation-delay:${i * .3 + .1}s" class="bb-tw">${at(TT.SPARK, x, y, k, '#ffe066', '#f0b400', .8)}</g>`; });
-      shineG.innerHTML = s;
+      shineG.innerHTML = s; shineG.classList.remove('bb-fadein'); void shineG.getBoundingClientRect(); shineG.classList.add('bb-fadein');
       emote('🦷✨', { ms: 2300 });
       const p = TT.Act.svgToStage(svg, 150, 160);
       for (let i = 0; i < 5; i++) ses.later(() => TT.floaty(stage, i % 2 ? '💖' : '✨', p.x + rnd(-90, 90), p.y + rnd(-20, 40), 'up'), i * 160);
@@ -377,11 +419,9 @@
     // any touch counts as "busy", so the pointing hand only shows when she is left alone
     stage.addEventListener('pointerdown', () => { lastAct = now(); }, true);
     stage.addEventListener('pointermove', e => { if (e.buttons) lastAct = now(); }, true);
+    function hintNext() { if (!done) TT.Act.hint(act.cur === 0 ? tube : act.cur === 1 ? brush : cup, stage, act.cur === 0 ? tubeTo : act.cur === 1 ? brushTo : cupTo); }
     function hintTick() {
-      if (!done && !held && now() - lastAct > 4000) {
-        TT.Act.hint(act.cur === 0 ? tube : act.cur === 1 ? brush : cup, stage, act.cur === 0 ? brush : () => TT.Act.svgToStage(svg, 150, 185));
-        lastAct = now() + 4000;
-      }
+      if (!done && !held && now() - lastAct > 4000 && !TT.Guide.cur) { hintNext(); lastAct = now() + 4000; }
       ses.later(hintTick, 500);
     }
 
@@ -409,12 +449,14 @@
         stage.querySelectorAll('.bb-p,.emote').forEach(x => x.remove());
         svg.setAttribute('class', 'tb-svg m-open');
         foamG.innerHTML = ''; foamG.style.opacity = ''; shineG.innerHTML = '';
-        setPaste(0);
-        [brush, tube, cup].forEach(t => t.classList.remove('glow', 'off', 'sq', 'sip'));
+        setPaste(0); setSip(0); pGhost.style.opacity = ''; nearHead = nearCup = false; prog.show(false); prog.set(0);
+        [brush, tube, cup].forEach(t => t.classList.remove('glow', 'off', 'sq', 'sip', 'near'));
         cup.classList.add('off'); tube.classList.add('glow');
         act.step(0); face.reset(); face.base(null);
-        buildMouth(); layout();
+        buildMouth(); layout(); dirt0 = teeth.reduce((a, t) => a + t.dirt, 0) || 1;
+        ses.loop(frame);
         ses.later(() => { emote('🦷😬', { think: true, ms: 2200 }); face.flash('yuck', 900); }, 500);
+        ses.later(() => { if (act.cur === 0 && !held) hintNext(); }, 1400);
         ses.later(hintTick, 500);
       },
       leave() { ses.end(); TT.Act.unhint(); face.reset(); },
@@ -436,9 +478,12 @@
 .act.teeth.land .tb-sink { left: 35%; right: 35%; top: 70%; height: 21%; }
 .act.teeth .tb-bub { fill: #fff; stroke: #cfe6ff; stroke-width: .7; opacity: .93; }
 .act.teeth .tb-foam { transition: opacity .9s; }
-.act.teeth .tb-puff, .act.teeth .tb-spit { display: none; }
-.act.teeth .m-puff .tb-open, .act.teeth .m-spit .tb-open { display: none; }
-.act.teeth .m-puff .tb-puff, .act.teeth .m-spit .tb-spit { display: inline; }
+.act.teeth .tb-open, .act.teeth .tb-puff, .act.teeth .tb-spit { transition: opacity .3s ease; }
+.act.teeth .tb-puff, .act.teeth .tb-spit { opacity: 0; }
+.act.teeth .m-puff .tb-open, .act.teeth .m-spit .tb-open { opacity: 0; }
+.act.teeth .m-puff .tb-puff, .act.teeth .m-spit .tb-spit { opacity: 1; }
+.act.teeth .tb-pghost { transition: opacity .4s ease; }
+.act.teeth .tb-cw { transform-box: fill-box; transform-origin: 50% 100%; transition: transform .12s linear; }
 .act.teeth .tb-puff .ck { transform-box: fill-box; transform-origin: center; animation: tbPuff .3s ease-in-out infinite alternate; }
 .act.teeth .tb-puff .ck2 { animation-delay: -.3s; }
 @keyframes tbPuff { from { transform: scale(.86); } to { transform: scale(1.1); } }
@@ -446,13 +491,14 @@
 @keyframes tbLean { 50% { transform: translateY(5px); } }
 .act.teeth .shake .tb-head { animation: tbShake .6s ease; }
 @keyframes tbShake { 20% { transform: translateX(-5px); } 40% { transform: translateX(5px); } 60% { transform: translateX(-4px); } 80% { transform: translateX(3px); } }
-.act.teeth .tb-tube .tb-squirt { display: none; }
-.act.teeth .tb-tube.sq .tb-squirt { display: inline; }
+.act.teeth .tb-tube .tb-squirt { opacity: 0; transition: opacity .2s; }
+.act.teeth .tb-tube.sq .tb-squirt { opacity: 1; }
 .act.teeth .tb-tube.sq .tb-tbody { transform-box: fill-box; transform-origin: 100% 50%; animation: tbSq .7s ease; }
 @keyframes tbSq { 45% { transform: scale(.9, .62); } }
 .act.teeth .tb-cup svg { transition: transform .3s; transform-origin: 50% 20%; }
 .act.teeth .tb-cup.near svg { transform: rotate(-16deg); }
 .act.teeth .tb-cup.sip svg { transform: rotate(-38deg); }
+.act.teeth .tb-tube.sq .tb-tbody { animation-iteration-count: infinite; }
 .act.teeth .tb-brush.use svg { animation: tbJig .1s linear infinite alternate; }
 @keyframes tbJig { from { transform: translate(-3px, 1px) rotate(-2deg); } to { transform: translate(3px, -1px) rotate(2deg); } }
 .act.teeth .tb-tube.near .tb-tbody { transform-box: fill-box; transform-origin: 100% 50%; transform: scale(.96, .85); transition: transform .2s; }
@@ -489,7 +535,8 @@
       `<svg class="bt-svg" viewBox="20 40 260 380" preserveAspectRatio="xMidYMax meet">` +
       `<defs><clipPath id="btBody"><rect x="-200" y="-100" width="700" height="404"/></clipPath><clipPath id="btIn"><ellipse cx="150" cy="282" rx="167" ry="19.5"/></clipPath></defs>` +
       `<g class="bt-tubback">${tubBack}</g><g class="bt-char" clip-path="url(#btBody)"></g><g class="bt-mud"></g><g class="bt-soap"></g><g class="bt-drops"></g>` +
-      `<g clip-path="url(#btIn)"><rect class="bt-water" x="-30" y="${EMPTY}" width="360" height="60" fill="#8ad4ff" opacity=".62"/><path class="bt-surf" fill="none" stroke="#ffffff" stroke-width="2.4" opacity=".75"/></g>` +
+      `<g clip-path="url(#btIn)"><rect class="bt-water" x="-30" y="${EMPTY}" width="360" height="60" fill="#8ad4ff" opacity=".62"/><path class="bt-surf" fill="none" stroke="#ffffff" stroke-width="2.4" opacity=".75"/>` +
+      `<path class="bt-fullg" d="M-30,${FULL} Q150,${FULL + 7} 330,${FULL}" fill="none" stroke="#3d9fe0" stroke-width="3" stroke-dasharray="7 6"/></g>` +
       `<path class="bt-stream" d="M244,247 L244,300" fill="none" stroke="#8fd3ff" stroke-width="5" stroke-linecap="round" stroke-dasharray="6 5"/>` +
       `<g class="bt-bubs"></g><g class="bt-towel"></g><g class="bt-front">${tubFront}</g>${tapArt}<g class="bt-shine"></g></svg>`;
     const svg = stage.querySelector('.bt-svg'), charG = svg.querySelector('.bt-char'), mudG = svg.querySelector('.bt-mud'), soapG = svg.querySelector('.bt-soap'),
@@ -497,11 +544,13 @@
       towelG = svg.querySelector('.bt-towel'), shineG = svg.querySelector('.bt-shine'), tapG = svg.querySelector('.bt-tapg'),
       knob = svg.querySelector('.bt-knob'), dropsG = svg.querySelector('.bt-drops');
     const turnRing = document.createElement('div'); turnRing.className = 'bb-turn'; stage.appendChild(turnRing);
+    const prog = bar(stage), fullG = svg.querySelector('.bt-fullg');
+    const showBar = f => { prog.set(f); prog.show(true); };
     const planks = stage.querySelectorAll('.bt-plank');
 
     let overMud = false, ses = deadSession, level = EMPTY, filling = false, pouring = false, held = null, lastAct = 0, done = false;
     let tapAng = 0, tapDrag = null, wet = [];
-    let muds = [], soap = [], bubbles = 0, foamAmt = 0, bubDebt = 0, rub, soapDebt = 0, lastGig = 0, nozzle = null, washed = false;
+    let soapN = 1, muds = [], soap = [], bubbles = 0, foamAmt = 0, bubDebt = 0, rub, soapDebt = 0, lastGig = 0, nozzle = null, washed = false;
     const waterSnd = Noise.loop(900, .7), showerSnd = Noise.loop(2600, .5);
 
     // in the bath she wears just her pink swimsuit (the base leotard) and her hair bow
@@ -553,7 +602,7 @@
       e.stopPropagation(); Sfx.init(); Sfx.pop(); bubbles--;
       const st = stage.getBoundingClientRect(), x = e.clientX - st.left, y = e.clientY - st.top;
       for (let i = 0; i < 4; i++) fly(stage, x, y, { cls: 'foamp', dx: rnd(-40, 40), dy: rnd(-40, 10), ms: 400, ease: 'ease-out', scale: .4 });
-      b.remove();
+      b.classList.remove('bb-in'); b.classList.add('bt-popb'); setTimeout(() => b.remove(), 260);
     });
 
     /* ---------- tools ---------- */
@@ -639,15 +688,16 @@
       if (!m || !len) return;
       using(sponge);
       m.dirt = Math.max(0, m.dirt - len * .0065);
-      m.g.setAttribute('opacity', (m.dirt * .9 + (m.dirt > 0 ? .1 : 0)).toFixed(2));
+      m.g.style.opacity = (m.dirt * .9 + (m.dirt > 0 ? .1 : 0)).toFixed(2);
+      showBar(1 - muds.reduce((a, q) => a + q.dirt, 0) / muds.length);
       soapDebt += len;
       while (soapDebt > 14) { soapDebt -= 14; addSoap(m.x + rnd(-m.r, m.r), m.y + rnd(-m.r, m.r) * .8); }
       if (t - lastGig > 1600 && Math.random() < .03) { lastGig = t; face.flash('giggle', 800); giggle(); if (Math.random() < .5) emote('😆'); }
       if (m.dirt <= 0) {
-        m.g.remove(); for (let i = 0; i < 3; i++) addSoap(m.x + rnd(-4, 4), m.y + rnd(-3, 3));
+        const mg = m.g; mg.style.opacity = '0'; setTimeout(() => mg.remove(), 450); for (let i = 0; i < 3; i++) addSoap(m.x + rnd(-4, 4), m.y + rnd(-3, 3));
         const p = toClient(stage, TT.Act.svgToStage(svg, m.x, m.y)); TT.sparkle(p.x, p.y, 7); Sfx.tone(1500, .1, 'sine', .07);
         if (muds.every(m => m.dirt <= 0)) {
-          act.step(3); Sfx.sparkle(); face.flash('happy', 1000);
+          act.step(3); Sfx.sparkle(); face.flash('happy', 1000); TT.Act.unhint(); soapN = soap.length || 1; showBar(0);
           ses.later(() => { emote('🚿', { think: true }); shower.classList.remove('off'); shower.classList.add('glow'); }, 700);
         }
       }
@@ -660,7 +710,7 @@
     // after the shower she is dripping wet: little drops all over that the towel soaks up
     const WET = [[150, 92], [112, 128], [190, 124], [128, 176], [176, 182], [108, 236], [194, 234], [150, 252]];
     function addDrops() {
-      dropsG.innerHTML = WET.map(([x, y], i) => `<g class="bt-dropw" style="animation-delay:${(i * .21).toFixed(2)}s"><path d="M${x},${y - 8} Q${x + 6},${y + 1} ${x},${y + 5} Q${x - 6},${y + 1} ${x},${y - 8}Z" fill="#8fd3ff" stroke="#4aa6e0" stroke-width="1.4"/>${C(x - 1.8, y - 1, 1.4, '#ffffff')}</g>`).join('');
+      dropsG.innerHTML = WET.map(([x, y], i) => `<g class="bb-fadein" style="animation-delay:${(i * .08).toFixed(2)}s"><g class="bt-dropw" style="animation-delay:${(i * .21).toFixed(2)}s"><path d="M${x},${y - 8} Q${x + 6},${y + 1} ${x},${y + 5} Q${x - 6},${y + 1} ${x},${y - 8}Z" fill="#8fd3ff" stroke="#4aa6e0" stroke-width="1.4"/>${C(x - 1.8, y - 1, 1.4, '#ffffff')}</g></g>`).join('');
       wet = WET.map(([x, y], i) => ({ x, y, w: 1, el: dropsG.children[i] }));
     }
     function towelAt(c, d) {
@@ -670,17 +720,19 @@
       wet.forEach(w => {
         if (w.w <= 0 || Math.hypot(c.x - w.x, c.y - w.y) > 34) return;
         any = true; w.w = Math.max(0, w.w - len * .018); w.el.setAttribute('opacity', Math.max(0, w.w).toFixed(2));
-        if (w.w <= 0) { w.el.remove(); const p = toClient(stage, TT.Act.svgToStage(svg, w.x, w.y)); TT.sparkle(p.x, p.y, 5); Sfx.tone(1400 + Math.random() * 300, .08, 'sine', .05); }
+        if (w.w <= 0) { const we = w.el; we.style.transition = 'opacity .3s'; we.style.opacity = '0'; setTimeout(() => we.remove(), 320); const p = toClient(stage, TT.Act.svgToStage(svg, w.x, w.y)); TT.sparkle(p.x, p.y, 5); Sfx.tone(1400 + Math.random() * 300, .08, 'sine', .05); }
       });
       if (!any) return;
       using(towel, 220);
       if (Math.random() < .08) Noise.burst(rnd(500, 800), .16, .04, .8);
       if (now() - lastGig > 1500 && Math.random() < .05) { lastGig = now(); face.flash('giggle', 800); giggle(); }
       wet = wet.filter(w => w.w > 0);
+      showBar(1 - wet.reduce((a, w) => a + w.w, 0) / WET.length);
       if (!wet.length) dry();
     }
     function dry() {
-      done = true; towel.classList.add('bb-hide');
+      done = true; towel.classList.add('bb-hide'); TT.Act.unhint(); showBar(1); setTimeout(() => prog.show(false), 500);
+      towelG.classList.remove('bb-fadein'); void towelG.getBoundingClientRect(); towelG.classList.add('bb-fadein');
       // terry bumps sit behind the towel so only a soft scalloped edge peeks out
       const bumps = [[86, 136], [93, 115], [106, 99], [122, 89], [140, 84], [160, 84], [178, 89], [194, 99], [207, 115], [214, 136], [104, 256], [116, 256], [184, 256], [196, 256]]
         .map(([x, y]) => C(x, y, 6, '#ffb8dc', '#d0569a', 'stroke-width="1.8"')).join('');
@@ -697,7 +749,7 @@
         face.base('love');
         let s = '';
         [[92, 92, 8], [212, 110, 7], [96, 210, 6], [206, 214, 7], [150, 52, 6], [124, 128, 4], [182, 168, 4]].forEach(([x, y, k], i) => { s += `<g style="animation-delay:${i * .17}s" class="bb-tw">${at(TT.SPARK, x, y, k, i % 2 ? '#ffffff' : '#ffe066', '#f0b400', .8)}</g>`; });
-        shineG.innerHTML = s;
+        shineG.innerHTML = s; shineG.classList.remove('bb-fadein'); void shineG.getBoundingClientRect(); shineG.classList.add('bb-fadein');
         emote('🛁💖', { ms: 2300 });
         const p = TT.Act.svgToStage(svg, 150, 150);
         for (let i = 0; i < 6; i++) ses.later(() => TT.floaty(stage, i % 2 ? '💖' : '✨', p.x + rnd(-110, 110), p.y + rnd(-30, 60), 'up'), i * 150);
@@ -730,7 +782,7 @@
       if (!turn) return;
       setKnob(Math.min(110, tapAng + turn));
       tapDrag.tick += turn; if (tapDrag.tick > 22) { tapDrag.tick = 0; Sfx.tone(rnd(1100, 1300), .025, 'square', .03); }
-      if (tapAng > 18 && !filling) { filling = true; tapG.classList.add('on'); turnRing.classList.remove('on'); face.flash('surprised', 600); }
+      if (tapAng > 18 && !filling) { filling = true; tapG.classList.add('on'); turnRing.classList.remove('on'); face.flash('surprised', 600); TT.Act.unhint(); }
     });
     const tapUp = () => { tapDrag = null; };
     tapG.addEventListener('pointerup', tapUp); tapG.addEventListener('pointercancel', tapUp);
@@ -752,8 +804,9 @@
         waterSnd.vol(.025 + .05 * rate); stream.classList.add('on'); stream.style.strokeWidth = (2.5 + 3 * rate).toFixed(1);
         if (level > FULL) {
           level = Math.max(FULL, level - dt * 9 * rate); drawWater(); face.show('happy');
+          showBar((EMPTY - level) / (EMPTY - FULL));
           if (level <= FULL && act.cur === 0) {
-            stopFill(); act.step(1); Sfx.sparkle(); face.base(null);
+            stopFill(); act.step(1); Sfx.sparkle(); face.base(null); fullG.classList.remove('on'); showBar(0);
             ses.later(() => { emote('😊'); bottle.classList.remove('off'); bottle.classList.add('glow'); }, 400);
           }
         }
@@ -765,10 +818,10 @@
         if (dropT <= 0) { dropT = .06; const lv = TT.Act.svgToStage(svg, 0, level).y; fly(stage, nozzle.x + rnd(-3, 3), nozzle.y, { cls: 'pinkdrop', dy: Math.max(30, lv - nozzle.y), ms: 420 }); }
         if (glugT <= 0) { glugT = .32; Sfx.tone(rnd(260, 330), .12, 'sine', .07, 0, .7); }
         const nx = q(nozzle).x;
-        foamAmt += dt * .34; bubDebt += dt * 18;
+        foamAmt += dt * .34; bubDebt += dt * 18; if (act.cur === 1) showBar(foamAmt);
         while (bubDebt > 1) { bubDebt--; addBubble(Math.random() < .65 ? nx + rnd(-60, 60) : rnd(rimL, rimR)); }
         if (foamAmt >= 1 && act.cur === 1) {
-          act.step(2); Sfx.sparkle(); face.flash('love', 1200);
+          act.step(2); Sfx.sparkle(); face.flash('love', 1200); TT.Act.unhint(); showBar(0);
           ses.later(() => { emote('🫧😍'); sponge.classList.remove('off'); sponge.classList.add('glow'); }, 600);
         }
       }
@@ -786,8 +839,9 @@
             b.el.remove(); return false;
           });
           if (!washed && soap.some(b => b.life < 1)) { washed = true; face.flash('happy', 1500); emote('💦😊'); }
+          showBar(1 - soap.reduce((a, b) => a + Math.max(0, b.life), 0) / soapN);
           if (!soap.length) {
-            act.step(4); Sfx.sparkle(); face.flash('happy', 1000); addDrops();
+            act.step(4); Sfx.sparkle(); face.flash('happy', 1000); addDrops(); TT.Act.unhint(); showBar(0);
             [bottle, sponge, shower].forEach(t => t.classList.add('off'));
             ses.later(() => { emote('🥶', { think: true }); towel.classList.remove('off'); towel.classList.add('glow'); }, 600);
           }
@@ -808,9 +862,9 @@
           () => TT.Act.svgToStage(svg, 222, 240),
           () => TT.Act.svgToStage(svg, 232, 262),
           () => { const m = muds.find(q => q.dirt > .05); return m ? TT.Act.svgToStage(svg, m.x, m.y) : null; },
-          () => { const b = soap.find(q => q.life > 0); return TT.Act.svgToStage(svg, b ? b.x : 150, b ? b.y - 30 : 150); },
+          () => { const b = soap.find(q => q.life > 0), p = TT.Act.svgToStage(svg, b ? b.x : 150, b ? b.y - 40 : 150); return { x: p.x + shower.offsetWidth * .04, y: p.y + shower.offsetHeight * .2 }; },
           () => { const w = wet.find(q => q.w > 0); return TT.Act.svgToStage(svg, w ? w.x : 150, w ? w.y : 150); }][act.cur];
-        if (tgt) { TT.Act.hint(tgt, stage, dest); if (act.cur === 0) { tapG.classList.add('glow'); turnRing.classList.add('on'); } }
+        if (tgt) { if (act.cur === 0) { TT.Act.hint(tgt, stage); tapG.classList.add('glow'); turnRing.classList.add('on'); } else TT.Act.hint(tgt, stage, dest); }
         lastAct = now() + 4000;
       }
       ses.later(hintTick, 500);
@@ -833,6 +887,7 @@
       // the "turn me" ring round the tap's knob
       const k = TT.Act.svgToStage(svg, 262, 220), k2 = TT.Act.svgToStage(svg, 262 + 30, 220), rr = Math.max(34, k2.x - k.x);
       Object.assign(turnRing.style, { left: (k.x - rr) + 'px', top: (k.y - rr) + 'px', width: rr * 2 + 'px', height: rr * 2 + 'px' });
+      const bp = TT.Act.svgToStage(svg, 150, 392); prog.at(bp.x, bp.y);
       // the duck waits on the rim of the tub
       const dw = land ? 84 : 66, rp = TT.Act.svgToStage(svg, land ? 6 : 48, 290);
       duck.classList.remove('float');
@@ -848,6 +903,7 @@
         stage.querySelectorAll('.bb-p,.emote').forEach(x => x.remove());
         bubG.innerHTML = ''; soapG.innerHTML = ''; towelG.innerHTML = ''; shineG.innerHTML = ''; dropsG.innerHTML = ''; wet = [];
         tapDrag = null; setKnob(0); tapG.classList.remove('on', 'glow'); stream.classList.remove('on'); turnRing.classList.remove('on');
+        fullG.classList.add('on'); prog.show(false); prog.set(0); soapN = 1;
         [bottle, sponge, shower, towel, duck].forEach(t => t.classList.remove('glow', 'off', 'tip', 'float', 'bb-hide'));
         [bottle, sponge, shower, towel].forEach(t => t.classList.add('off'));
         act.step(0); face.reset(); face.base(null);
@@ -856,7 +912,7 @@
         layout(); requestAnimationFrame(layout);
         ses.loop(frame);
         ses.later(() => { emote('🛁', { think: true, ms: 2200 }); tapG.classList.add('glow'); turnRing.classList.add('on'); }, 600);
-        ses.later(() => { if (act.cur === 0 && !filling && !tapDrag) TT.Act.hint(knob, stage, () => TT.Act.svgToStage(svg, 222, 240)); }, 1600);
+        ses.later(() => { if (act.cur === 0 && !filling && !tapDrag) TT.Act.hint(knob, stage); }, 1600);
         ses.later(hintTick, 500);
       },
       leave() { ses.end(); filling = false; tapDrag = null; waterSnd.stop(); showerSnd.stop(); TT.Act.unhint(); face.reset(); },
@@ -892,6 +948,11 @@
 @keyframes btFlow { to { stroke-dashoffset: -11; } }
 .act.bath .bt-sp { fill: #fff; stroke: #cfe6ff; stroke-width: .8; }
 .act.bath .bt-b { cursor: pointer; }
+.act.bath .bt-m { transition: opacity .2s linear; }
+.act.bath .bt-fullg { opacity: 0; transition: opacity .5s ease; }
+.act.bath .bt-fullg.on { opacity: .6; }
+.act.bath .bt-popb { transform-box: fill-box; transform-origin: center; animation: btPop .25s ease-out forwards; }
+@keyframes btPop { to { transform: scale(1.5); opacity: 0; } }
 .act.bath .bt-wrap { transform-box: fill-box; transform-origin: 50% 30%; animation: btRub .25s ease-in-out infinite alternate; transition: opacity .4s; }
 .act.bath .bt-wrap.off { opacity: 0; }
 @keyframes btRub { from { transform: translateX(-4px) rotate(-2deg); } to { transform: translateX(4px) rotate(2deg); } }

@@ -84,6 +84,11 @@
 @keyframes bdSway { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg); } }
 @keyframes bdTick { 0%, 100% { transform: rotate(-2.5deg); } 50% { transform: rotate(2.5deg); } }
 .sleep .bd-later { opacity: .5; }
+/* nothing pops: things fade between states */
+.sleep #bdTeddy, .sleep #bdBook, .sleep #bdChain, .sleep #bdClock, .sleep #bdPj, .sleep #bdLie, .sleep #bdBedTeddy { transition: opacity .4s ease; }
+.sleep #bdLieGhost, .sleep #bdBlanketGhost { transition: opacity .5s ease; pointer-events: none; }
+.sleep .bd-lon { transition: opacity .45s ease; }
+.sleep #bdLampGlow { transition: opacity .6s ease; }
 .sleep .bd-sway { transform-box: view-box; transform-origin: 104px 552px; animation: bdChain 2.4s ease-in-out infinite; }
 .sleep .bd-chain.pull .bd-sway { animation: none; }
 @keyframes bdChain { 0%, 100% { transform: rotate(-5deg); } 50% { transform: rotate(5deg); } }
@@ -163,15 +168,16 @@
     s += TT.H.SYM(ln(arm, o, 30) + ln(arm, f, 25) + e(93, 324, 13.5, 6.5, pk, pd, 2.2, 'transform="rotate(10 93 324)"'));
     return s;
   }
-  function lampArt(on) {
+  function lampArt() { return `<g class="wg"><g>${lampLayer(false)}</g><g class="bd-lon">${lampLayer(true)}</g><rect x="0" y="440" width="150" height="220" fill="transparent"/></g>`; }
+  function lampLayer(on) {
     const sc = on ? '#ffe7a3' : '#c7b4dc', so = on ? '#e0a94a' : '#9a86b6';
-    let s = `<g class="wg">`;
+    let s = '';
     s += eo(70, 646, 38, 9, '#c9a7ff', 3) + r(64, 548, 12, 98, 6, '#fff4fa', '#d8c0d8', 2.4);
     if (on) s += c(70, 548, 26, '#fff6c8', 'none', 0, 'opacity=".9"');
     s += p('M34,468 Q70,458 106,468 L130,552 Q70,566 10,552 Z', sc, so, 3);
     s += ln('M22,540 Q70,550 118,540', on ? '#ffcf6a' : '#b39fcc', 3) + ln('M40,476 Q70,469 100,476', '#ffffff', 3, 'opacity=".55"');
     s += sh(STAR, 70, 512, 11, on ? '#ffffff' : '#e5dcf0', 'none', 0, 'opacity=".8"');
-    return s + `<rect x="0" y="440" width="150" height="220" fill="transparent"/></g>`;
+    return s;
   }
   function clockArt() {
     let s = `<g class="wg">`;
@@ -323,8 +329,10 @@
     <g id="bdBook" data-hit="book">${bookArt()}</g>
     <g id="bdChain" class="bd-chain" data-hit="chain">${chainArt(BEAD)}</g>
     <g id="bdBedWrap"><g id="bdBed" data-hit="bed">${bedArt()}</g>
+      <g id="bdLieGhost" opacity="0"></g>
       <g id="bdLie" data-hit="lie" style="display:none"><g class="bl-act"><g class="bl-body"></g></g></g>
       <g id="bdBedTeddy" data-hit="lie"></g>
+      <g id="bdBlanketGhost" opacity="0"></g>
       <g id="bdBlanket" data-hit="blanket"></g></g>
     <g id="bdGirl" data-hit="girl"><g class="bd-spin"><g class="bd-breath"><g class="bd-act"><g class="bd-body"></g></g></g></g></g>
     <g id="bdPj" data-hit="pj"><g class="wg">${pjFolded()}<rect x="-80" y="-56" width="160" height="104" fill="transparent"/></g></g>
@@ -338,7 +346,7 @@
   svg.innerHTML = sceneMarkup();
   const $ = id => svg.querySelector('#' + id);
   const girlG = $('bdGirl'), lieG = $('bdLie'), bedTedG = $('bdBedTeddy'), blanketG = $('bdBlanket'), pjG = $('bdPj'), tedG = $('bdTeddy');
-  const lampG = $('bdLamp'), clockG = $('bdClock'), bookG = $('bdBook'), darkEl = $('bdDark'), arrowG = $('bdArrowG'), chainG = $('bdChain');
+  const lampG = $('bdLamp'), clockG = $('bdClock'), bookG = $('bdBook'), darkEl = $('bdDark'), chainG = $('bdChain');
   const drawChain = y => { chainG.innerHTML = chainArt(y); };
 
   /* ================= state ================= */
@@ -374,17 +382,24 @@
     if (!inBed) {
       girlG.querySelector('.bd-body').innerHTML = `<g transform="scale(${(GK * face).toFixed(3)} ${GK}) translate(-150 -556)">${TT.renderRig(st, { expr: ex }, 'bdrig')}${pjOn ? pjOverlay() : ''}<rect x="70" y="40" width="160" height="520" fill="transparent"/></g>`;
       TT.poseRig(girlG, walkPh, walkAmt);
-    } else {
-      const ch = TT.renderCharacter(st, { expr: ex }) + (pjOn ? pjOverlay() : '');
-      lieG.querySelector('.bl-body').innerHTML =
-        `<g transform="translate(${HEADX} ${NECKY}) scale(${LK} ${LK * SQ}) translate(-150 -215)"><g clip-path="url(#bdClipB)">${ch}</g></g>` +
-        `<g transform="translate(${HEADX} ${HEADY}) scale(${LK}) translate(-150 -138)"><g clip-path="url(#bdClipH)">${ch}${lids()}</g></g>`;
-    }
+    } else lieG.querySelector('.bl-body').innerHTML = lieMarkup(st, ex, true);
     lookAt(look.x, look.y);
+  }
+  function lieMarkup(st, ex, withLids) {
+    const ch = TT.renderCharacter(st, { expr: ex }) + (pjOn ? pjOverlay() : '');
+    return `<g transform="translate(${HEADX} ${NECKY}) scale(${LK} ${LK * SQ}) translate(-150 -215)"><g clip-path="url(#bdClipB)">${ch}</g></g>` +
+      `<g transform="translate(${HEADX} ${HEADY}) scale(${LK}) translate(-150 -138)"><g clip-path="url(#bdClipH)">${ch}${withLids ? lids() : ''}</g></g>`;
   }
   function placeGirl() { girlG.setAttribute('transform', `translate(${gx.toFixed(1)} ${gy.toFixed(1)}) scale(${gsc.toFixed(3)})`); TT.poseRig(girlG, walkPh, walkAmt); }
   function drawBlanket() { blanketG.innerHTML = blanketArt(Math.round(blanketT)); }
-  function drawLamp() { lampG.innerHTML = lampArt(lampOn); $('bdLampGlow').setAttribute('opacity', lampOn ? .75 : 0); }
+  // dragging redraws at most once a frame
+  let blRaf = 0;
+  function drawBlanketSoon() { if (!blRaf) blRaf = requestAnimationFrame(() => { blRaf = 0; drawBlanket(); }); }
+  function drawLamp() {
+    if (!lampG.querySelector('.bd-lon')) lampG.innerHTML = lampArt();
+    lampG.querySelector('.bd-lon').style.opacity = lampOn ? 1 : 0;
+    $('bdLampGlow').style.opacity = lampOn ? .75 : 0;
+  }
   function drawBedTeddy() {
     bedTedG.innerHTML = teddyIn ? `<g transform="translate(556 714) rotate(-8)">${teddyArt(.86, true)}</g>` : '';
   }
@@ -461,7 +476,7 @@
   // where each thing has to go
   function dest() {
     return {
-      pj: girlG, bed: () => toStage(HEADX, 760), tuck: () => toStage(HEADX, HEADY + 30), teddy: () => toStage(HEADX + 95, HEADY + 10),
+      pj: girlG, bed: () => toStage(HEADX, 760), tuck: () => toStage(HEADX, TUCK + 10), teddy: () => toStage(556, 690),
       story: () => toStage(HEADX - 20, HEADY + 90), lamp: () => toStage(104, PULL + 30), alarm: () => toStage(HEADX + 30, HEADY - 10),
       reading: () => { if (!bookEl) return null; const b = bookEl.getBoundingClientRect(), sr = stage.getBoundingClientRect(); return { x: b.left - sr.left + b.width * .22, y: b.bottom - sr.top - b.height * .2 }; },
     }[phase];
@@ -491,7 +506,11 @@
     clockG.classList.toggle('bd-later', !['alarm', 'waking', 'done'].includes(ph));
     chainG.style.pointerEvents = ['lamp', 'sleep'].includes(ph) ? '' : 'none';
     bookG.style.pointerEvents = ['lamp', 'sleep', 'alarm', 'waking', 'done'].includes(ph) ? 'none' : '';
-    arrowG.innerHTML = ph === 'tuck' ? `<g class="bd-arrow"><text x="${HEADX}" y="${blanketT + 96}" text-anchor="middle" font-size="64">⬆️</text></g>` : '';
+    const lg = $('bdLieGhost'), bg = $('bdBlanketGhost');
+    if (ph === 'bed' && !lg.firstChild) lg.innerHTML = lieMarkup(rs(), 'happy', false);
+    if (ph === 'tuck' && !bg.firstChild) bg.innerHTML = blanketArt(TUCK);
+    lg.style.opacity = ph === 'bed' ? .32 : 0;
+    bg.style.opacity = ph === 'tuck' ? .38 : 0;
     lastNudge = 0;
   }
   function idleLife() {
@@ -524,7 +543,7 @@
   /* ================= step 1: pyjamas ================= */
   function wearPj() {
     setPhase('change'); TT.Act.unhint();
-    pjG.style.display = 'none';
+    pjG.style.opacity = 0; later(() => { pjG.style.display = 'none'; }, 400);
     anim(girlG.querySelector('.bd-spin'), 'twirl', 950); Sfx.whoosh();
     later(() => { pjOn = true; drawChars(); poofAt(gx, gy - 280); Sfx.poof(); }, 230);
     later(() => { sparkleAt(gx, gy - 300, 18); Sfx.sparkle(); setExpr('happy', 900); }, 950);
@@ -554,23 +573,23 @@
   }
   function landed() {
     inBed = true; girlG.style.display = 'none'; girlG.style.opacity = 1;
-    lieG.style.display = ''; face = 1; drawChars(); drawBlanket();
+    lieG.style.opacity = 0; lieG.style.display = ''; face = 1; drawChars(); drawBlanket();
+    requestAnimationFrame(() => requestAnimationFrame(() => { lieG.style.opacity = 1; }));
     anim(lieG.querySelector('.bl-act'), 'boing', 720); anim($('bdBed').querySelector('.bd-bedg'), 'bd-bedbounce', 640);
     snd.boing(); poofAt(HEADX, 760);
     later(() => { setExpr('happy', 1100); sparkleAt(HEADX, HEADY - 40, 10); }, 500);
     setPhase('tuck');
-    later(() => { if (phase !== 'tuck') return; emote('🥶', 2000, true); later(() => phase === 'tuck' && TT.Act.hint(blanketG.querySelector('.bd-handle'), stage, () => toStage(HEADX, HEADY + 30)), 600); }, 1500);
+    later(() => { if (phase !== 'tuck') return; emote('🥶', 2000, true); later(() => phase === 'tuck' && TT.Act.hint(blanketG.querySelector('.bd-handle'), stage, () => toStage(HEADX, TUCK + 10)), 600); }, 1500);
   }
   let swishAt = 0;
   function moveBlanket(T) {
-    blanketT = clamp(T, TUCK, FOLD); drawBlanket();
-    const a = arrowG.querySelector('text'); if (a) a.setAttribute('y', blanketT + 96);
+    blanketT = clamp(T, TUCK, FOLD); drawBlanketSoon();
     const now = performance.now(); if (now - swishAt > 260) { swishAt = now; Sfx.tone(260 + (FOLD - blanketT), .18, 'sine', .04, 0, 1.3); }
     if (blanketT <= TUCK + 14) tucked();
   }
   function tucked() {
     if (phase !== 'tuck') return;
-    blanketT = TUCK; drawBlanket(); setPhase('tucked'); TT.Act.unhint();
+    const b0 = blanketT; tween(220, t => { blanketT = lerp(b0, TUCK, ease(t)); drawBlanket(); }); setPhase('tucked'); TT.Act.unhint();
     Sfx.sparkle(); sparkleAt(HEADX, TUCK, 16);
     setExpr('happy', 1600); emote('😊', 1600);
     ['💕', '💖'].forEach((x, i) => later(() => floatAt(x, HEADX + (i ? 60 : -60), TUCK - 40, 'up'), i * 200));
@@ -579,7 +598,9 @@
 
   /* ================= step 3: teddy ================= */
   function giveTeddy() {
-    teddyIn = true; tedG.style.display = 'none'; drawBedTeddy(); setPhase('cuddle'); TT.Act.unhint();
+    teddyIn = true; tedG.style.opacity = 0; later(() => { tedG.style.display = 'none'; }, 400);
+    bedTedG.style.opacity = 0; drawBedTeddy(); requestAnimationFrame(() => requestAnimationFrame(() => { bedTedG.style.opacity = 1; }));
+    setPhase('cuddle'); TT.Act.unhint();
     snd.squeak(); poofAt(556, 680); anim(lieG.querySelector('.bl-act'), 'giggle', 1100);
     setExpr('love', 2000); later(() => emote('🥰', 1800), 200);
     ['💗', '💕', '💖'].forEach((x, i) => later(() => floatAt(x, 500 + i * 30, 660, 'up'), 250 + i * 180));
@@ -888,8 +909,9 @@
     stage.querySelectorAll('.emote, .bp').forEach(x => x.remove());
     pjOn = false; inBed = false; blanketT = FOLD; teddyIn = false; lampOn = true; drowsy = 0; page = 0; turning = false; tmpExpr = undefined;
     gx = 900; gy = GY; gsc = 1; face = -1; walkAmt = 0; walkPh = 0;
-    girlG.style.display = ''; girlG.style.opacity = 1; lieG.style.display = 'none';
-    pjG.style.display = ''; pjG.setAttribute('transform', `translate(${PJ.x} ${PJ.y})`);
+    girlG.style.display = ''; girlG.style.opacity = 1; lieG.style.display = 'none'; lieG.style.opacity = 1;
+    $('bdLieGhost').innerHTML = ''; $('bdBlanketGhost').innerHTML = ''; $('bdLieGhost').style.opacity = 0; $('bdBlanketGhost').style.opacity = 0;
+    pjG.style.display = ''; pjG.style.opacity = 1; tedG.style.opacity = 1; bedTedG.style.opacity = 1; pjG.setAttribute('transform', `translate(${PJ.x} ${PJ.y})`);
     tedG.style.display = ''; tedG.setAttribute('transform', `translate(${TED.x} ${TED.y})`);
     bookG.style.opacity = 1; bookG.removeAttribute('transform'); clockG.removeAttribute('transform'); clockG.querySelector('.wg').classList.remove('ring', 'glow');
     drawChain(BEAD); chainG.classList.remove('pull', 'glow');

@@ -135,6 +135,25 @@
   .tool.wob .ck-ti { animation: ckwob .25s ease; }
   @keyframes ckwob { 30% { transform: rotate(-14deg); } 70% { transform: rotate(10deg); } }
   .tool.gone, .ck-gone { display: none !important; }
+  /* nothing pops in or out: tools dim, fade and grow back smoothly */
+  .ck-layer .tool { transition: opacity .4s ease, filter .4s ease; }
+  .ck-layer .tool.back { transition: transform .28s ease, opacity .4s ease, filter .4s ease; }
+  .ck-vanish { opacity: 0 !important; scale: .85; transition: opacity .3s ease, scale .3s ease !important; pointer-events: none !important; }
+  .ck-fin { animation: ckFin .45s ease-out backwards; }
+  @keyframes ckFin { from { opacity: 0; } }
+  .ck-fout { opacity: 0 !important; transition: opacity .3s ease !important; pointer-events: none !important; }
+  .ck-layer.fade { opacity: 0; transition: opacity .26s ease; }
+  .ck-layer.fade > * { pointer-events: none; }
+  .ck-flm { opacity: 0; transform: scale(.55); transition: opacity .4s ease, transform .4s ease; }
+  .ck-flm.on { opacity: 1; transform: none; }
+  .ck-ghostp { opacity: .32; }
+  .ck-fade { transition: opacity .45s ease; }
+  .ck-bar { position: absolute; z-index: 12; width: 96px; height: 14px; margin: -7px 0 0 -48px; border-radius: 8px; background: rgba(255,255,255,.92); box-shadow: 0 0 0 3px #ffb3d9; overflow: hidden; pointer-events: none !important; opacity: 0; transition: opacity .4s ease; }
+  .ck-bar.on { opacity: 1; }
+  .ck-bar i { position: absolute; inset: 0; background: linear-gradient(90deg, #ff8fc7, #ffd24a); transform-origin: 0 50%; transform: scaleX(0); transition: transform .15s linear; }
+  .ck-hotl { position: absolute; inset: 0; opacity: 0; transition: opacity .5s ease; pointer-events: none; }
+  .ck-hotl.on { opacity: 1; }
+  .ck-hotl svg { width: 100%; height: 100%; display: block; overflow: visible; }
   /* glow without a filter (a filter around animating parts is redrawn every frame on older iPads) */
   .ckg { animation: ckglow 1s ease-in-out infinite; }
   .ckg::before { content: ''; position: absolute; inset: -16%; z-index: -1; border-radius: 50%; background: radial-gradient(closest-side, rgba(255,224,102,.9), rgba(255,224,102,0)); pointer-events: none; }
@@ -168,8 +187,8 @@
   .ck-spr { width: 8px; height: 3px; border-radius: 2px; }
   .ck-puff { position: absolute; border-radius: 50%; z-index: 9; pointer-events: none; filter: blur(1.5px); }
   .ck-conf { position: absolute; width: 9px; height: 14px; border-radius: 2px; z-index: 30; pointer-events: none; }
-  .ck-stream { position: absolute; z-index: 6; width: 11px; border-radius: 0 0 8px 8px; display: none; pointer-events: none; box-shadow: inset -3px 0 0 rgba(0,0,0,.08); }
-  .ck-stream.on { display: block; }
+  .ck-stream { position: absolute; z-index: 6; width: 11px; border-radius: 0 0 8px 8px; opacity: 0; pointer-events: none; box-shadow: inset -3px 0 0 rgba(0,0,0,.08); transition: opacity .15s ease; }
+  .ck-stream.on { opacity: 1; }
   .ck-card { position: absolute; z-index: 6; border-radius: 50%; border: 6px solid #fff; display: grid; place-items: center; cursor: pointer; touch-action: manipulation;
     box-shadow: 0 7px 0 rgba(150,90,170,.25), 0 10px 18px rgba(120,60,140,.18); transition: transform .2s, opacity .3s; }
   .ck-card span { font-size: var(--fs, 48px); line-height: 1; filter: drop-shadow(0 3px 0 rgba(0,0,0,.12)); pointer-events: none; }
@@ -192,8 +211,8 @@
   .ck-in { animation: ckin .45s cubic-bezier(.3,1.6,.5,1); }
   @keyframes ckin { from { transform: scale(.3) translateY(-30px); opacity: 0; } }
   .ck-knob, .ck-lever, .ck-switch, .ck-ohand { cursor: grab; touch-action: none; }
-  .karr { display: none; }
-  .ck-knob.ckg .karr { display: inline; animation: ckarr 1.4s ease-in-out infinite; transform-box: view-box; transform-origin: 30px 30px; }
+  .karr { opacity: 0; transition: opacity .4s ease; }
+  .ck-knob.ckg .karr { opacity: 1; animation: ckarr 1.4s ease-in-out infinite; transform-box: view-box; transform-origin: 30px 30px; }
   @keyframes ckarr { 0% { transform: rotate(-40deg); opacity: 0; } 30% { opacity: 1; } 100% { transform: rotate(40deg); opacity: 0; } }
   .ck-knob.ckg .kw { animation: ckknob 1.4s ease-in-out infinite; transform-box: view-box; transform-origin: 30px 30px; }
   @keyframes ckknob { 50% { transform: rotate(28deg); } }
@@ -402,12 +421,14 @@
     const rr = small ? 66 : 84, ri = rr - 12;
     let s = (small ? orr(160, 92, 76, 18, 9, '#7cc8ff', 'stroke-width="3"') : orr(4, 88, 30, 24, 10, '#c9a7ff', 'stroke-width="3"') + orr(166, 88, 30, 24, 10, '#c9a7ff', 'stroke-width="3"')) +
       C(100, 100, rr, '#dfe5f1', '#9aa4bc', 'stroke-width="4"') + C(100, 100, ri, '#b9c2d6');
-    if (W.water) s += C(100, 100, ri - 2, mix('#bfe6ff', '#9fd6ff', W.hot || 0), '', 'opacity=".95"');
+    if (W.water) s += C(100, 100, ri - 2, mix('#bfe6ff', '#9fd6ff', W.hot || 0), '', `opacity="${(.95 * Math.min(1, W.water)).toFixed(2)}"`);
     if (W.sauce !== undefined) s += C(100, 100, ri - 2, mix('#ffb0a0', '#d8342a', W.sauce), '', `opacity="${(.25 + .75 * W.sauce).toFixed(2)}"`);
     if (W.toms) { const r = seeded(6); for (let i = 0; i < W.toms; i++) s += piece('tomato', 100 + (r() - .5) * ri * 1.2, 100 + (r() - .5) * ri * 1.2, 1.6 * (1 - (W.sauce || 0) * .55), r() * 360); }
     if (W.pasta) {
-      const r = seeded(3), c = W.cook || 0;
-      for (let i = 0; i < 14; i++) { const x = 100 + (r() - .5) * ri, y = 100 + (r() - .5) * ri, a = r() * 6.28, l = 40; s += c < .5 ? L(`M${(x - Math.cos(a) * l / 2).toFixed(1)},${(y - Math.sin(a) * l / 2).toFixed(1)} l${(Math.cos(a) * l).toFixed(1)},${(Math.sin(a) * l).toFixed(1)}`, '#f6d36a', 4.5) : L(`M${x - 20},${y} q10,${-12 * c} 20,0 t20,0`, '#f9e2a0', 4.5); }
+      const r = seeded(3), c = W.cook || 0, col = mix('#f6d36a', '#f9e2a0', c);
+      let g = '';
+      for (let i = 0; i < 14; i++) { const x = 100 + (r() - .5) * ri, y = 100 + (r() - .5) * ri, a = r() * 360; g += `<path d="M${(x - 20).toFixed(1)},${y.toFixed(1)} q10,${(-12 * c).toFixed(1)} 20,0 t20,0" transform="rotate(${(a * (1 - c)).toFixed(0)} ${x.toFixed(1)} ${y.toFixed(1)})" fill="none" stroke="${col}" stroke-width="4.5" stroke-linecap="round"/>`; }
+      s += `<g opacity="${Math.min(1, W.pasta).toFixed(2)}">${g}</g>`;
     }
     if (W.hot > .5 && W.water) { const r = seeded(2); for (let i = 0; i < 9 * W.hot; i++) s += C(100 + (r() - .5) * ri * 1.4, 100 + (r() - .5) * ri * 1.4, 3 + r() * 4, 'none', '#ffffff', 'stroke-width="2" opacity=".8"'); }
     return `<svg viewBox="0 0 240 200">${s}</svg>`;
@@ -419,7 +440,7 @@
   const timerSvg = (f, green) => `<svg viewBox="0 0 60 60">${C(30, 30, 28, '#ffffff', '#c2407e', 'stroke-width="3"')}${C(30, 30, 21, 'none', '#ffe1f0', 'stroke-width="12"')}${green ? `<circle cx="30" cy="30" r="21" fill="none" stroke="#8fe08a" stroke-width="12" stroke-dasharray="${(CIRC * (green[1] - green[0])).toFixed(1)} 999" transform="rotate(${-90 + green[0] * 360} 30 30)"/>` : ''}<circle cx="30" cy="30" r="21" fill="none" stroke="#ff6fb5" stroke-width="7" stroke-dasharray="${(CIRC * clamp(f, 0, 1)).toFixed(1)} 999" transform="rotate(-90 30 30)"/>${L(`M30,30 L${(30 + Math.sin(f * 6.283) * 17).toFixed(1)},${(30 - Math.cos(f * 6.283) * 17).toFixed(1)}`, '#5a3d6e', 3)}${C(30, 30, 3.4, '#5a3d6e')}</svg>`;
   // a baking tray (300x200) with 6 cookie spots
   const SPOTS = [[60, 64], [150, 64], [240, 64], [60, 140], [150, 140], [240, 140]];
-  const traySvg = (cookies, b) => `<svg viewBox="0 0 300 200">${orr(4, 10, 292, 184, 22, '#cfd6e6', 'stroke-width="3"')}${R(16, 22, 268, 160, 16, '#e3e8f3')}${SPOTS.map(([x, y], i) => cookies[i] ? cookieG(b, cookies[i].spr, x, y, 1.15) : C(x, y, 22, 'none', '#c2cadc', 'stroke-width="3" stroke-dasharray="4 6"')).join('')}</svg>`;
+  const traySvg = (cookies, b) => `<svg viewBox="0 0 300 200">${orr(4, 10, 292, 184, 22, '#cfd6e6', 'stroke-width="3"')}${R(16, 22, 268, 160, 16, '#e3e8f3')}${SPOTS.map(([x, y], i) => cookies[i] ? cookieG(b, cookies[i].spr, x, y, 1.15) : `<g opacity=".3">${cookieG(0, [], x, y, 1.15)}</g>`).join('')}</svg>`;
   // pizza oven (300x260): mouth arch x 92..208, y 120..226; timer ring at (150,70)
   const pizzaOvenSvg = () => {
     let bricks = ''; for (let r = 0; r < 6; r++) for (let c = 0; c < 7; c++) { const x = 34 + c * 38 + (r % 2) * 19, y = 70 + r * 26; if (x < 270) bricks += R(x, y, 30, 18, 5, '#f09a7e', '', 'opacity=".55"'); }
@@ -452,7 +473,7 @@
   // sink (300x200): basin centre (150,110)
   const sinkSvg = () => `<svg viewBox="0 0 300 200">${orr(4, 30, 292, 166, 28, '#e7dcf5', 'stroke-width="4"')}${P('M40,70 Q40,56 56,56 L244,56 Q260,56 260,70 L254,168 Q254,180 240,180 L60,180 Q46,180 46,168 Z', '#b9c2d6', '#9aa4bc', 'stroke-width="4"')}${C(150, 168, 8, '#7a8298')}${L('M136,36 L136,8 Q136,0 150,0 L196,0 Q206,0 206,12 L206,26', '#dfe5f1', 9)}${orr(194, 24, 24, 12, 5, '#c9a7ff')}</svg>`;
   // colander (200x130) with optional pasta
-  const colanderSvg = (pasta, cook = 1) => `<svg viewBox="0 0 200 130">${orr(2, 30, 30, 16, 8, '#ff8fc7', 'stroke-width="3"')}${orr(168, 30, 30, 16, 8, '#ff8fc7', 'stroke-width="3"')}${P('M22,34 Q24,120 100,122 Q176,120 178,34 Z', '#7cc8ff', '#4f9ad6', 'stroke-width="3"')}${[[60, 60], [80, 70], [100, 74], [120, 70], [140, 60], [70, 92], [100, 100], [130, 92]].map(([x, y]) => C(x, y, 4, '#d6efff')).join('')}${E(100, 34, 78, 16, '#bfe6ff', '#4f9ad6', 'stroke-width="3"')}${pasta ? `<g transform="translate(0 -24)">${spagG(cook, 0, 0)}</g>` : ''}</svg>`;
+  const colanderSvg = (pasta, cook = 1, a = 1) => `<svg viewBox="0 0 200 130">${orr(2, 30, 30, 16, 8, '#ff8fc7', 'stroke-width="3"')}${orr(168, 30, 30, 16, 8, '#ff8fc7', 'stroke-width="3"')}${P('M22,34 Q24,120 100,122 Q176,120 178,34 Z', '#7cc8ff', '#4f9ad6', 'stroke-width="3"')}${[[60, 60], [80, 70], [100, 74], [120, 70], [140, 60], [70, 92], [100, 100], [130, 92]].map(([x, y]) => C(x, y, 4, '#d6efff')).join('')}${E(100, 34, 78, 16, '#bfe6ff', '#4f9ad6', 'stroke-width="3"')}${pasta ? `<g transform="translate(0 -24)" opacity="${a.toFixed(2)}">${spagG(cook, 0, 0)}</g>` : ''}</svg>`;
   // a glass (80x130)
   const glassSvg = (lvl, col, straw) => `<svg viewBox="0 0 80 130">${straw ? `<g transform="rotate(12 40 60)">${R(36, -16, 9, 110, 4.5, '#ffffff', '#ff6fb5', 'stroke-width="2"')}${L('M36,-4 L45,6 M36,16 L45,26 M36,36 L45,46', '#ff6fb5', 4)}</g>` : ''}${lvl > 0 ? P(`M${14 + 4 * (1 - lvl)},${120 - 100 * lvl} L${66 - 4 * (1 - lvl)},${120 - 100 * lvl} L62,120 Q40,126 18,120 Z`, col) + E(40, 120 - 100 * lvl, 26 - 4 * (1 - lvl), 4, shade(col, .3)) : ''}${P('M10,14 L70,14 L62,122 Q40,128 18,122 Z', 'rgba(220,240,255,.3)', '#8fc0e6', 'stroke-width="3"')}${L('M20,24 L25,110', '#ffffff', 4, 'opacity=".7"')}</svg>`;
 
@@ -504,7 +525,7 @@
     Ch.giggle = () => { Ch.setExpr('giggle', 1300); Ch.fx('giggle', 900); K.giggle(); Ch.say(pick(['😆', '🤭', '😂', '🥰'])); };
     Ch.isOn = p => { const v = TT.Act.stageToSvg(svg, p.x, p.y); return Math.hypot((v.x - 150) / 70, (v.y - 128) / 76) < 1 || (v.x > 100 && v.x < 200 && v.y > 196 && v.y < 318); };
     Ch.layout = b => box(wrap, b);
-    Ch.show = on => { wrap.style.display = on ? '' : 'none'; if (!on) { Ch.unthink(); if (bub) { bub.remove(); bub = null; } } };
+    Ch.show = on => { fadeShow(wrap, on); if (!on) { Ch.unthink(); if (bub) { bub.remove(); bub = null; } } };
     Ch.reset = () => { Ch.expr = null; Ch.look = null; Ch.unthink(); if (bub) { bub.remove(); bub = null; } };
     return Ch;
   }
@@ -570,7 +591,7 @@
       const tH = H - tableTop, pw = port ? Math.min(W * .74, 300) : Math.min(W * .34, 380);
       return (D.g = { W, H, port, k, tableTop, tH, pw, pcx: W / 2, pcy: tableTop + tH * (port ? .36 : .42), fs: pw * .36 });
     };
-    D.show = on => { wrap.style.display = table.style.display = on ? '' : 'none'; if (!on && bubble) { bubble.remove(); bubble = null; } };
+    D.show = on => { fadeShow(wrap, on); fadeShow(table, on); if (!on && bubble) { bubble.remove(); bubble = null; } };
     D.reset = () => { D.expr = null; D.mouthV = 0; D.chewing = false; D.busy = false; D.cheer = false; D.lookPt = null; };
     return D;
   }
@@ -582,8 +603,12 @@
   .ck-cav::after { content: ''; position: absolute; left: 4%; right: 4%; bottom: 12%; height: 5px; border-radius: 3px; background: repeating-linear-gradient(90deg, #c8c0d8 0 6px, transparent 6px 14px); }
   .ck-oglow { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 65%, rgba(255,190,80,.85), rgba(255,130,40,.3) 60%, transparent 80%); opacity: 0; transition: opacity .6s; }
   .ck-oven.hot .ck-oglow { opacity: 1; animation: ckfade 1s ease-in-out infinite alternate; }
-  .ck-otray { position: absolute; left: 10%; right: 10%; bottom: 6%; height: 62%; display: none; }
-  .ck-otray.in { display: block; }
+  .ck-otray { position: absolute; left: 10%; right: 10%; bottom: 6%; height: 62%; opacity: 0; transition: opacity .4s ease; }
+  .ck-otray.ck-tghost { opacity: .32; }
+  .ck-otray.in { opacity: 1; }
+  .ck-dghost { position: absolute; left: 6.2%; top: 26.5%; width: 87.6%; height: 67%; z-index: 1; pointer-events: none; opacity: 0; transition: opacity .5s ease; }
+  .ck-dghost svg { width: 100%; height: 100%; display: block; }
+  .ck-oven.open.shut .ck-dghost { opacity: .32; }
   .ck-otray svg { width: 100%; height: 100%; }
   .ck-odoor { position: absolute; left: 6.2%; top: 26.5%; width: 87.6%; height: 67%; transform-origin: 50% 100%; transition: transform .55s ease; cursor: pointer; z-index: 2; }
   .ck-odoor svg, .ck-dial svg, .ck-otimer svg { width: 100%; height: 100%; display: block; }
@@ -626,7 +651,31 @@
   let R0 = null;          // the current cooking run
   let cur = null;         // what the child should do next: { el, to }
   let relayout = () => { }, G = null, raf = 0, lastLook = 0;
-  const later = fn => { if (raf) return; raf = requestAnimationFrame(() => { raf = 0; fn(); }); };
+  // redraws while dragging: at most one per frame and no more than ~20 a second
+  let lastLater = 0, laterT = 0;
+  const later = fn => {
+    if (raf || laterT) return;
+    const wait = 50 - (performance.now() - lastLater);
+    const run = () => { lastLater = performance.now(); fn(); };
+    if (wait > 0) laterT = setTimeout(() => { laterT = 0; raf = requestAnimationFrame(() => { raf = 0; run(); }); }, wait);
+    else raf = requestAnimationFrame(() => { raf = 0; run(); });
+  };
+  // fade something out, then hide (or remove) it
+  const vanish = (e, rm) => { if (!e) return; e.classList.add('ck-vanish'); setTimeout(() => { e.classList.remove('ck-vanish'); if (rm) e.remove(); else e.classList.add('gone'); }, 320); };
+  const isGone = e => e.classList.contains('gone') || e.classList.contains('ck-vanish');
+  // show (fade in) something that was hidden
+  const unhide = e => { e.classList.remove('gone', 'ck-vanish'); e.classList.remove('ck-fin'); void e.offsetWidth; e.classList.add('ck-fin'); setTimeout(() => e.classList.remove('ck-fin'), 500); };
+  // show / hide by display, with a fade either way
+  function fadeShow(e, on) {
+    clearTimeout(e._fadeT);
+    if (on) { if (e.style.display === 'none' || e.classList.contains('ck-fout')) { e.classList.remove('ck-fout'); e.style.display = ''; e.classList.remove('ck-fin'); void e.offsetWidth; e.classList.add('ck-fin'); e._fadeT = setTimeout(() => e.classList.remove('ck-fin'), 500); } }
+    else if (e.style.display !== 'none') { e.classList.add('ck-fout'); e._fadeT = setTimeout(() => { e.style.display = 'none'; e.classList.remove('ck-fout'); }, 320); }
+  }
+  // a little progress bar near the work (the fill is a scaleX transform)
+  function bar() {
+    const b = div('ck-bar', '<i></i>', layer), f = b.firstChild;
+    return { el: b, at(x, y) { b.style.left = x + 'px'; b.style.top = y + 'px'; }, set(v) { f.style.transform = `scaleX(${clamp(v, 0, 1).toFixed(3)})`; }, show(on) { b.classList.toggle('on', !!on); } };
+  }
 
   function geo() {
     const W = st.clientWidth, H = st.clientHeight, port = W < H * .95;
@@ -680,13 +729,13 @@
   function hintNow() {
     if (!cur || !R0 || R0.hold || document.querySelector('#s-cook .tool.held')) return;
     R0.lastHint = Date.now();
-    TT.Act.hint(cur.el, st, cur.to);
+    TT.Act.hint(cur.hel || cur.el, st, cur.to);
   }
-  function want(el, to, also = []) {
+  function want(el, to, also = [], hel) {
     if (!R0) return;
     if (to === undefined && el && el._to) to = el._to;
     if (cur && cur.el && cur.el !== el) cur.el.classList.remove('glow', 'ckg');
-    cur = el ? { el, to } : null;
+    cur = el ? { el, to, hel } : null;
     R0.tools.forEach(t => { if (!t._free) t.classList.toggle('off', t !== el && !also.includes(t)); });
     TT.Act.unhint();
     if (!el) return;
@@ -751,7 +800,7 @@
         if (over !== tilted) { tilted = over; t.classList.toggle('tilt', over); if (!over) stop(); }
         if (over && !iv) iv = T.every(50, tick);
       },
-      up() { stop(); tilted = false; t.classList.remove('tilt'); return false; },
+      up() { stop(); tilted = false; t.classList.remove('tilt'); return t.classList.contains('ck-vanish'); },
     });
     function tick() {
       if (!last || fin) return;
@@ -795,13 +844,13 @@
       if (cracks < 3) return;
       busy = true;
       const r = t.getBoundingClientRect(), sr = st.getBoundingClientRect(), ex = r.left - sr.left + r.width / 2, ey = r.top - sr.top + r.height / 2, m = o.mouth();
-      t.classList.add('gone');
+      vanish(t);
       [-1, 1].forEach(sd => { const h = div('ck-pt', `<svg viewBox="0 0 60 40" width="44" height="30">${P('M4,4 Q4,36 30,36 Q56,36 56,4 L46,10 L38,2 L30,10 L22,2 L14,10Z', '#fff6e4', '#d8c39a')}</svg>`, layer); h.style.cssText = `left:${ex}px;top:${ey}px`; h.animate([{ transform: `translate(-50%,-50%) rotate(${sd < 0 ? 180 : 0}deg)` }, { transform: `translate(calc(-50% + ${sd * 60}px), calc(-50% - 30px)) rotate(${sd * 60 + (sd < 0 ? 180 : 0)}deg)`, opacity: 0 }], { duration: 700, easing: 'ease-out', fill: 'forwards' }).onfinish = () => h.remove(); });
       const y = fly(layer, 'ck-pt', ex, ey, m.cx + rnd(-20, 20), m.y + 6, 420, 'ease-in');
       y.innerHTML = `<svg viewBox="0 0 40 40" width="40" height="40">${E(20, 22, 17, 10, '#fffbea', '#eadfb0')}${C(20, 20, 8, '#ffc928', '#e0a010')}</svg>`;
       T.after(430, () => {
         K.splat(); o.onCrack(); left--;
-        if (left > 0) { cracks = 0; busy = false; armed = true; t.querySelectorAll('.ck1,.ck2').forEach(g2 => g2.setAttribute('opacity', 0)); t.reset(); t.classList.remove('gone'); t.classList.add('ck-in'); T.after(500, () => t.classList.remove('ck-in')); hintNow(); }
+        if (left > 0) { cracks = 0; busy = false; armed = true; t.querySelectorAll('.ck1,.ck2').forEach(g2 => g2.setAttribute('opacity', 0)); t.reset(); t.classList.remove('gone', 'ck-vanish'); t.classList.add('ck-in'); T.after(500, () => t.classList.remove('ck-in')); hintNow(); }
         else { t.classList.add('off'); o.done(); }
       });
     }
@@ -862,8 +911,7 @@
   function knob(k, onDone) {
     let ang = 0, dd = null, fin = false;
     k.innerHTML = knobSvg(); k.classList.add('ck-knob');
-    // hints carry it round from the top to the right side
-    k._to = () => { const b = elB(k); return { x: b.x + b.w * 1.15, y: b.y + b.h * .95 }; };
+    // the hint is a tap on the knob; its curved arrow shows which way to turn
     const set = a => { ang = a; k.querySelector('.kd').setAttribute('transform', `rotate(${a.toFixed(0)} 30 30)`); };
     const turn = da => { if (fin) return; set(Math.min(170, ang + da)); if (Math.random() < .5) K.tick(1); if (ang >= 150) { fin = true; k.classList.remove('ckg'); K.click(); onDone(); } };
     k.addEventListener('pointerdown', e => {
@@ -891,23 +939,29 @@
     const ph = R0.rec.phases[i]; if (!ph) return;
     T.clear(); TT.Act.unhint(); cur = null; R0.hold = false; R0.ph = i; R0.tk = (R0.tk || 0) + 1;
     if (raf) { cancelAnimationFrame(raf); raf = 0; }
+    if (laterT) { clearTimeout(laterT); laterT = 0; }
+    layer.classList.remove('fade');
     if (chef.expr) { chef.expr = null; chef.render(); }
     const build = () => {
       layer.innerHTML = ''; R0.tools = []; relayout = () => { }; shelfBg.innerHTML = '';
       R0.station = ph.st; act.step(i);
       const eat = ph.st === 'table';
-      chef.show(!eat); D.show(eat); desk.style.display = shelfBg.style.display = eat ? 'none' : '';
+      chef.show(!eat); D.show(eat); fadeShow(desk, !eat); fadeShow(shelfBg, !eat);
       if (eat) { D.reset(); D.render(); }
       doLayout();
       ph.build(R0.z);
       doLayout(); loops();
     };
-    if (R0.station && ph.st !== R0.station) {
+    if (!R0.station || ph.st !== R0.station) {
       layer.classList.add('out'); Sfx.whoosh(); chef.fx('hop', 500);
       R0.readyAt = Date.now() + 950;
       panTo(ph.st);
       T.after(400, () => { build(); layer.classList.remove('out'); layer.classList.add('in'); void layer.offsetWidth; layer.classList.remove('in'); });
-    } else { R0.readyAt = Date.now() + 150; build(); }
+    } else {
+      // same station: the old step fades out and the new one fades in
+      layer.classList.remove('out', 'in'); layer.classList.add('fade'); R0.readyAt = Date.now() + 600;
+      T.after(280, () => { build(); void layer.offsetWidth; layer.classList.remove('fade'); });
+    }
   }
 
   /* ---------- CUTTING BOARD: put the food on the board, cut it, carry the pieces ---------- */
@@ -931,7 +985,7 @@
     });
     function drawFood() { onb.innerHTML = cutFood(foods[qi], cuts, cuts.length ? 2 + cuts.length * 2 : 0); }
     function putOn() {
-      onBoard = true; cuts = []; armed = false; items[qi].classList.add('gone'); drawFood(); relayout();
+      onBoard = true; cuts = []; armed = false; vanish(items[qi]); drawFood(); relayout();
       onb.classList.remove('ck-in'); void onb.offsetWidth; onb.classList.add('ck-in'); K.clunk();
       want(knife, () => ({ x: fb.x + fb.w * .5, y: fb.y - knife.offsetHeight * .62 }));
     }
@@ -955,7 +1009,7 @@
         html: `<div class="ck-ti">${heapSvg(k, 7, qi + 2)}</div>`, w: 100, h: 100, big: 1.3,
         up(p) {
           if (!inB(p, db, 30)) return false;
-          pile.classList.add('gone'); dest.add(k); dEl.innerHTML = dest.html();
+          vanish(pile); dest.add(k); dEl.innerHTML = dest.html();
           dEl.classList.remove('ck-in'); void dEl.offsetWidth; dEl.classList.add('ck-in');
           K.pop(); sparkAt(st, mid(db), 8); pile = null; onBoard = false; qi++; want(null); T.after(450, nextFood);
           return true;
@@ -971,7 +1025,7 @@
       fb = { x: bb.x + bb.w * .13, y: bb.y + bb.h * .27, w: bb.w * .66, h: bb.w * .33 };
       db = fitIn(sub(w, .1, .65, .8, .35), dest.aspect, .95, .5);
       box(board, bb); box(onb, fb); box(dEl, db);
-      items.forEach((t, i) => t.classList.toggle('ck-gone', i !== qi));
+      items.forEach((t, i) => { const g = i !== qi; if (!g && t.classList.contains('ck-gone')) unhide(t); t.classList.toggle('ck-gone', g); });
       shelf([items[qi], knife]);
       if (pile) { const s = fb.h * 1.5; placeTool(pile, { x: fb.x + fb.w / 2 - s / 2, y: fb.y + fb.h / 2 - s / 2, w: s, h: s }); }
     };
@@ -1021,11 +1075,12 @@
   }
 
   /* ---------- served: drag the dish to the plate ---------- */
-  function serveTo(dish, plate, onDone) {
+  function serveTo(dish, plate, onDone, ghost) {
+    if (ghost && !plate.querySelector('.ck-ghostp')) plate.insertAdjacentHTML('beforeend', `<div class="ck-onp ck-ghostp ck-fin">${ghost}</div>`);
     want(dish, plate);
     dish._serve = p => {
       if (!inB(p, { x: plate.offsetLeft, y: plate.offsetTop, w: plate.offsetWidth, h: plate.offsetHeight }, 40)) return false;
-      want(null); dish.classList.add('gone'); K.pop(); sparkAt(st, { x: plate.offsetLeft + plate.offsetWidth / 2, y: plate.offsetTop + plate.offsetHeight / 2 }, 14);
+      want(null); vanish(dish); K.pop(); sparkAt(st, { x: plate.offsetLeft + plate.offsetWidth / 2, y: plate.offsetTop + plate.offsetHeight / 2 }, 14);
       chef.setExpr('love', 1500); chef.fx('bighop', 900); chef.say('😋💖'); K.yum();
       onDone(); next(1600);
       return true;
@@ -1045,6 +1100,7 @@
         html: E0.drink ? `<div class="ck-ti">${art(1)}</div>` : foodHtml(art(), it.mid), w: 100, h: E0.drink ? 150 : 100, grab: [.5, .55],
         down() { it.armed = true; },
         move(p) {
+          if (!it.t) return;
           const edge = { x: p.x, y: p.y - it.t.offsetHeight * (E0.drink ? .45 : .5 - .2 * it.bites) };
           const dist = Math.min(D.track(edge), D.track(p) + 6);
           D.track(edge);
@@ -1061,7 +1117,7 @@
       const m = D.toStage(150, 192), last = it.bites >= N;
       if (E0.drink) { it.t.querySelector('.ck-ti').innerHTML = art(1 - it.bites / N); K.gulp(); TT.floaty(st, '💧', m.x + 20, m.y, 'pop', 600); D.mouth(.3); T.after(260, () => D.mouth(0)); }
       else { biteMark(it.t, it.bites); K.crunch(); crumbs(st, m.x, m.y + 8, E0.col, 6); D.mouth(1); }
-      if (last) { R0.hold = false; it.t.remove(); R0.tools = R0.tools.filter(t => t !== it.t); it.t = null; left--; sparkAt(st, m, 8); }
+      if (last) { R0.hold = false; vanish(it.t, true); R0.tools = R0.tools.filter(t => t !== it.t); it.t = null; left--; sparkAt(st, m, 8); }
       const after = () => {
         if (left <= 0) return celebrate();
         D.yum(last); T.after(700, () => { D.busy = false; guide(); });
@@ -1096,7 +1152,7 @@
     const wantIx = Math.floor(Math.random() * MENU.length);
     let chosen = false;
     act.steps(['🤔']); act.step(0);
-    chef.show(true); D.show(false); desk.style.display = 'none'; shelfBg.style.display = 'none';
+    chef.show(true); D.show(false); fadeShow(desk, false); fadeShow(shelfBg, false);
     const cards = MENU.map(([id, emo, bg], i) => {
       const c = div('ck-card', `<span>${emo}</span>`, layer);
       c.style.background = `radial-gradient(circle at 35% 30%, #ffffff, ${bg} 70%)`;
@@ -1170,9 +1226,9 @@
   // the stovetop with its two burners and knobs; returns geometry helpers
   function Stove() {
     const s = { el: el(stoveSvg()), fl: [np(flameSvg()), np(flameSvg())], kn: [el(''), el('')], b: null };
-    s.fl.forEach(f => { f.style.display = 'none'; f.style.zIndex = 2; });
+    s.fl.forEach(f => { f.classList.add('ck-flm'); f.style.zIndex = 2; });
     s.kn.forEach(k => { k.innerHTML = knobSvg(); });
-    s.light = (i, on = true) => { s.fl[i].style.display = on ? '' : 'none'; if (on) { K.click(); K.fire(); } };
+    s.light = (i, on = true) => { s.fl[i].classList.toggle('on', on); if (on) { K.click(); K.fire(); } };
     s.lay = box0 => {
       const b = s.b = fitIn(box0, 320 / 240, .98, 0), vm = vmap(b, 320, 240), k = b.w / 320;
       box(s.el, b);
@@ -1194,21 +1250,41 @@
     let pb = null;
     const draw = () => { pz.innerHTML = pizzaSvg(z); };
     const disk = () => { const k = pb.w / 200, rr = (30 + 58 * z.roll) * k; return { cx: pb.x + pb.w / 2, cy: pb.y + pb.h / 2, r: rr, ri: rr - 16 * k }; };
+    // a dashed outline shows the size to roll to / where the sauce goes; it fades when that is done
+    const gh = np(''), dash = (r, col) => `<svg viewBox="0 0 200 200">${C(100, 100, r, 'none', col, 'stroke-width="3" stroke-dasharray="7 7"')}</svg>`;
+    gh.style.zIndex = 5; gh.classList.add('ck-fade');
+    let dabsEl = null;
+    if (mode === 'roll') gh.innerHTML = dash(88, '#ff6fb5');
+    else if (mode === 'sauce') gh.innerHTML = dash(76, '#e8463e');
     let list = [];
     if (mode === 'roll') {
       const pin = rubber({
         art: ART.pin(), w: 240, h: 60, big: 1.7, area: () => pb, need: 1600,
         prog(f, q) { z.roll = Math.max(z.roll, f); later(draw); if (Math.random() < .2) K.roll(); if (Math.random() < .07) puff(layer, q.x + rnd(-40, 40), q.y + 10, '#fffaf0', 22, 30); },
-        done() { draw(); sparkAt(st, mid(pb), 14); chef.happy('🤩'); next(); },
+        done() { draw(); gh.style.opacity = 0; sparkAt(st, mid(pb), 14); chef.happy('🤩'); next(); },
       });
       list = [pin]; want(pin, () => mid(pb));
       T.after(600, () => chef.think('🫓↔️', 2200));
     } else if (mode === 'sauce') {
+      // sauce goes on where the ladle goes: a dab is added along its path (capped), then it all smooths out
+      const dabs = np(`<svg viewBox="0 0 200 200"><defs><clipPath id="${uid('sc')}"><circle cx="100" cy="100" r="76"/></clipPath></defs><g></g></svg>`);
+      dabs.style.zIndex = 4; dabs.classList.add('ck-fade'); dabsEl = dabs;
+      const dg = dabs.querySelector('g'); dg.setAttribute('clip-path', `url(#${dabs.querySelector('clipPath').id})`);
+      let nd = 0, lastD = null;
+      const dab = tip => {
+        if (nd >= 140) return;
+        const x = (tip.x - pb.x) / pb.w * 200, y = (tip.y - pb.y) / pb.h * 200;
+        if (lastD && Math.hypot(x - lastD.x, y - lastD.y) < 7) return;
+        lastD = { x, y }; nd++;
+        const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+        c.setAttribute('cx', x.toFixed(1)); c.setAttribute('cy', y.toFixed(1)); c.setAttribute('r', (15 + Math.random() * 5).toFixed(1)); c.setAttribute('fill', '#e8463e');
+        dg.appendChild(c);
+      };
       const ladle = stirrer({
         art: ART.ladle('#e8463e'), w: 70, h: 160, grab: [.5, .12], tip: .78, turns: 3, big: 1.3,
         area: () => { const d = disk(); return { cx: d.cx, cy: d.cy, rx: d.r * .75, ry: d.r * .75 }; },
-        prog(f) { z.sauce = Math.max(z.sauce, .15 + f * .85); later(draw); if (Math.random() < .15) K.squish(); },
-        done() { z.sauce = 1; draw(); chef.happy('😋'); next(); },
+        prog(f, da, tip) { dab(tip); if (Math.random() < .15) K.squish(); },
+        done() { z.sauce = 1; draw(); gh.style.opacity = 0; T.after(60, () => { dabs.style.opacity = 0; }); chef.happy('😋'); next(); },
       });
       list = [ladle]; want(ladle, ladle.stirTo);
       T.after(600, () => chef.think('🍅🔄', 2200));
@@ -1217,11 +1293,12 @@
         art: ART.shaker(), w: 70, h: 100, tilt: 150, big: 1.1, area: () => pb, step: 9,
         bit() { const d = disk(), a = rnd(0, 6.28), r = Math.sqrt(Math.random()) * d.ri; z.cheese = Math.min(1, z.cheese + .02); later(draw); return { x: d.cx + Math.cos(a) * r, y: d.cy + Math.sin(a) * r, c: '#fff3b0' }; },
         full: () => z.cheese >= 1,
-        done() { chef.happy('🧀😋'); T.after(500, () => want(dishes[0], spot, dishes)); },
+        done() { chef.happy('🧀😋'); T.after(500, () => want(dishes[0], spot(), dishes)); },
       });
       let placed = 0;
       const kinds = z.chopped.filter((k, i, a) => a.indexOf(k) === i);
-      const spot = () => { const d = disk(), a = rnd(0, 6.28), r = d.ri * rnd(.2, .7); return { x: d.cx + Math.cos(a) * r, y: d.cy + Math.sin(a) * r }; };
+      // one fixed landing spot per hint (so the faded copy does not jump about)
+      const spot = () => { const a = rnd(0, 6.28), f = rnd(.2, .7); return () => { const d = disk(), r = d.ri * f; return { x: d.cx + Math.cos(a) * r, y: d.cy + Math.sin(a) * r }; }; };
       const dishes = kinds.map((k, j) => {
         const t = tool({
           html: `<div class="ck-ti">${heapSvg(k, 6, 3 + j)}</div>`, w: 90, h: 90,
@@ -1231,7 +1308,7 @@
             z.tops.push({ k, x: n > .92 ? dx * .92 / n : dx, y: n > .92 ? dy * .92 / n : dy, r: rnd(0, 360) }); placed++;
             draw(); K.pop(); sparkAt(st, p, 4);
             if (placed === 6) { want(null); chef.setExpr('love', 1500); chef.say('🍕😍'); next(1700); }
-            else if (placed < 6) want(dishes[placed % dishes.length], spot, dishes);
+            else if (placed < 6) want(dishes[placed % dishes.length], spot(), dishes);
             return false;
           },
         });
@@ -1242,7 +1319,8 @@
     relayout = () => {
       const bb = fitIn(G.work, 1.5, .98, .5);
       box(board, bb);
-      const s = Math.min(bb.h * .94, bb.w * .7); pb = sq(mid(bb), s); box(pz, pb);
+      const s = Math.min(bb.h * .94, bb.w * .7); pb = sq(mid(bb), s); box(pz, pb); box(gh, pb);
+      if (dabsEl) box(dabsEl, pb);
       shelf(list);
     };
   }
@@ -1250,6 +1328,8 @@
     const ov = el(pizzaOvenSvg()), fire = np(fireSvg()), inov = np(''), ring = np(timerSvg(0, [.55, .8])), plate = el(plateSvg());
     fire.style.zIndex = 4; inov.style.zIndex = 5; ring.style.zIndex = 5; ov.style.zIndex = 2;
     inov.style.transformOrigin = '50% 100%'; inov.style.transform = 'scaleY(.36)';
+    // a faded pizza already sits in the oven mouth: that is where the peel goes
+    inov.innerHTML = pizzaSvg(z); inov.style.opacity = .32; inov.style.transition = 'opacity .4s ease';
     let mouthB = null, fireB = null, state = 'ready', f = 0, n = 0, heat = 0, said = {};
     // the fire is only embers until she feeds it logs; the pizza bakes only while it is hot
     const flames = () => { const sv = fire.firstElementChild; if (!sv) return; const k = clamp(heat / 2.2, 0, 1); sv.style.transition = 'transform .4s, opacity .4s'; sv.style.transformOrigin = '50% 100%'; sv.style.transform = `scale(${(.5 + .45 * k).toFixed(2)})`; sv.style.opacity = (.55 + .45 * k).toFixed(2); };
@@ -1274,7 +1354,7 @@
       if (!said.l1) { said.l1 = 1; chef.happy('🔥😊'); }
     }
     function putIn() {
-      state = 'baking'; peel.innerHTML = peelHtml(false); inov.innerHTML = pizzaSvg(z); Sfx.whoosh();
+      state = 'baking'; peel.innerHTML = peelHtml(false); inov.innerHTML = pizzaSvg(z); inov.style.opacity = 1; Sfx.whoosh();
       chef.think('🪵🔥', 2400);
       want(logT, fireTo);
       let cold = 0;
@@ -1298,12 +1378,12 @@
       });
     }
     function take() {
-      state = 'out'; heat = 0; flames(); logT.classList.add('off'); inov.innerHTML = ''; peel.innerHTML = peelHtml(true); K.clunk();
+      state = 'out'; heat = 0; flames(); logT.classList.add('off'); inov.style.transition = 'none'; inov.style.opacity = 0; peel.innerHTML = peelHtml(true); K.clunk();
       for (let i = 0; i < 5; i++) T.after(i * 150, () => puff(layer, mouthB.x + mouthB.w / 2 + rnd(-30, 30), mouthB.y + mouthB.h * .5, 'rgba(255,255,255,.85)', 34, 80));
       if (f < .55) { chef.happy('😊'); }
       else if (f <= .8) { chef.setExpr('love', 1600); chef.fx('bighop', 900); chef.say('🤩'); K.ding(); sparkAt(st, mid(mouthB), 18); }
       else { chef.giggle(); T.after(1400, () => chef.say('🤭👍')); }
-      serveTo(peel, plate, () => { peel.innerHTML = peelHtml(false); onPlate(plate, pizzaSvg(z)); });
+      serveTo(peel, plate, () => { peel.innerHTML = peelHtml(false); onPlate(plate, pizzaSvg(z)); }, pizzaSvg(z));
     }
     relayout = () => {
       const w = G.work, ob = fitIn(sub(w, 0, 0, 1, .74), 300 / 260, .98, 0), vm = vmap(ob, 300, 260);
@@ -1346,7 +1426,7 @@
     const sv = Stove(), panE = np(panSvg()), cake = np(''), plate = el(plateSvg()), stack = np('');
     cake.style.zIndex = 4; panE.style.zIndex = 3; stack.style.zIndex = 4;
     let pc = null, plB = null, pk = null, state = 'off', upAcc = 0, carrying = false, iv = 0;
-    const B = Object.assign({}, z.B, { mix: 1 });
+    const B = Object.assign({}, z.B, { mix: 1 }), pb = bar();
     const drawCake = () => { if (!pk || carrying) { cake.innerHTML = ''; return; } cake.innerHTML = pancakeTop(pk.side ? pk.a : pk.a * .3, pk.r, pk.side ? 0 : clamp((pk.a - .25) / .5, 0, 1)); };
     const knob0 = knob(sv.kn[1], () => { flameOn(1, sv); state = 'pour'; newCake(); });
     const batter = pourer({
@@ -1390,12 +1470,15 @@
       carrying = false; state = 'pour'; z.n++; spat.innerHTML = spatHtml(false);
       stack.innerHTML = stackSvg(z.n); stack.classList.remove('ck-in'); void stack.offsetWidth; stack.classList.add('ck-in');
       K.pop(); sparkAt(st, mid(plB), 10); chef.happy(z.n >= 3 ? '🥞😍' : '😋', z.n >= 3);
+      pb.show(false);
       if (z.n >= 3) { state = 'done'; T.stop(iv); sv.light(1, false); next(1500); }
       else { pk = null; drawCake(); T.after(700, newCake); }
     }
     // the hob cooks whatever is in the pan
     iv = T.every(100, () => {
       if (!pk || carrying) return;
+      // a bar by the pan fills while each side cooks (the bottom side cannot be seen)
+      if (state === 'cookA') { pb.show(true); pb.set(pk.a / .5); } else if (state === 'cookB') { pb.show(true); pb.set(pk.b / .55); } else pb.show(false);
       if (state === 'cookA' || state === 'flip') {
         pk.a = Math.min(1.3, pk.a + .1 / 3); drawCake();
         if (pk.a >= .5 && !pk.askA) { pk.askA = 1; want(spat, () => ({ x: pc.x, y: pc.y - spat.offsetHeight * .5 })); chef.think('🥞⬆️', 2200); }
@@ -1411,7 +1494,7 @@
       const w = G.work, burn = sv.lay(sub(w, 0, 0, 1, .7)), c = burn[1], pr = c.r * 1.15;
       box(panE, potBox(c.x, c.y, pr, 82));
       pc = { x: c.x, y: c.y, r: pr * 70 / 82 };
-      box(cake, sq(pc, pc.r * 1.9));
+      box(cake, sq(pc, pc.r * 1.9)); pb.at(pc.x, pc.y + pc.r * 1.12);
       plB = fitIn(sub(w, .1, .72, .8, .28), 200 / 88, .95); box(plate, plB);
       const sw = plB.w * .6; box(stack, { x: plB.x + (plB.w - sw) / 2, y: plB.y + plB.h * .55 - sw * .8, w: sw, h: sw * .8 });
       shelf([batter, spat]);
@@ -1428,11 +1511,11 @@
     const syrup = pourer({
       art: ART.bottle('#c77a1e', '#8a5232', C(40, 76, 6, '#c77a1e')), w: 80, h: 110, tilt: -135, kind: 'stream', col: '#c77a1e', sw: 9, mouth: top, big: 1.1,
       onPour() { z.syrup = Math.min(1, z.syrup + .03); later(() => { stk.innerHTML = stackSvg(z.n, z.syrup, z.berry); }); return z.syrup >= 1; },
-      done() { chef.happy('🤤'); T.after(500, () => want(berry, stk)); },
+      done() { chef.happy('🤤'); T.after(500, () => want(berry, () => { const t0 = top(); return { x: t0.cx, y: t0.y - sbx.w * .1 }; })); },
     });
     const berry = tool({
       html: `<div class="ck-ti">${ART.strawberry()}</div>`, w: 80, h: 80,
-      up(p) { if (!inB(p, sbx, 30)) return false; z.berry = true; stk.innerHTML = stackSvg(z.n, z.syrup, true); berry.classList.add('gone'); K.pop(); sparkAt(st, p, 12); want(null); chef.setExpr('love', 1500); chef.say('🥞😍'); next(1600); return true; },
+      up(p) { if (!inB(p, sbx, 30)) return false; z.berry = true; stk.innerHTML = stackSvg(z.n, z.syrup, true); bump(stk); vanish(berry); K.pop(); sparkAt(st, p, 12); want(null); chef.setExpr('love', 1500); chef.say('🥞😍'); next(1600); return true; },
     });
     relayout = () => {
       const pl = fitIn(sub(G.work, .05, .4, .9, .55), 200 / 88, .92); box(plate, pl);
@@ -1467,7 +1550,7 @@
       html: `<div class="ck-ti">${ART.pasta()}</div>`, w: 70, h: 120,
       up(p) {
         if (!inB(p, sq(pc, pc.r * 2.2), 10)) return false;
-        z.pot.pasta = 1; pasta.classList.add('gone'); drawPot(); K.splash();
+        z.pot.pasta = 1; vanish(pasta); drawPot(); K.splash();
         for (let i = 0; i < 6; i++) fly(layer, 'ck-dot', pc.x, pc.y, pc.x + rnd(-70, 70), pc.y - rnd(20, 70), 400, 'ease-out', 'background:#bfe6ff');
         chef.happy('😮'); want(null); T.after(600, () => want(spoon, spoon.stirTo));
         return true;
@@ -1477,7 +1560,7 @@
       art: ART.spoon(), w: 50, h: 160, grab: [.5, .12], tip: .78, turns: 3, big: 1.25,
       area: () => ({ cx: pc.x, cy: pc.y, rx: pc.r * .8, ry: pc.r * .8 }),
       prog(f) { z.pot.cook = f; later(drawPot); if (Math.random() < .2) K.bubble(); },
-      done() { z.pot.cook = 1; drawPot(); chef.happy('😋'); T.after(600, () => { spoon.classList.add('gone'); spoon2.classList.remove('gone'); relayout(); want(knob1); chef.think('🍅🔥', 2000); }); },
+      done() { z.pot.cook = 1; drawPot(); chef.happy('😋'); T.after(600, () => { vanish(spoon); spoon2.classList.remove('gone'); unhide(spoon2); relayout(); want(knob1); chef.think('🍅🔥', 2000); }); },
     });
     const spoon2 = stirrer({
       art: ART.spoon(), w: 50, h: 160, grab: [.5, .12], tip: .78, turns: 2, big: 1.25,
@@ -1500,7 +1583,7 @@
       box(pot, potBox(burn[0].x, burn[0].y, burn[0].r * 1.2, 84));
       sc = { x: burn[1].x, y: burn[1].y, r: burn[1].r * 1.05 * 54 / 66 };
       box(sp, potBox(burn[1].x, burn[1].y, burn[1].r * 1.05, 66));
-      shelf([pasta, spoon.classList.contains('gone') ? spoon2 : spoon]);
+      shelf([pasta, isGone(spoon) ? spoon2 : spoon]);
     };
     want(knob0);
     T.after(500, () => chef.think('💧🔥', 2000));
@@ -1514,14 +1597,19 @@
       move(p) { pot.classList.toggle('tilt', inB(p, cb, 50)); },
       up(p) {
         pot.classList.remove('tilt');
-        if (!inB(p, cb, 50)) return false;
-        z.pot.water = 0; pot.querySelector('.ck-ti').innerHTML = potSvg({ water: 0 }); pot.classList.add('off');
-        K.splash(); T.after(300, K.splash);
+        if (!inB(p, cb, 50) || pot.classList.contains('ck-keep')) return false;
+        pot.classList.add('tilt', 'ck-keep', 'off'); K.splash(); T.after(300, K.splash);
         for (let i = 0; i < 14; i++) T.after(i * 60, () => { fly(layer, 'ck-drop', cb.x + cb.w * rnd(.3, .7), cb.y, cb.x + cb.w * rnd(.2, .8), cb.y + cb.h * 1.2, 400, 'ease-in', 'background:#bfe6ff;border:2px solid #8fc0e6'); puff(layer, cb.x + cb.w * rnd(.2, .8), cb.y, 'rgba(255,255,255,.9)', 36, 90); });
-        T.after(500, () => { col.querySelector('.ck-ti').innerHTML = colanderSvg(true, 1); chef.happy('😮✨'); });
-        T.after(1300, () => { pot.classList.add('gone'); serveTo(col, plate, () => onPlate(plate, `<svg viewBox="0 20 200 100">${spagG(1, 0, 0)}</svg>`)); });
+        let dr = 0;
+        const div0 = T.every(70, () => {
+          dr = Math.min(1, dr + .07);
+          pot.querySelector('.ck-ti').innerHTML = potSvg({ ...z.pot, water: 1 - dr, pasta: 1 - dr });
+          col.querySelector('.ck-ti').innerHTML = colanderSvg(true, 1, dr);
+          if (dr >= 1) { T.stop(div0); z.pot.water = 0; pot.classList.remove('tilt'); pot.classList.add('off'); chef.happy('😮✨'); }
+        });
+        T.after(1500, () => { vanish(pot); serveTo(col, plate, () => onPlate(plate, `<svg viewBox="0 20 200 100">${spagG(1, 0, 0)}</svg>`), `<svg viewBox="0 20 200 100">${spagG(1, 0, 0)}</svg>`); });
         want(null);
-        return false;
+        return true;
       },
     });
     relayout = () => {
@@ -1598,6 +1686,7 @@
     const B = saladB(z), bowl = el(''), bid = uid('bw');
     const draw = () => { bowl.innerHTML = bowlSvg(B, bid); };
     let bg = null, acc = 0;
+    const tb0 = bar();
     const spoons = stirrer({
       art: ART.saladSpoons(), w: 90, h: 160, grab: [.5, .12], tip: .72, turns: 3, big: 1.35,
       area: () => ({ cx: bg.cx, cy: bg.sy - bg.ry, rx: bg.rx * .85, ry: bg.ry * 2.6 }),
@@ -1605,11 +1694,12 @@
         acc += Math.abs(da);
         if (acc > .5) { acc = 0; shuffleSalad(B); draw(); K.squish(); if (Math.random() < .5) TT.floaty(layer, pick(['🥬', '🍅', '🥒']), tip.x + rnd(-20, 20), bg.sy - 20, 'pop', 700); }
         bowl.classList.toggle('ck-buzz', true); T.after(150, () => bowl.classList.remove('ck-buzz'));
+        tb0.show(true); tb0.set(f);
       },
-      done() { bowl.classList.remove('ck-buzz'); draw(); sparkAt(st, { x: bg.cx, y: bg.sy }, 14); chef.happy('🥗😋', true); next(); },
+      done() { tb0.set(1); T.after(400, () => tb0.show(false)); bowl.classList.remove('ck-buzz'); draw(); sparkAt(st, { x: bg.cx, y: bg.sy }, 14); chef.happy('🥗😋', true); next(); },
     });
     draw();
-    relayout = () => { bg = bowlBox(G.work); box(bowl, bg.b); shelf([spoons]); };
+    relayout = () => { bg = bowlBox(G.work); box(bowl, bg.b); tb0.at(bg.cx, bg.b.y + bg.b.h + 16); shelf([spoons]); };
     want(spoons, spoons.stirTo);
     T.after(500, () => chef.think('🥗🔄', 2000));
   }
@@ -1621,7 +1711,7 @@
       art: ART.bottle('#ffe27a', '#7de3c4', C(40, 76, 5, '#7de3c4')), w: 80, h: 110, tilt: -130, kind: 'drops', col: '#ffe27a', big: 1.1,
       mouth: () => ({ cx: bg.cx, y: bg.sy - bg.ry * 2, rx: bg.rx * .8 }),
       onPour() { B.dress = Math.min(1, (B.dress || 0) + .04); later(() => { bowlT.querySelector('.ck-ti').innerHTML = bowlSvg(B, bid); }); return B.dress >= 1; },
-      done() { chef.happy('😋'); T.after(600, () => serveTo(bowlT, plate, () => onPlate(plate, `<svg viewBox="0 -30 200 190">${bowlSvg(B, uid('bw')).replace(/<\/?svg[^>]*>/g, '')}</svg>`))); },
+      done() { chef.happy('😋'); const dishH = () => `<svg viewBox="0 -30 200 190">${bowlSvg(B, uid('bw')).replace(/<\/?svg[^>]*>/g, '')}</svg>`; T.after(600, () => serveTo(bowlT, plate, () => onPlate(plate, dishH()), dishH())); },
     });
     relayout = () => {
       bg = bowlBox(sub(G.work, 0, 0, 1, .66), .85); placeTool(bowlT, bg.b);
@@ -1662,8 +1752,8 @@
     const fruits = order.map(f => tool({
       html: `<div class="ck-ti">${FRUIT[f].art()}</div>`, w: 80, h: 80,
       up(p) {
-        if (!inB(p, { x: jug.x, y: jug.y - jug.h * .3, w: jug.w, h: jug.h * .8 }, 20)) return false;
-        const t = fruits[k]; t.classList.add('gone');
+        if (!inB(p, { x: jug.x, y: jug.y - jug.h * .3, w: jug.w, h: jug.h * 1.3 }, 20)) return false;
+        const t = fruits[k]; vanish(t);
         const fl = fly(layer, 'ck-pt', p.x, p.y, mouth().cx, jug.y + jug.h * (.85 - B.layers.length * .15), 380, 'ease-in'); fl.innerHTML = `<svg viewBox="0 0 80 80" width="60" height="60">${inner(FRUIT[f].art())}</svg>`;
         T.after(380, () => { B.layers.push(fruitLayer(f)); draw(); K.pop(); });
         k++; want(null); chef.happy(pick(['😋', '🤩', '💖'])); T.after(700, nextOne);
@@ -1676,12 +1766,13 @@
       onPour() { if (!milkL) { milkL = { kind: 'liquid', h: 0, col: '#fdfcff' }; B.layers.unshift(milkL); } milkL.h = Math.min(.3, milkL.h + .012); later(draw); return milkL.h >= .3; },
       done() { chef.happy('😋'); next(); },
     });
-    function nextOne() { if (k < fruits.length) want(fruits[k], () => mid(jug)); else want(milk, milk.pourTo); }
+    // the faded fruit sits where it will land in the jug
+    function nextOne() { if (k < fruits.length) want(fruits[k], () => ({ x: mouth().cx, y: jug.y + jug.h * (.85 - B.layers.length * .15) })); else want(milk, milk.pourTo); }
     draw();
     relayout = () => {
       bb = fitIn(sub(G.work, .05, 0, .9, 1), 160 / 300, .96, 1); box(bl, bb);
       const vm = vmap(bb, 160, 300), a = vm(30, 40), b = vm(130, 214); jug = { x: a.x, y: a.y, w: b.x - a.x, h: b.y - a.y };
-      shelf([...fruits.filter(t => !t.classList.contains('gone')), milk]);
+      shelf([...fruits.filter(t => !isGone(t)), milk]);
     };
     nextOne();
     T.after(500, () => chef.think('🍓🍌🫐', 2200));
@@ -1691,14 +1782,15 @@
     const draw = () => { bl.innerHTML = blenderSvg(B, cid); };
     let holding = false, iv = 0, n = 0, bb = null, lidB = null, swB = null, dd = null, pos = 0, hasLid = false;
     B.level = B.level || .78;
-    lidOn.style.display = 'none'; lidOn.style.zIndex = 4; sw.style.zIndex = 4;
+    // a faded lid already sits on top: that is where the lid goes
+    lidOn.style.opacity = .3; lidOn.style.transition = 'opacity .4s ease'; lidOn.style.zIndex = 4; sw.style.zIndex = 4;
     // 1. the lid goes on first
     const lid = tool({
       html: `<div class="ck-ti">${lidSvg()}</div>`, w: 120, h: 50, big: 1.2,
       up(p) {
         if (!inB(p, { x: lidB.x, y: lidB.y - lidB.h * 2, w: lidB.w, h: lidB.h * 4 }, 30)) return false;
-        hasLid = true; lid.classList.add('gone'); lidOn.style.display = ''; bump(lidOn); K.clunk(); want(null);
-        chef.happy('👍'); T.after(500, () => want(sw, swTo)); return true;
+        hasLid = true; vanish(lid); lidOn.style.opacity = 1; bump(lidOn); K.clunk(); want(null);
+        chef.happy('👍'); T.after(500, () => want(sw, swTo, [], knobEl())); return true;
       },
     });
     // 2. slide the switch over and hold it there while it whizzes
@@ -1752,11 +1844,11 @@
       art: blenderSvg(B, cid, 'jug'), w: 160, h: 300, tilt: 112, kind: 'stream', col: B.col, sw: 13, big: 3,
       mouth: () => { const g = tb(glass); return { cx: g.x + g.w / 2, y: g.y + g.h * .14, rx: g.w * .3, dy: g.h * .6 }; },
       onPour() { z.glass = Math.min(1, z.glass + .03); B.level = .78 * (1 - z.glass * .85); later(() => { glass.querySelector('.ck-ti').innerHTML = glassH(); jug.querySelector('.ck-ti').innerHTML = blenderSvg(B, cid, 'jug'); }); return z.glass >= 1; },
-      done() { chef.happy('🤩'); jug.classList.add('gone'); T.after(500, () => want(straw, glass)); },
+      done() { chef.happy('🤩'); vanish(jug); T.after(500, () => want(straw, () => { const g = tb(glass); return { x: g.x + g.w * .58, y: g.y + g.h * .2 }; })); },
     });
     const straw = tool({
       html: `<div class="ck-ti">${ART.straw()}</div>`, w: 40, h: 160,
-      up(p) { if (!inB(p, tb(glass), 40)) return false; z.straw = true; straw.classList.add('gone'); glass.querySelector('.ck-ti').innerHTML = glassH(); K.pop(); sparkAt(st, p, 8); want(null); T.after(500, () => serveTo(glass, plate, () => onPlate(plate, `<svg viewBox="-10 -20 100 150">${inner(glassH())}</svg>`))); return true; },
+      up(p) { if (!inB(p, tb(glass), 40)) return false; z.straw = true; vanish(straw); glass.querySelector('.ck-ti').innerHTML = glassH(); bump(glass); K.pop(); sparkAt(st, p, 8); want(null); const gH = () => `<svg viewBox="-10 -20 100 150">${inner(glassH())}</svg>`; T.after(500, () => serveTo(glass, plate, () => onPlate(plate, gH()), gH())); return true; },
     });
     relayout = () => {
       const w = G.work;
@@ -1784,16 +1876,18 @@
      ====================================================================== */
   const bump = e => { e.classList.remove('ck-in'); void e.offsetWidth; e.classList.add('ck-in'); T.after(470, () => e.classList.remove('ck-in')); };
   function toastToaster(z) {
-    const ts = el(toasterSvg(false)), lever = el(leverSvg(), 'ck-lever'), slots = [np(''), np('')];
+    const ts = el(toasterSvg(false) + `<div class="ck-hotl">${toasterSvg(true)}</div>`), lever = el(leverSvg(), 'ck-lever'), slots = [np(ART.bread(0)), np(ART.bread(0))];
+    const hotl = ts.querySelector('.ck-hotl'), tbar = bar();
     lever.style.zIndex = 4;
-    slots.forEach(s => { s.classList.add('ck-bread'); s.style.display = 'none'; });
+    // a faded slice already sits in each slot: that is where the bread goes
+    slots.forEach(s => { s.classList.add('ck-bread'); s.style.opacity = .3; s.style.transition = 'transform .35s ease, opacity .4s ease'; });
     let tB = null, filled = 0, state = 'load', lv = null, dd = null;
     const breads = [0, 1].map(() => tool({
       html: `<div class="ck-ti">${ART.bread(0)}</div>`, w: 90, h: 90,
       up(p) {
         if (state !== 'load' || !inB(p, { x: tB.x, y: tB.y - tB.h * .4, w: tB.w, h: tB.h }, 20)) return false;
-        breads[filled].classList.add('gone'); const s = slots[filled]; s.innerHTML = ART.bread(0); s.style.display = ''; filled++; K.clunk(); want(null);
-        if (filled < 2) { chef.happy('😋'); T.after(450, () => want(breads[filled], () => mid(tB))); }
+        vanish(breads[filled]); const s = slots[filled]; s.style.opacity = 1; filled++; K.clunk(); want(null);
+        if (filled < 2) { chef.happy('😋'); T.after(450, () => want(breads[filled], slotTo(filled))); }
         else { state = 'ready'; chef.think('⬇️❓', 1800); T.after(450, () => want(lever, () => ({ x: lv.x + lv.w / 2, y: lv.y + lv.h / 2 + lv.range }))); }
         return true;
       },
@@ -1814,19 +1908,21 @@
     lever.addEventListener('pointerup', lup); lever.addEventListener('pointercancel', lup);
     function press() {
       state = 'toast'; dd = null; R0.hold = false; setLever(lv.range); want(null); K.clunk(); K.click();
-      slots.forEach(s => { s.style.transform = `translateY(${(s.offsetHeight * .5).toFixed(0)}px)`; });
-      ts.innerHTML = toasterSvg(true); ts.classList.add('ck-hot');
+      // the bread stays peeking out of the slots so it can be seen going brown
+      slots.forEach(s => { s.style.transform = `translateY(${(s.offsetHeight * .26).toFixed(0)}px)`; });
+      hotl.classList.add('on'); ts.classList.add('ck-hot'); tbar.show(true); tbar.set(0);
       chef.think('🍞❓', 2600);
-      const t0 = Date.now();
+      const t0 = Date.now(); let n0 = 0;
       const iv = T.every(120, () => {
-        const f = clamp((Date.now() - t0) / 3800, 0, 1); z.toast = f;
+        const f = clamp((Date.now() - t0) / 3800, 0, 1); z.toast = f; tbar.set(f);
+        if (n0++ % 3 === 0) slots.forEach(s => { s.innerHTML = ART.bread(f * .95); });
         if (Math.random() < .5) K.tick(Math.random() < .5);
         if (Math.random() < .15) puff(layer, tB.x + tB.w * rnd(.25, .75), tB.y + tB.h * .2, 'rgba(255,255,255,.7)', 22, 50);
         if (f >= 1) { T.stop(iv); pop(); }
       });
     }
     function pop() {
-      state = 'done'; z.toast = 1; ts.innerHTML = toasterSvg(false); ts.classList.remove('ck-hot'); setLever(0); K.boing(); K.ding();
+      state = 'done'; z.toast = 1; hotl.classList.remove('on'); ts.classList.remove('ck-hot'); tbar.show(false); setLever(0); K.boing(); K.ding();
       slots.forEach(s => { s.innerHTML = ART.bread(1); s.style.transform = ''; s.classList.remove('ck-jump'); void s.offsetWidth; s.classList.add('ck-jump'); });
       chef.happy('🤩', true); next(1700);
     }
@@ -1834,12 +1930,14 @@
       tB = fitIn(sub(G.work, 0, .2, 1, .8), 240 / 210, .96, .7); box(ts, tB);
       const vm = vmap(tB, 240, 210), k = tB.w / 240, bw = 70 * k;
       [80, 160].forEach((x, i) => { const c = vm(x, 64); box(slots[i], { x: c.x - bw / 2, y: c.y - bw * .5, w: bw, h: bw }); });
+      tbar.at(tB.x + tB.w / 2, tB.y + tB.h + 14);
       const lw = Math.max(58, 56 * k), lh = lw * 40 / 60, c = vm(224, 98);
       lv = { x: c.x - lw / 2, y: c.y - lh / 2, w: lw, h: lh, range: 70 * k };
       box(lever, lv); setLever(state === 'toast' ? lv.range : 0);
-      shelf(breads.filter(t => !t.classList.contains('gone')));
+      shelf(breads.filter(t => !isGone(t)));
     };
-    want(breads[0], () => mid(tB));
+    function slotTo(i) { return () => { const b = elB(slots[i]); return { x: b.x + b.w / 2, y: b.y + b.h / 2 }; }; }
+    want(breads[0], slotTo(0));
     T.after(500, () => chef.think('🍞🔥', 2000));
   }
   function toastBoard(z) {
@@ -1850,14 +1948,27 @@
   function toastButter(z) {
     const lay = toastBoard(z), a = np(ART.bread(z.toast, 0)), b = np(ART.bread(z.toast, 0));
     a.style.zIndex = b.style.zIndex = 4;
-    let ab = null;
+    let ab = null, nb = 0, lastB = null;
+    // butter smears appear along the knife's path (clipped to the bread), then smooth into an even layer
+    const cid = uid('bt'), sm = np(`<svg viewBox="0 0 100 100"><defs><clipPath id="${cid}"><path d="M26,44 Q24,26 40,26 Q50,18 60,26 Q76,26 74,44 L72,78 Q50,82 28,78 Z"/></clipPath></defs><g clip-path="url(#${cid})" opacity=".85"></g></svg>`);
+    sm.style.zIndex = 5; sm.classList.add('ck-fade');
+    const sg = sm.querySelector('g');
+    const smear = q => {
+      if (nb >= 120 || !ab) return;
+      const x = (q.x - ab.x) / ab.w * 100, y = (q.y - ab.y) / ab.h * 100;
+      if (lastB && Math.hypot(x - lastB.x, y - lastB.y) < 4) return;
+      lastB = { x, y }; nb++;
+      const e = document.createElementNS('http://www.w3.org/2000/svg', 'ellipse');
+      e.setAttribute('cx', x.toFixed(1)); e.setAttribute('cy', y.toFixed(1)); e.setAttribute('rx', '11'); e.setAttribute('ry', '6'); e.setAttribute('fill', '#fff2a0');
+      sg.appendChild(e);
+    };
     const knife = rubber({
       art: ART.butterKnife(), w: 50, h: 160, grab: [.5, .15], big: 1.25, area: () => ab, need: 1300, point: (p, t) => ({ x: p.x, y: p.y + t.offsetHeight * .72 }),
-      prog(f, q) { z.butter = f; later(() => { a.innerHTML = ART.bread(z.toast, z.butter); }); if (Math.random() < .15) K.squish(); if (Math.random() < .05) TT.floaty(layer, '✨', q.x, q.y, 'pop', 600); },
-      done() { sparkAt(st, mid(ab), 10); chef.happy('😋'); next(); },
+      prog(f, q) { z.butter = f; smear(q); if (Math.random() < .15) K.squish(); if (Math.random() < .05) TT.floaty(layer, '✨', q.x, q.y, 'pop', 600); },
+      done() { a.innerHTML = ART.bread(z.toast, 1); T.after(60, () => { sm.style.opacity = 0; }); sparkAt(st, mid(ab), 10); chef.happy('😋'); next(); },
     });
     relayout = () => {
-      const bb = lay(), s = bb.h * .72; ab = { x: bb.x + bb.w * .4 - s / 2, y: bb.y + (bb.h - s) / 2, w: s, h: s }; box(a, ab);
+      const bb = lay(), s = bb.h * .72; ab = { x: bb.x + bb.w * .4 - s / 2, y: bb.y + (bb.h - s) / 2, w: s, h: s }; box(a, ab); box(sm, ab);
       const s2 = bb.h * .5; box(b, { x: bb.x + bb.w * .8 - s2 / 2, y: bb.y + (bb.h - s2) / 2, w: s2, h: s2 });
       shelf([knife]);
     };
@@ -1883,9 +1994,9 @@
       html: `<div class="ck-ti">${art}</div>`, w: 90, h: 90,
       up(p) {
         if (!inB(p, tb(dish), 30)) return false;
-        items[k].classList.add('gone'); z.layers.push(key); dish.querySelector('.ck-ti').innerHTML = sandTop(z); K.pop(); K.squish(); bump(dish); k++; want(null);
+        vanish(items[k]); z.layers.push(key); dish.querySelector('.ck-ti').innerHTML = sandTop(z); K.pop(); K.squish(); bump(dish); k++; want(null);
         if (k < items.length) { chef.happy(); T.after(450, () => want(items[k], dish)); }
-        else { chef.happy('🥪😍', true); T.after(800, () => serveTo(dish, plate, () => onPlate(plate, sandTop(z)))); }
+        else { chef.happy('🥪😍', true); T.after(800, () => serveTo(dish, plate, () => onPlate(plate, sandTop(z)), sandTop(z))); }
         return true;
       },
     }));
@@ -1926,7 +2037,7 @@
         const fr = free(); if (!fr.length || !inB(p, trB, 20)) return false;
         let best = fr[0], bd = 1e9; fr.forEach(i => { const q = spotXY(i), d = Math.hypot(q.x - p.x, q.y - p.y); if (d < bd) { bd = d; best = i; } });
         z.cookies[best] = { spr: [] }; tray.innerHTML = traySvg(z.cookies, 0); K.squish(); sparkAt(st, spotXY(best), 5);
-        if (!free().length) { ball.classList.add('gone'); want(null); chef.happy('😍', true); next(); }
+        if (!free().length) { vanish(ball); want(null); chef.happy('😍', true); next(); }
         else { bump(ball); if (free().length === 3) chef.happy(); want(ball, () => spotXY(free()[0])); }
         return false;
       },
@@ -1940,7 +2051,7 @@
     T.after(500, () => chef.think('🍪⚪', 2000));
   }
   function cookieOven(z) {
-    const ov = el(`${ovenSvg()}<div class="ck-cav"><div class="ck-oglow"></div><div class="ck-otray"></div></div><div class="ck-odoor">${ovenDoorSvg()}</div><div class="ck-otimer">${timerSvg(0)}</div><div class="ck-dial"></div>`);
+    const ov = el(`${ovenSvg()}<div class="ck-cav"><div class="ck-oglow"></div><div class="ck-otray ck-tghost">${traySvg(z.cookies, 0)}</div></div><div class="ck-dghost">${ovenDoorSvg()}</div><div class="ck-odoor">${ovenDoorSvg()}</div><div class="ck-otimer">${timerSvg(0)}</div><div class="ck-dial"></div>`);
     ov.className = 'ck-oven open';
     const otray = ov.querySelector('.ck-otray'), door = ov.querySelector('.ck-odoor'), timer = ov.querySelector('.ck-otimer'), dial = ov.querySelector('.ck-dial');
     // the door handle: pull it up to shut the door, down to open it
@@ -1950,16 +2061,16 @@
       html: `<div class="ck-ti">${traySvg(z.cookies, 0)}</div>`, w: 300, h: 200, big: 1.6, keep: true,
       up(p) {
         if (state !== 'empty' || !inB(p, cavB, 40)) return false;
-        state = 'in'; trayT.classList.add('gone'); otray.innerHTML = traySvg(z.cookies, 0); otray.classList.add('in'); K.clunk(); want(null);
-        T.after(400, () => want(hand, shutTo)); return false;
+        state = 'in'; vanish(trayT); otray.classList.remove('ck-tghost'); otray.classList.add('in'); K.clunk(); want(null);
+        T.after(400, () => { ov.classList.add('shut'); want(hand, shutTo); }); return true;
       },
     });
     const mitt = tool({
       html: `<div class="ck-ti">${ART.mitt()}</div>`, w: 96, h: 106,
       move(p) {
         if (state !== 'open' || !inB(p, cavB, 10)) return;
-        state = 'out'; otray.classList.remove('in'); mitt.classList.add('gone'); K.clunk();
-        trayT.querySelector('.ck-ti').innerHTML = traySvg(z.cookies, 1); trayT.classList.remove('gone'); bump(trayT);
+        state = 'out'; otray.classList.remove('in'); vanish(mitt); K.clunk();
+        trayT.querySelector('.ck-ti').innerHTML = traySvg(z.cookies, 1); trayT.reset(); trayT.classList.remove('gone', 'ck-vanish'); bump(trayT);
         const h = tb(trayT); for (let i = 0; i < 8; i++) T.after(i * 160, () => puff(layer, h.x + h.w * rnd(.1, .9), h.y + h.h * .2, 'rgba(255,255,255,.85)', 30, 80));
         want(null); chef.setExpr('love', 1500); chef.say('🍪😍'); next(1900);
       },
@@ -1968,11 +2079,11 @@
     const isOpen = () => ov.classList.contains('open');
     const handB = () => elB(hand), shutTo = () => { const h = handB(); return { x: ob.x + h.x + h.w / 2, y: ob.y + ob.h * .3 }; };
     const openTo = () => { const h = handB(); return { x: ob.x + h.x + h.w / 2, y: ob.y + ob.h * 1.12 }; };
-    const shut = () => { ov.classList.remove('open'); K.clunk(); state = 'closed'; want(null); T.after(550, () => want(dial)); };
+    const shut = () => { ov.classList.remove('open', 'shut'); K.clunk(); state = 'closed'; want(null); T.after(550, () => want(dial)); };
     const openUp = () => {
       ov.classList.add('open'); K.clunk(); state = 'open'; want(null);
       for (let i = 0; i < 5; i++) T.after(i * 120, () => puff(layer, cavB.x + cavB.w / 2 + rnd(-40, 40), cavB.y + cavB.h * .3, 'rgba(255,255,255,.9)', 50, 80));
-      T.after(500, () => { mitt.classList.remove('gone'); relayout(); want(mitt, () => mid(cavB)); });
+      T.after(500, () => { unhide(mitt); relayout(); want(mitt, () => mid(cavB)); });
     };
     // the door swings with the finger (0 = shut, 1 = wide open)
     let dd = null;
@@ -2041,7 +2152,7 @@
         return { x: T0.x + (sx + lx * 1.15) / 300 * T0.w, y: T0.y + (sy + ly * 1.15) / 200 * T0.h, c: SPRC[ci] };
       },
       full: () => z.cookies.every(c => c.spr.length >= 4),
-      done() { draw(); chef.happy('🍪😍', true); T.after(700, () => serveTo(trayT, plate, () => onPlate(plate, `<svg viewBox="0 0 100 100">${cookieG(1, z.cookies[0].spr, 32, 60, .72)}${cookieG(1, z.cookies[1].spr, 68, 60, .72)}${cookieG(1, z.cookies[2].spr, 50, 38, .72)}</svg>`))); },
+      done() { draw(); chef.happy('🍪😍', true); const cH = () => `<svg viewBox="0 0 100 100">${cookieG(1, z.cookies[0].spr, 32, 60, .72)}${cookieG(1, z.cookies[1].spr, 68, 60, .72)}${cookieG(1, z.cookies[2].spr, 50, 38, .72)}</svg>`; T.after(700, () => serveTo(trayT, plate, () => onPlate(plate, cH()), cH())); },
     });
     relayout = () => {
       placeTool(trayT, fitIn(sub(G.work, 0, 0, 1, .64), 1.5, .95, .5));

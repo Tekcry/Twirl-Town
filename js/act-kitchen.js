@@ -57,6 +57,13 @@
     if (w) { t.style.width = w + 'px'; t.style.height = (h || w) + 'px'; t.opt.w = w; t.opt.h = h || w; }
     if (!t.classList.contains('held')) t.reset();
   }
+  // fade something away (then hide/remove it) instead of cutting it off
+  function vanish(el, remove) { el.classList.add('k-vanish'); setTimeout(() => { el.classList.remove('k-vanish'); if (remove) el.remove(); else el.classList.add('gone'); }, 320); }
+  // a small progress bar near the work (the fill is a scaleX transform: cheap)
+  function bar(parent) {
+    const b = div('k-bar', '<i></i>', parent), fill = b.firstChild;
+    return { el: b, at(x, y) { b.style.left = x + 'px'; b.style.top = y + 'px'; }, set(f) { fill.style.transform = `scaleX(${clamp(f, 0, 1).toFixed(3)})`; }, show(on) { b.classList.toggle('on', !!on); } };
+  }
   const box = (el, x, y, w, h) => { el.style.left = x + 'px'; el.style.top = y + 'px'; el.style.width = w + 'px'; el.style.height = h + 'px'; };
 
   /* ================= sounds ================= */
@@ -118,7 +125,7 @@
     const end = ev => {
       src.removeEventListener('pointermove', mv); src.removeEventListener('pointerup', end); src.removeEventListener('pointercancel', end);
       const keep = onUp(pos(ev), f);
-      if (!keep) { f.classList.add('gone'); setTimeout(() => f.remove(), 260); }
+      if (!keep) vanish(f, true);
     };
     src.addEventListener('pointermove', mv); src.addEventListener('pointerup', end); src.addEventListener('pointercancel', end);
   }
@@ -157,8 +164,11 @@
       return s;
     };
     function drawMess() {
-      part('mess').innerHTML = D.messes.filter(m => m.a > .04).map(m =>
-        `<g opacity="${(m.a * .9).toFixed(2)}">${E(m.x, m.y, m.rx, m.ry, m.c, shade(m.c, -0.2), 'stroke-width="1"')}${C(m.x + m.rx * .6, m.y + m.ry + 2, m.ry * .55, m.c)}${E(m.x - m.rx * .35, m.y - m.ry * .3, m.rx * .3, m.ry * .25, '#ffffff', '', 'opacity=".5"')}</g>`).join('');
+      D.messes = D.messes.filter(m => m.a > .04);
+      const g = part('mess');
+      g.innerHTML = D.messes.map((m, i) =>
+        `<g data-i="${i}" class="${m.fresh ? 'k-mess-new' : ''}" opacity="${(m.a * .9).toFixed(2)}">${E(m.x, m.y, m.rx, m.ry, m.c, shade(m.c, -0.2), 'stroke-width="1"')}${C(m.x + m.rx * .6, m.y + m.ry + 2, m.ry * .55, m.c)}${E(m.x - m.rx * .35, m.y - m.ry * .3, m.rx * .3, m.ry * .25, '#ffffff', '', 'opacity=".5"')}</g>`).join('');
+      D.messes.forEach((m, i) => { m.fresh = false; m.el = g.children[i]; });
     }
     // a small child's hand, wrist at 0,0, fingers up, palm towards us
     function hand(sk, d) {
@@ -242,15 +252,15 @@
     D.addMess = c => {
       const SP = [[133, 193, 6, 4], [167, 193, 6, 4], [118, 178, 7, 5], [183, 178, 7, 5], [150, 199, 5, 3.5], [125, 186, 5, 4], [176, 186, 5, 4]];
       const free = SP.filter(s => !D.messes.some(m => m.a > .04 && m.x === s[0] && m.y === s[1]));
-      if (free.length) { const [x, y, rx, ry] = pick(free); D.messes.push({ x, y, rx, ry, c, a: 1 }); }
+      if (free.length) { const [x, y, rx, ry] = pick(free); D.messes.push({ x, y, rx, ry, c, a: 1, fresh: true }); }
       if (D.stains.length < 8 && Math.random() < .6) D.stains.push({ x: rnd(126, 174), y: rnd(244, 294), r: rnd(2.5, 5), c });
       D.render();
     };
     D.messy = () => D.messes.filter(m => m.a > .04).length;
     D.clean = (q, amt) => {
       let hit = false;
-      D.messes.forEach(m => { if (m.a > .04 && Math.hypot(m.x - q.x, m.y - q.y) < 30) { m.a = Math.max(0, m.a - amt); hit = true; } });
-      if (hit) drawMess();
+      // wiping fades each blob a little at a time (just its opacity, no redraw)
+      D.messes.forEach(m => { if (m.a > .04 && Math.hypot(m.x - q.x, m.y - q.y) < 30) { m.a = Math.max(0, m.a - amt); hit = true; if (m.el) m.el.setAttribute('opacity', m.a > .04 ? (m.a * .9).toFixed(2) : '0'); } });
       return hit;
     };
     D.isOnHer = p => {
@@ -356,8 +366,8 @@
   .k-fridge.open .k-door { transform: rotateY(-112deg); pointer-events: none; }
   .k-fridge.open .k-door.glow, .k-door.glow { animation: kdglow 1s ease-in-out infinite; }
   @keyframes kdglow { 50% { box-shadow: 0 0 0 6px #ffe066, inset -8px 0 0 rgba(255,159,208,.25); } }
-  .k-fclose { position: absolute; right: -6px; top: -6px; width: 58px; height: 58px; border-radius: 50%; border: none; background: #fff; box-shadow: 0 4px 0 rgba(150,90,170,.3); font-size: 26px; display: none; z-index: 3; }
-  .k-fridge.open .k-fclose { display: grid; place-items: center; }
+  .k-fclose { position: absolute; right: -6px; top: -6px; width: 58px; height: 58px; border-radius: 50%; border: none; background: #fff; box-shadow: 0 4px 0 rgba(150,90,170,.3); font-size: 26px; display: grid; place-items: center; z-index: 3; opacity: 0; transform: scale(.6); pointer-events: none; transition: opacity .35s ease, transform .35s ease; }
+  .k-fridge.open .k-fclose { opacity: 1; transform: none; pointer-events: auto; }
   .k-float { position: absolute; left: 0; top: 0; z-index: 25; pointer-events: none; filter: drop-shadow(0 12px 12px rgba(90,40,110,.35)); transition: opacity .25s; }
   .k-float svg { width: 100%; height: 100%; overflow: visible; }
   .k-float.gone { opacity: 0; }
@@ -380,6 +390,19 @@
   .tool.squeeze .k-ti { animation: ksq .3s ease-in-out infinite alternate; }
   @keyframes ksq { to { transform: scale(.92, 1.04); } }
   .tool.gone { display: none; }
+  #s-eat .tool, #s-bake .tool { transition: opacity .4s ease, filter .4s ease; }
+  #s-eat .tool.back, #s-bake .tool.back { transition: transform .28s ease, opacity .4s ease, filter .4s ease; }
+  .k-vanish { opacity: 0 !important; scale: .85; transition: opacity .3s ease, scale .3s ease !important; pointer-events: none !important; }
+  .k-fadein { animation: kFadeIn .45s ease-out backwards; }
+  @keyframes kFadeIn { from { opacity: 0; } }
+  .k-bar { position: absolute; z-index: 12; width: 96px; height: 14px; margin: -7px 0 0 -48px; border-radius: 8px; background: rgba(255,255,255,.9); box-shadow: 0 0 0 3px #ffb3d9; overflow: hidden; pointer-events: none !important; opacity: 0; transition: opacity .4s ease; }
+  .k-bar.on { opacity: 1; }
+  .k-bar i { position: absolute; inset: 0; background: linear-gradient(90deg, #ff8fc7, #ffd24a); transform-origin: 0 50%; transform: scaleX(0); transition: transform .15s linear; }
+  /* steps cross-fade: the old things fade out, the new ones fade in */
+  #s-bake .k-layer, #s-bake .k-diner, #s-bake .k-table, #s-bake .k-counter { transition: opacity .32s ease; }
+  #s-bake .stage.k-swap .k-layer, #s-bake .stage.k-swap .k-diner, #s-bake .stage.k-swap .k-table, #s-bake .stage.k-swap .k-counter { opacity: 0; }
+  .k-mess-new { animation: kFadeIn .5s ease-out backwards; }
+  .ck1, .ck2 { transition: opacity .25s; }
   /* idle life (individual transform properties, so the tilt / stir transforms still work on the same wrapper) */
   .k-idle { width: 100%; height: 100%; }
   .k-idle > svg { width: 100%; height: 100%; overflow: visible; display: block; }
@@ -412,13 +435,16 @@
   #s-bake .k-cc:nth-of-type(2n) { animation-delay: -1.3s; }
   #s-bake .k-cc.ready { pointer-events: auto; cursor: grab; touch-action: none; }
   #s-bake .k-cc.lift { opacity: .3; }
-  .k-turn { position: absolute; inset: -26%; border-radius: 50%; border: 4px dashed #ffffff; box-shadow: 0 0 0 3px rgba(255,111,181,.6); pointer-events: none; display: none; }
-  .k-turn::after { content: ''; position: absolute; right: -8px; top: 24%; border: 8px solid transparent; border-bottom: 13px solid #ff5fa8; transform: rotate(18deg); }
-  .k-dial.kglow .k-turn { display: block; animation: kTurn 2.2s linear infinite; }
-  @keyframes kTurn { to { rotate: -360deg; } }
+  /* a curved arrow round the dial says "turn me" (never a ring on a target) */
+  .k-turn { position: absolute; inset: -24%; border-radius: 50%; border: 5px solid #ff6fb5; border-left-color: transparent; border-bottom-color: transparent; pointer-events: none; opacity: 0; transition: opacity .4s ease; }
+  .k-turn::after { content: ''; position: absolute; right: -11px; bottom: 0; border: 9px solid transparent; border-top: 14px solid #ff6fb5; }
+  .k-dial.kglow .k-turn { opacity: .95; animation: kTurn 1.8s ease-in-out infinite; }
+  @keyframes kTurn { 0% { rotate: 40deg; } 60%, 100% { rotate: -40deg; } }
+  .k-ftray { transition: opacity .3s ease; }
   .k-dial::before { content: ''; position: absolute; inset: -30%; border-radius: 50%; }
-  .k-serve { position: absolute; z-index: 4; display: none; filter: drop-shadow(0 6px 6px rgba(120,60,140,.18)); }
-  .k-serve.on { display: block; animation: kServe 1.4s ease-in-out infinite; }
+  .k-serve { position: absolute; z-index: 4; opacity: 0; transform: scale(.7); pointer-events: none; transition: opacity .45s ease, transform .45s ease; }
+  .k-serve.on { opacity: 1; transform: none; pointer-events: auto; }
+  .k-serve.on svg { animation: kServe 1.4s ease-in-out infinite; }
   .k-serve svg { width: 100%; height: 100%; display: block; overflow: visible; }
   @keyframes kServe { 50% { scale: 1.06; } }
   .k-oven .k-cav .k-ovtray { animation: none; }
@@ -427,8 +453,8 @@
   .lowfx .tool .k-idle, .lowfx .tool .k-ti { filter: none; }
   .lowfx .tool:not(.held):not(.off) .k-idle, .lowfx .tool:not(.held):not(.off) .k-ti, .lowfx .k-fridge.open .k-fd svg, .lowfx .k-door span, .lowfx #s-bake .k-bowl,
   .lowfx #s-bake .k-cc:not(.pop):not(.lift), .lowfx .k-oven.hot .k-ovtray.in { animation: none; }
-  .k-stream { position: absolute; z-index: 6; width: 11px; border-radius: 0 0 8px 8px; display: none; pointer-events: none; box-shadow: inset -3px 0 0 rgba(0,0,0,.08); }
-  .k-stream.on { display: block; }
+  .k-stream { position: absolute; z-index: 6; width: 11px; border-radius: 0 0 8px 8px; opacity: 0; pointer-events: none; box-shadow: inset -3px 0 0 rgba(0,0,0,.08); transition: opacity .15s ease; }
+  .k-stream.on { opacity: 1; }
   /* baking */
   .k-bwall { position: absolute; inset: 0; z-index: 0; background-color: #fff7fb;
     background-image: linear-gradient(90deg, rgba(255,159,208,.22) 2px, transparent 2px), linear-gradient(rgba(255,159,208,.22) 2px, transparent 2px); background-size: 48px 48px; }
@@ -453,8 +479,15 @@
   .k-glow { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 65%, rgba(255,190,80,.85), rgba(255,130,40,.3) 60%, transparent 80%); opacity: 0; transition: opacity .6s; }
   .k-oven.hot .k-glow { opacity: 1; animation: kglw 1s ease-in-out infinite alternate; }
   @keyframes kglw { from { opacity: .75; } to { opacity: 1; } }
-  .k-ovtray { position: absolute; left: 8%; right: 8%; bottom: 8%; display: none; }
-  .k-ovtray.in { display: block; }
+  .k-ovtray { position: absolute; left: 8%; right: 8%; bottom: 8%; opacity: 0; transition: opacity .4s ease; }
+  .k-ovtray.k-tghost { opacity: .35; }
+  .k-ovtray.in { opacity: 1; }
+  .k-dghost { position: absolute; left: 6.2%; top: 26.5%; width: 87.6%; height: 67%; z-index: 1; pointer-events: none; opacity: 0; transition: opacity .5s ease; }
+  .k-dghost svg { width: 100%; height: 100%; display: block; }
+  .k-oven.open.shut .k-dghost { opacity: .32; }
+  .k-cghost { pointer-events: none; opacity: .9; transition: opacity .35s ease; }
+  .k-cav::before { transition: background .5s, box-shadow .5s; }
+  .k-lamp { transition: background .4s, box-shadow .4s !important; }
   .k-odoor { position: absolute; left: 6.2%; top: 26.5%; width: 87.6%; height: 67%; transform-origin: 50% 100%; transition: transform .55s ease; cursor: pointer; z-index: 2; }
   .k-oven.open .k-odoor { transform: rotateX(-102deg); }
   .k-dial { position: absolute; width: 19%; aspect-ratio: 1; left: 76%; top: 1.5%; z-index: 3; touch-action: none; cursor: grab; border-radius: 50%; }
@@ -464,8 +497,8 @@
   .k-oven.hot .k-lamp { background: #ff5f5f; box-shadow: 0 0 10px 3px #ff8a8a; }
   .kglow { filter: drop-shadow(0 0 8px #ffe066); animation: kglow2 1s ease-in-out infinite; }
   @keyframes kglow2 { 50% { scale: 1.05; } }
-  .k-ftray { position: absolute; z-index: 19; display: none; pointer-events: none; }
-  .k-ftray.on { display: block; }
+  .k-ftray { position: absolute; z-index: 19; opacity: 0; pointer-events: none; }
+  .k-ftray.on { opacity: 1; }
   @media (max-width: 460px) { #s-bake .steps { gap: 4px; margin-left: 2px; } #s-bake .steps i { width: 38px; height: 38px; font-size: 20px; } #s-bake .topbar { gap: 6px; } }
   `);
 
@@ -543,7 +576,8 @@
     }
     function gulp() {
       E0.cupArm = false; D.busy = true;
-      E0.cup.level = Math.max(0, E0.cup.level - 25); setCup(); K.gulp();
+      const to = Math.max(0, E0.cup.level - 25); K.gulp();
+      const iv = T.every(50, () => { E0.cup.level = Math.max(to, E0.cup.level - 3); setCup(); if (E0.cup.level <= to) T.stop(iv); });
       D.mouth(.3); T.after(260, () => D.mouth(0));
       const m = D.toStage(150, 196); TT.floaty(st, '💧', m.x + 20, m.y, 'pop', 600);
       TT.Needs.bump('food', 2);
@@ -616,10 +650,10 @@
       const [id, , reaction] = food;
       const inFridge = E0.open && TT.Act.over(p, fr, -4);
       if (inFridge) return false;
-      if (DRINK[id]) { fillCup(id); f.remove(); return true; }
+      if (DRINK[id]) { fillCup(id); vanish(f, true); return true; }
       const i = [0, 1, 2].find(k => !E0.slots[k]);
       if (i === undefined) { Sfx.nope(); plate.classList.remove('wig'); void plate.offsetWidth; plate.classList.add('wig'); return false; }
-      f.remove(); addToPlate(i, food);
+      vanish(f, true); addToPlate(i, food);
       if (!D.full) D.say(LOOK[reaction] || '😋');
       if (act.cur < 2) act.step(2);
       if (E0.slots.every(Boolean)) T.after(650, closeFridge);
@@ -643,6 +677,7 @@
       T.after(450, () => it.t && it.t.classList.remove('k-in'));
     }
     function feedMove(it, p) {
+      if (!it.t) return;
       const edge = { x: p.x, y: p.y - G.fs * (.5 - .2 * it.bites) };
       const dist = D.track(edge, !D.full);
       if (D.full) { if (dist < 110) D.refuse(p.x); return; }
@@ -657,7 +692,7 @@
       TT.Needs.bump('food', 4); E0.bites++;
       if (MESSY[it.id] && Math.random() < .45 && D.messy() < 5) { D.addMess(it.color); refresh(); }
       const last = it.bites >= 4;
-      if (last) { E0.slots[it.slot] = null; it.t.remove(); it.t = null; TT.sparkle(m.x + st.getBoundingClientRect().left, m.y + st.getBoundingClientRect().top, 8); E0.eaten++; }
+      if (last) { E0.slots[it.slot] = null; vanish(it.t, true); it.t = null; E0.holding = false; TT.sparkle(m.x + st.getBoundingClientRect().left, m.y + st.getBoundingClientRect().top, 8); E0.eaten++; }
       D.mouth(1);
       T.after(140, () => D.chew(6, () => {
         if (it.reaction !== 'spicy' || !D.wantDrink || last) D.react(it.reaction, it.id); else { D.setExpr('spicy', 1600); D.float('💨', 82, 150, 'up'); D.float('💨', 218, 150, 'up'); D.say('🥵'); }
@@ -693,7 +728,7 @@
       if (E0.full) { if (D.messy()) TT.Act.hint(napT, st, () => D.toStage(118, 178)); return; }
       if (D.wantDrink && E0.cup.level > 0 && !E0.open) { TT.Act.hint(cupT, st, () => D.toStage(150, 190)); return; }
       if (!E0.open && !food && E0.cup.level <= 0) { hintDoor(); D.say(pick(['🍓❓', '😋❓', '🍕❓']), { think: true }); return; }
-      if (E0.open && !food) { const cells = grid.children; TT.Act.hint(cells[Math.floor(Math.random() * cells.length)], st, plate); return; }
+      if (E0.open && !food) { const cells = grid.children, k = Math.max(0, [0, 1, 2].findIndex(j => !E0.slots[j])); TT.Act.hint(cells[Math.floor(Math.random() * cells.length)], st, () => { const xy = slotXY(k); return { x: xy.x + G.fs / 2, y: xy.y + G.fs / 2 }; }); return; }
       if (!E0.open && food) { TT.Act.hint(food.t, st, () => D.toStage(150, 190)); return; }
       if (!E0.open && E0.cup.level > 0) TT.Act.hint(cupT, st, () => D.toStage(150, 190));
     }
@@ -850,11 +885,19 @@
     const showDiner = on => { D.wrap.style.display = D.table.style.display = on ? '' : 'none'; counter.style.display = on ? 'none' : ''; layer.style.zIndex = on ? 7 : 5; };
 
     function go(i) {
-      step = i; T.clear(); TT.Act.unhint(); layer.innerHTML = ''; hold = false;
-      act.step(i); showDiner(i === 4);
-      [buildMix, buildFill, buildBake, buildDeco, buildEat][i]();
-      relayout();
-      T.every(7000, safeNudge);
+      const first = step < 0;
+      step = i; T.clear(); TT.Act.unhint(); hold = false;
+      const build = () => {
+        layer.innerHTML = '';
+        act.step(i); showDiner(i === 4);
+        [buildMix, buildFill, buildBake, buildDeco, buildEat][i]();
+        relayout();
+        T.every(7000, safeNudge);
+      };
+      if (first) { st.classList.remove('k-swap'); build(); return; }
+      // the old step fades out, then the new one fades in
+      st.classList.add('k-swap');
+      T.after(340, () => { build(); requestAnimationFrame(() => requestAnimationFrame(() => st.classList.remove('k-swap'))); });
     }
     let nudge = () => { };
     const safeNudge = () => { if (!hold && !document.querySelector('#s-bake .tool.held')) nudge(); };
@@ -944,7 +987,7 @@
         fly(layer, 'k-grain', p.x + rnd(-10, 10), p.y + 20, p.x + rnd(-30, 30), p.y + 60, 400, 'ease-out', 'background:#fff6e4');
         if (cracks >= 3) {
           const r = egg.getBoundingClientRect(), sr = st.getBoundingClientRect(), ex = r.left - sr.left + r.width / 2, ey = r.top - sr.top + r.height / 2;
-          egg.classList.add('off', 'gone');
+          vanish(egg);
           [-1, 1].forEach(sd => { const h = div('k-pt', `<svg viewBox="0 0 60 40" width="44" height="30">${P(sd < 0 ? 'M4,4 Q4,36 30,36 Q56,36 56,4 L46,10 L38,2 L30,10 L22,2 L14,10Z' : 'M4,4 Q4,36 30,36 Q56,36 56,4 L46,10 L38,2 L30,10 L22,2 L14,10Z', '#fff6e4', '#d8c39a')}</svg>`, layer); h.style.cssText = `left:${ex}px;top:${ey}px`; h.animate([{ transform: `translate(-50%,-50%) rotate(${sd < 0 ? 180 : 0}deg)` }, { transform: `translate(calc(-50% + ${sd * 60}px), calc(-50% - 30px)) rotate(${sd * 60 + (sd < 0 ? 180 : 0)}deg)`, opacity: 0 }], { duration: 700, easing: 'ease-out', fill: 'forwards' }).onfinish = () => h.remove(); });
           const y = fly(layer, 'k-pt', ex, ey, bg.cx + 8 * bg.s, bg.sy, 420, 'ease-in');
           y.innerHTML = `<svg viewBox="0 0 40 40" width="40" height="40">${E(20, 22, 17, 10, '#fffbea', '#eadfb0')}${C(20, 20, 8, '#ffc928', '#e0a010')}</svg>`;
@@ -1013,6 +1056,7 @@
     function buildFill() {
       const tray = div('k-tray', `<svg viewBox="0 -12 300 210">${trayG(B.cups, B.flav, false)}</svg>`, layer);
       const cases = B.cups.map(c => div('k-case', cupSvg(c, B.flav), layer));
+      const ghosts = B.cups.map(c => div('k-case k-cghost', `<svg viewBox="0 0 100 100">${E(50, 53, 27, 8, 'none', '#ff6fb5', 'stroke-width="2.4" stroke-dasharray="5 5"')}</svg>`, layer));
       const stream = div('k-stream', '', layer);
       const F = FLAV[B.flav] || FLAV.van, bid = uid('kbw');
       stream.style.background = F.bat; stream.style.width = '14px';
@@ -1042,12 +1086,13 @@
         c.fill = Math.min(1, c.fill + .04); cases[target].innerHTML = cupSvg(c, B.flav);
         if (Math.random() < .3) K.pour();
         if (c.fill >= 1) {
-          Sfx.pop(); stream.classList.remove('on'); bowl.querySelector('.k-ti').innerHTML = bowlSvg(B, bid, left()); react(cases[target], 'pop', 360);
+          Sfx.pop(); stream.classList.remove('on'); bowl.querySelector('.k-ti').innerHTML = bowlSvg(B, bid, left()); react(cases[target], 'pop', 360); vanish(ghosts[target]);
           TT.sparkle(r.cx + st.getBoundingClientRect().left, r.top + r.w * .5 + st.getBoundingClientRect().top, 6);
           if (B.cups.every(k => k.fill >= 1)) { T.stop(iv); iv = 0; bowl.classList.add('off'); bowl.classList.remove('tilt'); done(2); }
         }
       }
-      nudge = () => { bowl.classList.add('glow'); TT.Act.hint(bowl, st, () => cases[Math.max(0, B.cups.findIndex(c => c.fill < 1))]); };
+      // the faded bowl shows where it sits to pour: its lip just over the next empty case
+      nudge = () => { bowl.classList.add('glow'); TT.Act.hint(bowl, st, () => { const r = tg.cases[Math.max(0, B.cups.findIndex(c => c.fill < 1))], w = bowl.offsetWidth; return { x: r.cx + .49 * w, y: r.top - 30 - .09 * w }; }); };
       T.after(900, safeNudge);
       relayout = () => {
         const { W, H, port, ct } = geo();
@@ -1056,6 +1101,7 @@
         box(tray, tx, ty, tw, th);
         tg = { cases: WELLS.map(([x, y]) => { const left = tx + (x - 50) * k, top = ty + (y - 64 + 12) * k; return { left, top, w: 100 * k, cx: left + 50 * k }; }) };
         cases.forEach((el, i) => box(el, tg.cases[i].left, tg.cases[i].top, tg.cases[i].w, tg.cases[i].w));
+        ghosts.forEach((el, i) => box(el, tg.cases[i].left, tg.cases[i].top, tg.cases[i].w, tg.cases[i].w));
         const bw = port ? Math.min(W * .5, 200) : Math.min(W * .2, 240);
         placeTool(bowl, port ? W / 2 - bw * .3 : W * .16, port ? ct - bw * 1.05 : ct - bw * .7, bw, bw * .8);
       };
@@ -1064,7 +1110,7 @@
     /* ---------------- 3. BAKE ---------------- */
     function buildBake() {
       const oven = div('k-oven', `<svg viewBox="0 0 300 270" preserveAspectRatio="none">${R(4, 4, 292, 258, 28, '#ffd6ea', '#e0559c', 'stroke-width="4"')}${R(4, 4, 292, 62, 28, '#ffffff', '#e0559c', 'stroke-width="4"')}${R(8, 44, 284, 20, 0, '#ffffff')}${R(16, 70, 268, 186, 18, '#ffc4e1')}${R(30, 262, 40, 8, 4, '#c9a7ff')}${R(230, 262, 40, 8, 4, '#c9a7ff')}${[110, 130, 150, 170, 190].map(x => R(x - 6, 22, 12, 4, 2, '#ffd6ea')).join('')}</svg>` +
-        `<div class="k-cav"><div class="k-glow"></div><div class="k-ovtray"></div></div><div class="k-odoor"></div><div class="k-lamp"></div><div class="k-timer"></div><div class="k-dial"></div>`, layer);
+        `<div class="k-cav"><div class="k-glow"></div><div class="k-ovtray k-tghost"></div></div><div class="k-dghost"></div><div class="k-odoor"></div><div class="k-lamp"></div><div class="k-timer"></div><div class="k-dial"></div>`, layer);
       const cav = oven.querySelector('.k-cav'), ovtray = oven.querySelector('.k-ovtray'), odoor = oven.querySelector('.k-odoor'), dial = oven.querySelector('.k-dial'), timer = oven.querySelector('.k-timer');
       odoor.innerHTML = `<svg viewBox="0 0 264 186" preserveAspectRatio="none"><path fill-rule="evenodd" d="M16,4 H248 Q260,4 260,16 V170 Q260,182 248,182 H16 Q4,182 4,170 V16 Q4,4 16,4 Z M40,40 H224 Q232,40 232,48 V150 Q232,158 224,158 H40 Q32,158 32,150 V48 Q32,40 40,40 Z" fill="#fff0f7" stroke="#e0559c" stroke-width="4"/>${R(32, 40, 200, 118, 8, 'rgba(255,240,250,.12)', '#c2407e', 'stroke-width="3"')}${L('M60,52 L44,80 M90,52 L58,110', '#ffffff', 5, 'opacity=".35"')}${R(50, 12, 164, 14, 7, '#c9a7ff', '#9b6bff')}</svg>`;
       const dialSvg = () => `<svg viewBox="0 0 60 60">${C(30, 30, 27, '#ffffff', '#c2407e', 'stroke-width="3"')}<g class="kd">${C(30, 30, 19, '#ff8fc7', '#c2407e')}${R(27, 9, 6, 20, 3, '#ffffff')}</g>${[0, 60, 120, 180, 240, 300].map(a => `<circle cx="${30 + Math.sin(a / 57.3) * 25}" cy="${30 - Math.cos(a / 57.3) * 25}" r="1.8" fill="#c2407e"/>`).join('')}</svg>`;
@@ -1072,6 +1118,7 @@
       const CIRC = 2 * Math.PI * 21;
       const timerSvg = f => `<svg viewBox="0 0 60 60">${C(30, 30, 28, '#ffffff', '#c2407e', 'stroke-width="3"')}${C(30, 30, 21, 'none', '#ffe1f0', 'stroke-width="12"')}<circle cx="30" cy="30" r="21" fill="none" stroke="#ff6fb5" stroke-width="12" stroke-dasharray="${(CIRC * f).toFixed(1)} 999" transform="rotate(-90 30 30)"/>${L(`M30,30 L${(30 + Math.sin(f * 6.283) * 17).toFixed(1)},${(30 - Math.cos(f * 6.283) * 17).toFixed(1)}`, '#5a3d6e', 3)}${C(30, 30, 3.4, '#5a3d6e')}</svg>`;
       timer.innerHTML = timerSvg(0);
+      oven.querySelector('.k-dghost').innerHTML = odoor.innerHTML;
       const ftray = div('k-ftray', '', layer);
       const drawTrays = () => { const s = traySvg(B.cups, B.flav); ovtray.innerHTML = s; ftray.innerHTML = s; trayT.querySelector('.k-ti').innerHTML = s; };
       let state = 'empty', og = null, carrying = false, home = null;
@@ -1082,8 +1129,9 @@
         up(p) {
           hold = false;
           if (state === 'empty' && TT.Act.over(p, cav, 40)) {
-            state = 'in'; trayT.classList.add('gone'); ovtray.classList.add('in'); K.clunk();
-            T.after(350, () => { odoor.classList.add('kglow'); hintDoor(); });
+            state = 'in'; vanish(trayT); ovtray.classList.remove('k-tghost'); ovtray.classList.add('in'); K.clunk();
+            T.after(350, () => { odoor.classList.add('kglow'); oven.classList.add('shut'); hintDoor(); });
+            return true;
           }
           return false;
         },
@@ -1101,7 +1149,7 @@
           carrying = false;
           const g = geo();
           if (p.y > g.ct - 60 && !TT.Act.over(p, oven, -10)) {
-            state = 'out'; box(ftray, home.x, home.y, home.w, home.h); mitt.classList.add('gone'); Sfx.pop();
+            state = 'out'; ftray.style.transition = 'left .35s ease, top .35s ease, opacity .3s'; box(ftray, home.x, home.y, home.w, home.h); vanish(mitt); Sfx.pop();
             for (let i = 0; i < 8; i++) T.after(i * 180, () => puff(layer, home.x + rnd(.1, .9) * home.w, home.y + home.h * .2, 'rgba(255,255,255,.85)', 30, 90));
             T.after(300, () => Sfx.sparkle()); T.after(1700, () => go(3));
           } else { ftray.classList.remove('on'); ovtray.classList.add('in'); }
@@ -1118,7 +1166,7 @@
           const can = (state === 'in' && isOpen()) || (state === 'baked' && !isOpen());
           if (!can) {
             react(oven, 'plop', 450);
-            if (state === 'empty') TT.Act.hint(trayT, st, cav); else if (state === 'closed') hintDial(); else if (state === 'baked') TT.Act.hint(mitt, st, cav);
+            if (state === 'empty') TT.Act.hint(trayT, st, ovtray); else if (state === 'closed') hintDial(); else if (state === 'baked') TT.Act.hint(mitt, st, cav);
             return false;
           }
           wasOpen = isOpen(); odoor.style.transition = 'none'; odoor.classList.remove('kglow'); return true;
@@ -1134,18 +1182,18 @@
         },
         end() { odoor.style.transition = ''; odoor.style.transform = ''; T.after(450, () => { if (state === 'in' || state === 'baked' && !isOpen()) { odoor.classList.add('kglow'); hintDoor(); } }); },
       });
-      function closeOven() { oven.classList.remove('open'); K.clunk(); react(oven, 'plop', 450); state = 'closed'; T.after(500, () => { dial.classList.add('kglow'); hintDial(); }); }
+      function closeOven() { oven.classList.remove('open', 'shut'); K.clunk(); react(oven, 'plop', 450); state = 'closed'; T.after(500, () => { dial.classList.add('kglow'); hintDial(); }); }
       function openOven() {
         oven.classList.add('open'); K.clunk(); puff(layer, oven.offsetLeft + oven.offsetWidth / 2, oven.offsetTop + oven.offsetHeight * .5, 'rgba(255,255,255,.9)', 60, 80);
-        mitt.classList.remove('gone'); mitt.classList.add('glow'); T.after(400, () => TT.Act.hint(mitt, st, cav));
+        mitt.classList.remove('gone'); mitt.classList.add('glow', 'k-fadein'); T.after(400, () => TT.Act.hint(mitt, st, cav));
       }
       // hints: an arrow up (shut) or down (open) along the door, and round the dial
       function hintDoor() {
         const r = () => { const o = oven.getBoundingClientRect(), sr = st.getBoundingClientRect(); return { x: o.left - sr.left + o.width / 2, top: o.top - sr.top, bot: o.bottom - sr.top, h: o.height }; };
-        if (state === 'in' && isOpen()) TT.Act.hint(cav, st, () => { const q = r(); return { x: q.x, y: q.top + q.h * .12 }; });
+        if (state === 'in' && isOpen()) { oven.classList.add('shut'); TT.Act.hint(cav, st, () => { const q = r(); return { x: q.x, y: q.top + q.h * .12 }; }); }
         else if (state === 'baked' && !isOpen()) TT.Act.hint(odoor, st, () => { const q = r(); return { x: q.x, y: q.bot + Math.min(70, q.h * .3) }; });
       }
-      function hintDial() { TT.Act.hint(dial, st, () => { const d = dial.getBoundingClientRect(), sr = st.getBoundingClientRect(); return { x: d.left - sr.left - d.width * .4, y: d.bottom - sr.top + d.height * .9 }; }); }
+      function hintDial() { TT.Act.hint(dial, st); }
       // turn the dial round with the finger (either way round counts)
       dial.insertAdjacentHTML('beforeend', '<i class="k-turn"></i>');
       let ang = 0, dd = null;
@@ -1188,7 +1236,7 @@
       }
       drawTrays();
       nudge = () => {
-        if (state === 'empty') { trayT.classList.add('glow'); TT.Act.hint(trayT, st, cav); }
+        if (state === 'empty') { trayT.classList.add('glow'); TT.Act.hint(trayT, st, ovtray); }
         else if (state === 'in' || state === 'baked' && !isOpen()) { odoor.classList.add('kglow'); hintDoor(); }
         else if (state === 'closed') { dial.classList.add('kglow'); hintDial(); }
         else if (state === 'baked') TT.Act.hint(mitt, st, cav);
@@ -1221,11 +1269,17 @@
         hold = true; el.classList.add('lift'); TT.Act.unhint();
         floatDrag(st, e, cupSvg(B.cups[i], B.flav), cg[i].w * 1.05, null, (p, f) => {
           hold = false; el.classList.remove('lift');
-          if (TT.Act.over(p, serve, 30)) { f.remove(); B.pick = i; Sfx.pop(); serve.classList.remove('on'); T.after(60, () => go(4)); return true; }
+          if (TT.Act.over(p, serve, 30)) { vanish(f, true); B.pick = i; Sfx.pop(); serve.classList.remove('on'); T.after(60, () => go(4)); return true; }
           return false;
         });
       }));
-      const redraw = i => { ccs[i].innerHTML = cupSvg(B.cups[i], B.flav); };
+      // until it is iced, each cupcake shows a dashed outline of the finished swirl; it fades as the icing builds
+      const icingGhost = c => c.fr >= 1 ? '' : `<g opacity="${(.8 * (1 - c.fr)).toFixed(2)}">${TIERS.map(t => P(t[0], 'none', '#ff6fb5', 'stroke-width="1.6" stroke-dasharray="3 3"')).join('')}</g>`;
+      const draw = i => { ccs[i].innerHTML = `<svg viewBox="0 0 100 100">${cupG(B.cups[i], B.flav)}${icingGhost(B.cups[i])}</svg>`; };
+      // at most one redraw per frame per cupcake
+      const pendR = new Set(); let rafR = 0;
+      const redraw = i => { pendR.add(i); if (!rafR) rafR = requestAnimationFrame(() => { rafR = 0; pendR.forEach(draw); pendR.clear(); }); };
+      B.cups.forEach((c, i) => draw(i));
       const under = (x, y, top0 = .02, top1 = .66) => cg.findIndex(r => x > r.x + r.w * .14 && x < r.x + r.w * .86 && y > r.y + r.w * top0 && y < r.y + r.w * top1);
       const complete = () => B.cups.filter(c => c.fr >= 1 && c.top).length;
       function checkDone() {
@@ -1307,9 +1361,10 @@
         const r = B.cups.findIndex(c => c.fr >= 1 && c.top);
         if (r >= 0 && nudges++ % 2) { TT.Act.hint(ccs[r], st, serve); return; }
         const i = B.cups.findIndex(c => c.fr < 1);
-        if (i >= 0) { const b = bags[Math.floor(Math.random() * bags.length)]; b.classList.add('glow'); TT.Act.hint(b, st, ccs[i]); return; }
+        // the faded bag sits with its nozzle on the cupcake top; the faded topping sits where it lands
+        if (i >= 0) { const b = bags[Math.floor(Math.random() * bags.length)]; b.classList.add('glow'); TT.Act.hint(b, st, () => ({ x: cg[i].x + cg[i].w / 2, y: cg[i].y + cg[i].w * .4 - b.offsetHeight * .48 })); return; }
         const j = B.cups.findIndex(c => !c.top);
-        if (j >= 0) { tops[0].classList.add('glow'); TT.Act.hint(tops[Math.floor(Math.random() * 3)], st, ccs[j]); return; }
+        if (j >= 0) { tops[0].classList.add('glow'); TT.Act.hint(tops[Math.floor(Math.random() * 3)], st, () => ({ x: cg[j].x + cg[j].w / 2, y: cg[j].y + cg[j].w * topY(B.cups[j]) / 100 })); return; }
         if (r >= 0) TT.Act.hint(ccs[r], st, serve);
       };
       T.after(900, safeNudge);
@@ -1349,6 +1404,7 @@
         html: `<div class="k-idle">${cupSvg(best, B.flav, mid)}</div>`, w: 110, h: 110, grab: [.5, .55], cls: 'k-food k-in',
         down() { hold = true; armed = true; cake.classList.remove('glow'); },
         move(p) {
+          if (finished) return;
           const edge = { x: p.x, y: p.y - cake.offsetHeight * (.42 - .18 * bites) };
           const dist = D.track(edge, true);
           if (dist > 58) armed = true;
@@ -1363,7 +1419,7 @@
         K.crunch(); crumbs(st, m.x, m.y + 8, FLAV[B.flav] ? FLAV[B.flav].baked : '#e9b45c', 6);
         if (bites === 2) D.addMess((best.fc[0] || ICING[0]));
         const last = bites >= 4;
-        if (last) { finished = true; cake.remove(); TT.sparkle(m.x + st.getBoundingClientRect().left, m.y + st.getBoundingClientRect().top, 12); }
+        if (last) { finished = true; vanish(cake, true); hold = false; TT.sparkle(m.x + st.getBoundingClientRect().left, m.y + st.getBoundingClientRect().top, 12); }
         D.mouth(1);
         T.after(140, () => D.chew(6, () => {
           D.react('love');
@@ -1402,7 +1458,7 @@
         st.removeEventListener('pointerdown', tickle);
         requestAnimationFrame(() => go(0));
       },
-      leave() { T.clear(); TT.Act.unhint(); layer.innerHTML = ''; step = -1; st.removeEventListener('pointerdown', tickle); if (raf) cancelAnimationFrame(raf); raf = 0; },
+      leave() { T.clear(); TT.Act.unhint(); layer.innerHTML = ''; st.classList.remove('k-swap'); step = -1; st.removeEventListener('pointerdown', tickle); if (raf) cancelAnimationFrame(raf); raf = 0; },
       render() { if (step === 4) D.render(); },
     };
     window.addEventListener('resize', () => { if (act.sec.classList.contains('active') && step >= 0) relayout(); });
