@@ -96,10 +96,11 @@
     <div class="sc-walker"><svg viewBox="40 40 220 530" preserveAspectRatio="xMidYMax meet"><g class="sc-wg"></g></svg></div></div>
     <div class="sc-les"><div class="sc-lboard"><div class="sc-play"></div></div>
     <div class="sc-bust sc-me"><svg viewBox="40 46 220 268" preserveAspectRatio="xMidYMax meet"><g class="sc-cg"></g><g>${deskArt(ME_COL, true)}</g></svg></div>
-    <div class="sc-bust sc-pal"><svg viewBox="40 46 220 268" preserveAspectRatio="xMidYMax meet"><g class="sc-cg"></g><g class="sc-pdesk"></g></svg></div></div>`;
+    <div class="sc-bust sc-pal"><svg viewBox="40 46 220 268" preserveAspectRatio="xMidYMax meet"><g class="sc-cg"></g><g class="sc-pdesk"></g></svg></div>
+    <div class="sc-bust sc-tch"><div class="sc-tw"><svg viewBox="40 46 220 268" preserveAspectRatio="xMidYMax meet"><g class="sc-cg"></g><g class="sc-tarm"></g></svg></div></div></div>`;
   const $ = s => stage.querySelector(s);
   const room = $('.sc-room'), board = $('.sc-board'), cardsEl = $('.sc-cards'), door = $('.sc-door'), teachEl = $('.sc-teach'), walker = $('.sc-walker');
-  const les = $('.sc-les'), lboard = $('.sc-lboard'), play = $('.sc-play'), meB = $('.sc-me'), palB = $('.sc-pal');
+  const les = $('.sc-les'), lboard = $('.sc-lboard'), play = $('.sc-play'), meB = $('.sc-me'), palB = $('.sc-pal'), tchB = $('.sc-tch'), tchW = $('.sc-tw');
 
   // the glass door to the playground: a slide and a swing in the glass, and an arrow
   door.innerHTML = `<svg viewBox="0 0 120 220" preserveAspectRatio="xMidYMax meet">` +
@@ -150,6 +151,30 @@
   const teach = actor(() => TEACHER, teachEl.querySelector('.sc-cg'));
   teachEl.addEventListener('click', () => { Sfx.init(); teach.flash('wink', 1000); Sfx.tone(660, .12, 'sine', .08); Sfx.tone(880, .14, 'sine', .07, .1); bubbleFrom(teachEl.querySelector('svg'), pick(['⭐', '🍎', '📚', '👏', '🌟']), 196, 92); });
   const me = actor(() => S(), meB.querySelector('.sc-cg'));
+  /* ---------- the teacher in lessons: points, nods, tilts her head, presents the star ---------- */
+  const tsvg = tchB.querySelector('svg');
+  const tb = actor(() => TEACHER, tsvg.querySelector('.sc-cg'));
+  tchB.querySelector('.sc-tarm').innerHTML = (() => {
+    const sk = TEACHER.skin, d = shade(sk, -0.22), cuff = '#ff9fd0';
+    const fore = L('M212,320 L236,214', d, 21) + L('M212,320 L236,214', sk, 16.5) + L('M214,312 L218,296', cuff, 22) + E(238, 200, 13, 14, sk, d, 'stroke-width="2.6"');
+    return `<g class="pt">${fore}<rect x="233" y="166" width="9" height="30" rx="4.5" fill="${sk}" stroke="${d}" stroke-width="2.4"/></g>` +
+      `<g class="st">${fore}<path d="${TT.STAR}" transform="translate(240 168) scale(30)" fill="#ffd24a" stroke="#e0a526" stroke-width=".07" stroke-linejoin="round"/></g>`;
+  })();
+  let tGestT = 0;
+  function tGesture(cls, ms) {
+    clearTimeout(tGestT);
+    tchB.classList.remove('point', 'present', 'nod', 'tilt'); void tchB.offsetWidth;
+    tchB.classList.add(cls);
+    tGestT = setTimeout(() => tchB.classList.remove(cls), ms);
+  }
+  const tThink = (x, ms = 2200) => thinkFrom(tsvg, x, { ms });
+  // she follows the thing being dragged with her eyes
+  let tLookT = 0;
+  function tLook(pt) {
+    const t = now(); if (t - tLookT < 60) return; tLookT = t;
+    const h = headPt(tsvg, 150, 148), dx = pt.x - h.x, dy = pt.y - h.y, d = Math.hypot(dx, dy) || 1, k = Math.min(3.4, d / 30);
+    tb.peek(dx / d * k, dy / d * k);
+  }
   const palG = palB.querySelector('.sc-cg');
   let palF = FR[0];
   const pal = actor(() => palF.look, palG, () => badgePin(palF));
@@ -238,11 +263,15 @@
     // lesson panel
     if (land) {
       place(lboard, W * .185, 8, W * .63, H - 16);
-      const bw = W * .18; place(meB, W * .005, H - bw * 268 / 220 - 4, bw, bw * 268 / 220); place(palB, W * .815, H - bw * 268 / 220 - 4, bw, bw * 268 / 220);
+      const bw = W * .18, bh = bw * 268 / 220; place(meB, W * .005, H - bh - 4, bw, bh); place(palB, W * .815, H - bh - 4, bw, bh);
+      const tw = Math.min(bw * 1.05, (H - bh - 24) * 220 / 268 * .78), th = tw * 268 / 220;
+      place(tchB, W * .815 + (bw - tw) / 2, Math.max(H * .2, H - bh - th - 4), tw, th); tchB.classList.add('flip');
     } else {
-      const bh = H * .27, bw = Math.min(W * .48, bh * 220 / 268);
+      const bh = H * .27, bw = Math.min(W * .33, bh * 220 / 268);
       place(lboard, 8, 8, W - 16, H - bh - 14);
-      place(meB, W * .02, H - bh, bw, bh); place(palB, W * .98 - bw, H - bh, bw, bh);
+      place(meB, W * .01, H - bw * 268 / 220, bw, bw * 268 / 220); place(palB, W * .99 - bw, H - bw * 268 / 220, bw, bw * 268 / 220);
+      const tw = Math.min(W * .36, bh * 220 / 268), th = tw * 268 / 220;
+      place(tchB, (W - tw) / 2, H - th, tw, th); tchB.classList.remove('flip');
     }
     sec.style.setProperty('--u', Math.min(W, H) / 100 + 'px');
   }
@@ -314,8 +343,13 @@
     if (R && R.g && !R.busy && !R.drag) {
       const g = R.g, idle = t - Math.max(lastAct, g.t0);
       if (!g.thought && g.think && idle > 4500) {
-        g.thought = true; palThink(g.think);
-        if (g.wait) { g.wait = false; if (g.el && g.el.classList) g.el.classList.add('sc-glow'); ses.later(() => { if (R && R.g === g) playHint(g); }, 700); }
+        // first help: the teacher thinks the answer and points while the hand shows it
+        g.thought = true; g.helpAt = t; teacherHelp(g.think);
+        if (g.wait) { g.wait = false; if (g.el && g.el.classList) g.el.classList.add('sc-glow'); }
+        ses.later(() => { if (R && R.g === g) playHint(g); }, 500);
+      } else if (g.thought && !g.pal && g.think && t - g.helpAt > 5500 && t - lastAct > 5000) {
+        // still stuck: the classmate chimes in
+        g.pal = true; palThink(g.think);
       } else if (!g.wait && idle > 4500 && !G.cur && !G.layer && t - g.lastHint > 6000) playHint(g);
     } else if (!R && seated && !walking) {
       const c = cardEls[nextLessonIdx()];
@@ -342,10 +376,11 @@
       if (seated && Math.random() < .25) mySeat.a.blink();
     } else {
       const r = Math.random();
-      if (r < .3) pal.blink(); else if (r < .5) me.blink();
+      if (r < .25) pal.blink(); else if (r < .4) me.blink(); else if (r < .55 && !(R && R.drag)) tb.blink();
       else if (r < .65) { pal.peek(-3, 1); setTimeout(() => pal.peek(0, 0), 1200); }
     }
   }
+  function teacherHelp(x) { tb.flash('happy', 900); tGesture('point', 2200); tThink(x, 2600); }
   function palThink(x, ms = 2600) { palB.classList.remove('lean'); void palB.offsetWidth; palB.classList.add('lean'); return thinkFrom(palB.querySelector('svg'), x, { ms }); }
   function palCheer(e) { pal.flash('happy', 1000); bubbleFrom(palB.querySelector('svg'), e || pick(['👏', '👍', '🙌']), 200, 96, { ms: 1100 }); }
   palB.addEventListener('click', () => {
@@ -377,7 +412,7 @@
       const c = rel(card);
       les.style.transformOrigin = `${c.cx}px ${c.cy}px`;
       les.classList.add('on'); room.classList.add('dim');
-      me.stop(); pal.stop(); me.base = null; pal.base = null; me.draw(null); pal.draw(null);
+      me.stop(); pal.stop(); tb.stop(); me.base = null; pal.base = null; tb.base = null; me.draw(null); pal.draw(null); tb.draw(null);
       act.steps(Array(5).fill(def.icon));
       ses.later(() => { if (!R) return; thinkFrom(meB.querySelector('svg'), def.icon, { ms: 1500 }); startRound(); }, 380);
     }, 260);
@@ -395,6 +430,8 @@
     clearRound(); if (!R) return;
     R.busy = false; act.step(R.i);
     ROUNDS[R.def.id](R.i, R.plan[R.i]);
+    const goal = GOALS[R.def.id](R.plan[R.i]);
+    ses.later(() => { if (!R || R.busy) return; tGesture('point', 1800); tThink(goal, 1900); }, 250);
   }
   function rebuildRound() { if (R && !R.busy) startRound(); }
   function closeLesson(won) {
@@ -403,7 +440,7 @@
     stage.querySelectorAll('.emote').forEach(x => x.remove());
     const li = R.li; R = null;
     les.classList.remove('on'); room.classList.remove('dim');
-    act.steps([]); me.stop(); pal.stop();
+    act.steps([]); me.stop(); pal.stop(); tb.stop(); clearTimeout(tGestT); tchB.classList.remove('point', 'present', 'nod', 'tilt');
     classHintAt = now() + (won ? 5000 : 2500);
     if (won) celebrate(li);
   }
@@ -415,9 +452,13 @@
   }, true);
 
   // round helpers
-  function good(el, n = 7) { if (el) sparkleAt(el, n); ding(); me.flash('happy', 700); if (Math.random() < .4) palCheer('👍'); }
+  function good(el, n = 7) {
+    if (el) sparkleAt(el, n); ding(); me.flash('happy', 700);
+    tb.flash('happy', 900); tGesture('nod', 700); bubbleFrom(tsvg, pick(['👏', '⭐']), 200, 96, { ms: 900 });
+    if (Math.random() < .25) palCheer('👍');
+  }
   function oops(el) {
-    hmm(); me.flash('surprised', 700);
+    hmm(); me.flash('surprised', 700); tGesture('tilt', 1100); tb.peek(-2, -1);
     if (el) {
       el.classList.remove('sc-wig'); void el.getBoundingClientRect(); el.classList.add('sc-wig');
       const r = rel(el); TT.emote(stage, '🤔', r.cx, r.y + 6, { ms: 1100 });
@@ -428,7 +469,7 @@
   function win() {
     if (!R) return;
     R.busy = true; TT.Act.unhint(); R.g = null;
-    ses.later(() => { clap(); palCheer('👏'); me.flash('giggle', 1000); }, 250);
+    ses.later(() => { clap(); palCheer('👏'); me.flash('giggle', 1000); tb.flash('happy', 1100); tGesture('nod', 700); }, 250);
     act.step(R.i + 1);
     ses.later(() => { if (!R) return; R.i++; if (R.i >= 5) lessonDone(); else startRound(); }, 1300);
   }
@@ -437,7 +478,8 @@
     clearRound(); R.busy = true;
     mk('div', 'sc-bigstar', play, starSvg(true));
     act.finish(); cheer();
-    me.setBase('happy'); pal.setBase('happy');
+    me.setBase('happy'); pal.setBase('happy'); tb.setBase('happy');
+    tGesture('present', 1900); // she holds up the gold star
     bubbleFrom(palB.querySelector('svg'), '🎉', 200, 96, { ms: 1500 });
     const st = S().school; st.stars[id] = (st.stars[id] | 0) + 1;
     befriend(palF);
@@ -462,8 +504,9 @@
   function piece(html, slot, size, up, opt = {}) {
     const r = rel(slot), w = opt.w || size, h = opt.h || size;
     const o = { html: `<div class="sc-in">${html}</div>`, cls: 'sc-tool' + (opt.cls ? ' ' + opt.cls : ''), x: r.cx - w / 2, y: r.cy - h / 2 + (opt.dy || 0), w, h, grab: opt.grab };
-    o.down = () => { if (R) R.drag = true; slot.classList.add('lifted'); };
-    o.up = p => { if (R) R.drag = false; const keep = up(p, t); if (!keep) slot.classList.remove('lifted'); return keep; };
+    o.down = p => { if (R) R.drag = true; slot.classList.add('lifted'); tLook(p); };
+    o.move = p => tLook(p);
+    o.up = p => { if (R) R.drag = false; tb.peek(0, 0); const keep = up(p, t); if (!keep) slot.classList.remove('lifted'); return keep; };
     const t = TT.Act.tool(stage, o);
     t.style.fontSize = (size * .7) + 'px';
     t.firstElementChild.style.animationDelay = -(R.tools.length * .37) + 's';
@@ -534,6 +577,15 @@
   ];
   const BARS = [['#ff5a6e', '🟥', 523], ['#ff9f3a', '🟧', 587], ['#ffd24a', '🟨', 659], ['#5fc87a', '🟩', 784], ['#4dabf7', '🟦', 880]];
 
+  // what the teacher points out at the start of each round
+  const GOALS = {
+    count: p => `${p.em}📦❓`,
+    letters: ch => `✏️<b class="sc-tlet" style="color:${LETTERS[ch].col}">${ch}</b>`,
+    shapes: p => p.sort ? `<i class="sc-tshape">${shapeArt(p.sort[0])}</i>➡️<i class="sc-tshape">${shapeSvg(p.sort[0], 'rgba(90,61,110,.5)', 'rgba(90,61,110,.75)', 3)}</i>` : '🖌️🎨',
+    add: p => `${p.em}➕${p.em}❓`,
+    pattern: p => `${p.seq.join('')}❓`,
+    music: () => '👀🎵',
+  };
   const PLANS = {
     count: () => { const em = shuffle(['🍎', '⭐', '🍓', '🌸', '🐞', '🧁', '🎈']); return [[2, 3], [3, 4], [4, 6], [5, 8], [6, 10]].map(([a, b], k) => ({ n: rint(a, b), em: em[k] })); },
     letters: () => shuffle(Object.keys(LETTERS)).slice(0, 5),
@@ -658,9 +710,9 @@
       if (!R || R.busy || done) return;
       e.preventDefault(); Sfx.init(); TT.Act.unhint(); G.stop();
       try { svg.setPointerCapture(e.pointerId); } catch (_) { }
-      tracing = true; R.drag = true; pencil.style.display = ''; follow(e);
+      tracing = true; R.drag = true; pencil.style.display = ''; follow(e); tLook(tipOf(e));
     });
-    svg.addEventListener('pointermove', e => { if (tracing) follow(e); });
+    svg.addEventListener('pointermove', e => { if (tracing) { follow(e); tLook(tipOf(e)); } });
     const end = () => { if (!tracing) return; tracing = false; if (R) R.drag = false; pencil.style.display = 'none'; };
     svg.addEventListener('pointerup', end); svg.addEventListener('pointercancel', end);
     // a hand shows the stroke, moving along it
@@ -926,7 +978,7 @@
       ses.end(); TT.Act.unhint(); G.stop();
       if (R) { R.tools.forEach(t => t.remove()); R = null; }
       stage.querySelectorAll('.sc-pencil').forEach(x => x.remove());
-      seats.forEach(s => s.a.stop()); teach.stop(); me.stop(); pal.stop();
+      seats.forEach(s => s.a.stop()); teach.stop(); me.stop(); pal.stop(); tb.stop(); clearTimeout(tGestT);
       walking = false; seated = false;
     },
     render() {
@@ -996,6 +1048,18 @@
 .act.school .sc-lboard { background: #fff; border: 9px solid #c9a7ff; border-radius: 26px; box-shadow: 0 6px 0 rgba(140, 100, 200, .25); }
 .act.school .sc-play { position: absolute; inset: 12px; display: flex; flex-direction: column; align-items: center; justify-content: space-evenly; }
 .act.school .sc-bust { cursor: pointer; }
+.act.school .sc-tch { cursor: default; }
+.act.school .sc-tw { width: 100%; height: 100%; transform-origin: 50% 100%; }
+.act.school .sc-tarm .pt, .act.school .sc-tarm .st { display: none; }
+.act.school .sc-tch.flip .sc-tarm { transform: matrix(-1, 0, 0, 1, 300, 0); }
+.act.school .sc-tch.point .pt { display: inline; transform-box: view-box; transform-origin: 212px 320px; animation: scPoint .45s ease-in-out 4 alternate; }
+@keyframes scPoint { from { transform: rotate(-10deg); } to { transform: rotate(6deg); } }
+.act.school .sc-tch.present .st { display: inline; transform-box: view-box; transform-origin: 212px 320px; animation: scPresent .6s ease-out; }
+@keyframes scPresent { from { transform: translateY(60px) rotate(-20deg); } }
+.act.school .sc-tch.nod .sc-tw { animation: scNod .35s ease-in-out 2; }
+@keyframes scNod { 50% { transform: translateY(7px) rotate(1deg); } }
+.act.school .sc-tch.tilt .sc-tw { animation: scTilt 1.1s ease-in-out; }
+@keyframes scTilt { 25%, 70% { transform: rotate(-7deg); } }
 .act.school .sc-bust.lean { animation: scLean .6s ease-in-out; }
 @keyframes scLean { 50% { translate: 0 -8px; } }
 /* dragged pieces: just the picture with a soft shadow, no box */
