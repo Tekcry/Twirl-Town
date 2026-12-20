@@ -17,6 +17,7 @@
       buddy: { name: 'Bella', t: 0, bg: 0, voice: 'squeaky', met: 0 },
       needs: { food: 55, clean: 50, teeth: 35, energy: 80, fun: 60, t: 0 },
       games: { bubbles: 0, memory: 0, stars: 0, copy: 0 },
+      school: { stars: {}, pals: {} },
       houseId: 'family',
       houses: Object.fromEntries(TT.HOUSE_ORDER.map(id => [id, TT.HOUSES[id].make()])),
       phone: { c1: '#ff8fc7', c2: '#ffffff', pat: 'hearts', strokes: [], stickers: [{ u: 1, k: 'heart', x: 200, y: 260, s: 1.2, r: -10 }, { u: 2, k: 'star', x: 110, y: 380, s: 1, r: 12 }, { u: 3, k: 'rainbow', x: 186, y: 450, s: 1.1, r: 0 }], charm: 'pompom', uid: 4 },

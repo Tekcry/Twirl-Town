@@ -9,6 +9,7 @@
     ['hair', 'hair', '💇‍♀️', 'Hair Salon', 'shop'],
     ['nails', 'nails', '💅', 'Nail Spa', 'shop'],
     ['phone', 'phone', '📱', 'Phone Shop', 'shop'],
+    ['school', 'school', '🏫', 'School', 'school'],
     ['park', 'games', '🎡', 'Playground', 'park'],
     ['beach', 'house', '🏖️', 'Beach House', 'beach'],
     ['penthouse', 'house', '🌆', 'Penthouse', 'tower'],
@@ -54,6 +55,15 @@
       s += [x + 30, x + CW - 90].map(tx => `<rect x="${tx}" y="170" width="60" height="${GROUND - 170}" fill="#ff8fc7" stroke="#e0559c" stroke-width="4"/><path d="M${tx - 6},172 L${tx + 30},110 L${tx + 66},172Z" fill="#ff4fa3" stroke="#e0559c" stroke-width="4"/>`).join('');
       s += `<path d="M${x + 50},222 Q${cx},150 ${x + CW - 50},222Z" fill="#ff6fb5" stroke="#e0559c" stroke-width="4"/><path d="${HEART}" transform="translate(${cx} 300) scale(30)" fill="#fff"/>`;
       s += door(cx, '#ff4fa3', open);
+    } else if (kind === 'school') {
+      // red-brick school with a bell tower, clock and big windows
+      s += `<rect x="${x + 26}" y="230" width="${CW - 52}" height="${GROUND - 230}" fill="#f3a38f" stroke="#c96a55" stroke-width="4"/>`;
+      s += `<path d="M${x + 14},236 L${cx},150 L${x + CW - 14},236Z" fill="#7cc8ff" stroke="#4a96f0" stroke-width="4"/>`;
+      s += `<rect x="${cx - 34}" y="80" width="68" height="90" fill="#fff4e0" stroke="#c96a55" stroke-width="4"/><path d="M${cx - 44},84 L${cx},40 L${cx + 44},84Z" fill="#ff8a3d" stroke="#c96a55" stroke-width="4"/>`;
+      for (let k = 0; k < 3; k++) s += `<rect x="${x + 48 + k * 92}" y="270" width="60" height="70" rx="6" fill="#bfe6ff" stroke="#c96a55" stroke-width="4"/><path d="M${x + 78 + k * 92},270 L${x + 78 + k * 92},340" stroke="#c96a55" stroke-width="3"/>`;
+      s += `<rect x="${x + 26}" y="${GROUND - 14}" width="${CW - 52}" height="14" fill="#c96a55"/>`;
+      s += `<path d="M${x + 40},180 L${x + 40},120" stroke="#8a6a9e" stroke-width="4"/><path d="M${x + 42},122 L${x + 78},132 L${x + 42},142Z" fill="#ff4fa3"/>`;
+      s += door(cx, '#7cc8ff', open);
     } else if (kind === 'park') {
       s += `<path d="M${x + 40},${GROUND} L${x + 70},320 L${x + 130},320 L${x + 160},${GROUND}" fill="none" stroke="#ff8a3d" stroke-width="10"/><path d="M${x + 70},320 L${x + 130},320" stroke="#ff8a3d" stroke-width="10"/><path d="M${x + 88},320 L${x + 88},440 M${x + 112},320 L${x + 112},440" stroke="#8a7a9a" stroke-width="3"/><rect x="${x + 80}" y="438" width="40" height="10" rx="4" fill="#7cc8ff"/>`;
       s += `<path d="M${x + 200},${GROUND} L${x + 220},330 L${x + 250},330 L${x + 250},${GROUND}" fill="none" stroke="#9b6bff" stroke-width="10"/><path d="M${x + 250},340 Q${x + 290},420 ${x + 320},${GROUND - 8}" fill="none" stroke="#ffd24a" stroke-width="18" stroke-linecap="round"/>`;
@@ -61,7 +71,7 @@
       s += `<rect x="${cx - 40}" y="${GROUND - 70}" width="80" height="70" fill="none"/>`;
     }
     if (kind !== 'shop' && kind !== 'park') s += `<rect x="${cx - 90}" y="${GROUND - 160}" width="180" height="40" rx="20" fill="#fff" stroke="#e7b6cf" stroke-width="3"/>` + txt(cx, GROUND - 129, icon, 26, '#d94b97', '#fff');
-    s += `<g transform="translate(${cx} ${kind === 'tower' ? 80 : kind === 'shop' ? 130 : 96})"><g class="bsign"><circle r="34" fill="#fff" stroke="#ffb3d9" stroke-width="4"/><text y="12" text-anchor="middle" font-size="36">${icon}</text></g></g>`;
+    s += `<g transform="translate(${cx} ${kind === 'tower' ? 80 : kind === 'shop' ? 130 : kind === 'school' ? 126 : 96})"><g class="bsign"><circle r="34" fill="#fff" stroke="#ffb3d9" stroke-width="4"/><text y="12" text-anchor="middle" font-size="36">${icon}</text></g></g>`;
     s += `<rect x="${x}" y="0" width="${CW}" height="${GROUND}" fill="transparent"/></g>`;
     return s;
   }
