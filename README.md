@@ -34,7 +34,7 @@ There are no menus to read. Press ▶️ and you're in your character's house.
 * 💅 **Nail Spa:** soak, clean, file, choose from 9 nail shapes, brush on any of 45 polishes, fan dry, then 26 art designs and 16 gems.
 * 📱 **Phone Shop:** paint and sticker a phone case.
 * 🏫 **School:** sit with six friends and the teacher. Six drag-and-learn lessons (counting, letters, shapes and colours, adding, patterns, music), each with stars. The teacher and a friend help when she's stuck. The back door leads to the school playground: swings, slide, monkey bars, climbing wall, see-saw, roundabout, sandpit, hopscotch and catch, with friends playing and a teacher on duty.
-* 🎡 **Park:** Bubble Pop, Memory Match, Star Catcher, Copy Me.
+* 🎡 **Park:** four drag games: Bubble Sort (drag bubbles into matching jars), Memory Match (drag a card onto its pair), Star Catcher (slide her basket) and Copy Me (drag the mallet onto the xylophone in order).
 * 🏊‍♀️ **Pool:** needs a swimsuit from the changing room first. Jump in, swim, bounce on the diving board, go down the slide, dive for rings, float, play ball with friends, towel dry. A lifeguard watches and scores dives.
 * 🏝️ **Beach:** needs a swimsuit from the beach hut to swim. Sunscreen, ice cream, sandcastles with a moat, beach ball, shell hunt, swimming, wave jumping, a rubber ring and snorkelling for treasure. A lifeguard watches from her tower.
 * The four homes: 🏡 Family Home, 🏖️ Beach House, 🌆 Penthouse and 💖 Pink Palace. Each home keeps its own furniture.
