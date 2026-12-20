@@ -583,7 +583,7 @@
         E0.full = D.full = true;
         D.setExpr('happy', 1600); D.say('😌🍽️', { ms: 2000 }); D.fx('hop', 500);
         T.after(2300, () => {
-          if (D.messy()) { D.say('🤭', { ms: 2000 }); napT.classList.add('glow'); TT.Act.hint(napT, st); }
+          if (D.messy()) { D.say('🤭', { ms: 2000 }); napT.classList.add('glow'); TT.Act.hint(napT, st, () => D.toStage(118, 178)); }
           else end();
         });
       }
@@ -603,12 +603,12 @@
     function nudge() {
       if (E0.holding || D.busy || E0.done || document.querySelector('#s-eat .tool.held')) return;
       const food = E0.slots.find(Boolean);
-      if (E0.full) { if (D.messy()) TT.Act.hint(napT, st); return; }
-      if (D.wantDrink && E0.cup.level > 0 && !E0.open) { TT.Act.hint(cupT, st); return; }
+      if (E0.full) { if (D.messy()) TT.Act.hint(napT, st, () => D.toStage(118, 178)); return; }
+      if (D.wantDrink && E0.cup.level > 0 && !E0.open) { TT.Act.hint(cupT, st, () => D.toStage(150, 190)); return; }
       if (!E0.open && !food && E0.cup.level <= 0) { door.classList.add('glow'); TT.Act.hint(door, st); D.say(pick(['🍓❓', '😋❓', '🍕❓']), { think: true }); return; }
-      if (E0.open && !food) { const cells = grid.children; TT.Act.hint(cells[Math.floor(Math.random() * cells.length)], st); return; }
-      if (!E0.open && food) { TT.Act.hint(food.t, st); return; }
-      if (!E0.open && E0.cup.level > 0) TT.Act.hint(cupT, st);
+      if (E0.open && !food) { const cells = grid.children; TT.Act.hint(cells[Math.floor(Math.random() * cells.length)], st, plate); return; }
+      if (!E0.open && food) { TT.Act.hint(food.t, st, () => D.toStage(150, 190)); return; }
+      if (!E0.open && E0.cup.level > 0) TT.Act.hint(cupT, st, () => D.toStage(150, 190));
     }
 
     function layout() {
@@ -891,12 +891,12 @@
       t.whisk = whisk;
       const ready = () => B.flour >= 1 && B.sugar >= 1 && B.egg && B.milk >= 1 && B.col >= 1;
       function check() {
-        if (ready() && whisk.classList.contains('off') && B.mix < 1) { whisk.classList.remove('off'); whisk.classList.add('glow'); Sfx.sparkle(); T.after(300, () => TT.Act.hint(whisk, st)); }
+        if (ready() && whisk.classList.contains('off') && B.mix < 1) { whisk.classList.remove('off'); whisk.classList.add('glow'); Sfx.sparkle(); T.after(300, () => TT.Act.hint(whisk, st, bowl)); }
       }
       nudge = () => {
-        if (ready()) { TT.Act.hint(whisk, st); return; }
+        if (ready()) { TT.Act.hint(whisk, st, bowl); return; }
         const next = ['flour', 'sugar', 'egg', 'milk'].find(k => !t[k].classList.contains('off')) || ['fl_pink', 'fl_choc', 'fl_van'].find(k => !t[k].classList.contains('off'));
-        if (next) { t[next].classList.add('glow'); TT.Act.hint(t[next], st); }
+        if (next) { t[next].classList.add('glow'); TT.Act.hint(t[next], st, bowl); }
       };
       T.after(1200, safeNudge);
       relayout = () => {
@@ -958,7 +958,7 @@
           if (B.cups.every(k => k.fill >= 1)) { T.stop(iv); iv = 0; bowl.classList.add('off'); bowl.classList.remove('tilt'); done(2); }
         }
       }
-      nudge = () => { bowl.classList.add('glow'); TT.Act.hint(bowl, st); };
+      nudge = () => { bowl.classList.add('glow'); TT.Act.hint(bowl, st, () => cases[Math.max(0, B.cups.findIndex(c => c.fill < 1))]); };
       T.after(900, safeNudge);
       relayout = () => {
         const { W, H, port, ct } = geo();
@@ -1024,7 +1024,7 @@
         Sfx.init();
         if (state === 'in' && oven.classList.contains('open')) { oven.classList.remove('open'); odoor.classList.remove('kglow'); K.clunk(); state = 'closed'; T.after(500, () => { dial.classList.add('kglow'); TT.Act.hint(dial, st); }); }
         else if (state === 'baked' && !oven.classList.contains('open')) { oven.classList.add('open'); odoor.classList.remove('kglow'); K.clunk(); puff(layer, oven.offsetLeft + oven.offsetWidth / 2, oven.offsetTop + oven.offsetHeight * .5, 'rgba(255,255,255,.9)', 60, 80); mitt.classList.remove('gone'); mitt.classList.add('glow'); T.after(400, () => TT.Act.hint(mitt, st)); }
-        else if (state === 'empty') TT.Act.hint(trayT, st);
+        else if (state === 'empty') TT.Act.hint(trayT, st, oven);
       });
       // turn the dial (twist it, or tap it a few times)
       let ang = 0, dd = null;
@@ -1064,10 +1064,10 @@
       }
       drawTrays();
       nudge = () => {
-        if (state === 'empty') { trayT.classList.add('glow'); TT.Act.hint(trayT, st); }
+        if (state === 'empty') { trayT.classList.add('glow'); TT.Act.hint(trayT, st, oven); }
         else if (state === 'in' || state === 'baked' && !oven.classList.contains('open')) TT.Act.hint(odoor, st);
         else if (state === 'closed') TT.Act.hint(dial, st);
-        else if (state === 'baked') TT.Act.hint(mitt, st);
+        else if (state === 'baked') TT.Act.hint(mitt, st, oven);
       };
       T.after(900, safeNudge);
       relayout = () => {
@@ -1170,9 +1170,9 @@
       });
       nudge = () => {
         const i = B.cups.findIndex(c => c.fr < 1);
-        if (i >= 0) { const b = bags[Math.floor(Math.random() * bags.length)]; b.classList.add('glow'); TT.Act.hint(b, st); return; }
+        if (i >= 0) { const b = bags[Math.floor(Math.random() * bags.length)]; b.classList.add('glow'); TT.Act.hint(b, st, ccs[i]); return; }
         const j = B.cups.findIndex(c => !c.top);
-        if (j >= 0) { tops[0].classList.add('glow'); TT.Act.hint(tops[Math.floor(Math.random() * 3)], st); return; }
+        if (j >= 0) { tops[0].classList.add('glow'); TT.Act.hint(tops[Math.floor(Math.random() * 3)], st, ccs[j]); return; }
         TT.Act.hint(doneBtn, st);
       };
       T.after(900, safeNudge);
@@ -1238,7 +1238,7 @@
         }));
       }
       st.addEventListener('pointerdown', tickle);
-      nudge = () => { if (!finished) { cake.classList.add('glow'); TT.Act.hint(cake, st); } };
+      nudge = () => { if (!finished) { cake.classList.add('glow'); TT.Act.hint(cake, st, () => D.toStage(150, 190)); } };
       T.after(600, () => D.say('🧁😍', { ms: 2000 }));
       T.after(1800, safeNudge);
       T.every(4300, () => { if (!hold) D.idle(); });

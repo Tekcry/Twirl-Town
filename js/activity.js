@@ -138,15 +138,31 @@
     },
 
     // a pointing hand that shows a small child what to touch next
-    hint(el, stage) {
+    /* Show a child what to do next.
+       el: the thing to use. It jumps and wiggles.
+       to: where it goes (an element, {x, y} in stage px, or a function returning either).
+           With a target, a dashed arrow appears and a hand carries a see-through copy along it.
+           Without one, a hand taps the thing.
+       It replays every few seconds while nobody touches the screen (up to 4 times), so kids never feel stuck. */
+    hint(el, stage, to) {
       TT.Act.unhint();
       if (!el) return;
-      const h = document.createElement('div'); h.className = 'act-hint'; h.textContent = '👆';
-      const place = () => { const r = stage.getBoundingClientRect(), e = el.getBoundingClientRect(); h.style.left = (e.left - r.left + e.width / 2) + 'px'; h.style.top = (e.top - r.top + e.height * .6) + 'px'; };
-      stage.appendChild(h); place();
-      TT.Act._hint = h; TT.Act._hintT = setTimeout(() => TT.Act.unhint(), 6000);
+      const g = TT.Guide;
+      g.cur = { el, stage, to: to !== undefined ? to : el._to, plays: 0 };
+      g.play(g.cur);
+      TT.Act._hintT = setInterval(() => {
+        const c = g.cur; if (!c) return;
+        if (!g.usable(c.el) || c.plays >= 4) { TT.Act.unhint(); return; }
+        if (performance.now() - g.lastTouch > 4500) g.play(c);
+      }, 5200);
     },
-    unhint() { clearTimeout(TT.Act._hintT); if (TT.Act._hint) { TT.Act._hint.remove(); TT.Act._hint = null; } },
+    unhint() {
+      clearInterval(TT.Act._hintT); clearTimeout(TT.Act._hintT);
+      TT.Guide.cur = null; TT.Guide.stop();
+      if (TT.Act._hint) { TT.Act._hint.remove(); TT.Act._hint = null; }
+    },
+    // remember where a tool should be taken, for hints
+    target(el, to) { if (el) el._to = to; return el; },
 
     // is point p (stage px) inside element el?
     over(p, el, pad = 0) {
@@ -165,3 +181,115 @@
     },
   };
 })(window.TT);
+
+/* ================= the guide: wiggles, arrows and a helping hand ================= */
+(function () {
+  const G = TT.Guide = { cur: null, lastTouch: 0, layer: null, raf: 0 };
+  document.addEventListener('pointerdown', () => { G.lastTouch = performance.now(); G.stop(); }, true);
+
+  // is this thing on screen and ready to use?
+  G.usable = el => {
+    if (!el || !el.isConnected) return false;
+    if (el.closest('.off, .gone, .held, [hidden]')) return false;
+    const sec = el.closest('.scene'); if (sec && !sec.classList.contains('active')) return false;
+    const r = el.getBoundingClientRect();
+    if (r.width < 2 || r.height < 2 || r.bottom < 0 || r.right < 0 || r.top > innerHeight || r.left > innerWidth) return false;
+    const cs = getComputedStyle(el); return cs.visibility !== 'hidden' && cs.display !== 'none' && +cs.opacity !== 0;
+  };
+  const centre = el => { const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; };
+  // where should it go, in screen px?
+  function resolve(to, stage) {
+    if (typeof to === 'function') to = to();
+    if (!to) return null;
+    if (to instanceof Element) return G.usable(to) || to.getBoundingClientRect().width ? centre(to) : null;
+    if (typeof to.x === 'number') { const r = ((stage && stage.closest('.stage')) || stage || document.body).getBoundingClientRect(); return { x: r.left + to.x, y: r.top + to.y }; }
+    return null;
+  }
+
+  // jump and wiggle (uses translate/rotate so it never fights the element's own transform)
+  G.wiggle = el => {
+    if (!el || !el.isConnected) return;
+    const svg = el instanceof SVGElement && !(el instanceof SVGSVGElement);
+    const cls = svg ? 'nudge-svg' : 'nudge';
+    el.classList.remove('nudge', 'nudge-svg'); void el.getBoundingClientRect(); el.classList.add(cls);
+    clearTimeout(el._nudgeT); el._nudgeT = setTimeout(() => el.classList.remove(cls), 1000);
+  };
+
+  G.stop = () => { cancelAnimationFrame(G.raf); if (G.layer) { G.layer.remove(); G.layer = null; } };
+
+  G.play = c => {
+    if (!G.usable(c.el)) return;
+    c.plays++;
+    G.stop(); G.wiggle(c.el);
+    const a = centre(c.el), b = resolve(c.to, c.stage);
+    const lay = G.layer = document.createElement('div'); lay.className = 'guide';
+    document.body.appendChild(lay);
+    const hand = document.createElement('div'); hand.className = 'guide-hand'; hand.textContent = '👆';
+    if (!b || Math.hypot(b.x - a.x, b.y - a.y) < 30) {
+      // a thing to tap: the hand taps it a few times
+      hand.classList.add('tap'); hand.style.left = a.x + 'px'; hand.style.top = a.y + 'px';
+      lay.appendChild(hand); setTimeout(() => { if (G.layer === lay) G.stop(); }, 2600);
+      return;
+    }
+    // a thing to carry: dashed arrow + hand carrying a see-through copy
+    const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy);
+    const lift = Math.min(140, d * .3), mx = (a.x + b.x) / 2 - dy / d * lift * .3, my = (a.y + b.y) / 2 - lift;
+    const path = `M${a.x},${a.y} Q${mx},${my} ${b.x},${b.y}`;
+    lay.innerHTML = `<svg class="guide-svg" width="100%" height="100%"><path class="g-shadow" d="${path}" pathLength="100"/><path class="g-line" d="${path}" pathLength="100"/></svg>`;
+    // arrow head at the end, pointing along the curve
+    const ang = Math.atan2(b.y - my, b.x - mx) * 180 / Math.PI;
+    const head = document.createElement('div'); head.className = 'guide-head';
+    head.style.left = b.x + 'px'; head.style.top = b.y + 'px'; head.style.setProperty('--a', ang + 'deg');
+    lay.appendChild(head);
+    const ring = document.createElement('div'); ring.className = 'guide-ring'; ring.style.left = b.x + 'px'; ring.style.top = b.y + 'px'; lay.appendChild(ring);
+    let ghost = null;
+    const r = c.el.getBoundingClientRect();
+    if (r.width < 260 && r.height < 260) {
+      ghost = document.createElement('div'); ghost.className = 'guide-ghost';
+      const cl = c.el.cloneNode(true); cl.removeAttribute('id'); cl.classList.remove('nudge', 'nudge-svg', 'glow');
+      if (c.el instanceof SVGElement && !(c.el instanceof SVGSVGElement)) {
+        const owner = c.el.ownerSVGElement, vb = c.el.getBBox ? c.el.getBBox() : null;
+        if (owner && vb) { const sv = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); sv.setAttribute('viewBox', `${vb.x} ${vb.y} ${vb.width} ${vb.height}`); cl.removeAttribute('transform'); sv.appendChild(cl); ghost.appendChild(sv); }
+      } else { cl.style.cssText = ''; cl.style.width = '100%'; cl.style.height = '100%'; ghost.appendChild(cl); }
+      ghost.style.width = r.width + 'px'; ghost.style.height = r.height + 'px';
+      lay.appendChild(ghost);
+    }
+    lay.appendChild(hand);
+    const t0 = performance.now(), TRIP = 1500, LOOPS = 2;
+    const at = t => { const u = 1 - t; return { x: u * u * a.x + 2 * u * t * mx + t * t * b.x, y: u * u * a.y + 2 * u * t * my + t * t * b.y }; };
+    const step = now => {
+      if (G.layer !== lay) return;
+      const e = now - t0, k = Math.floor(e / (TRIP + 400));
+      if (k >= LOOPS) { G.stop(); return; }
+      const f = (e % (TRIP + 400)) / TRIP;
+      const press = f < .18, carry = f >= .18 && f <= 1;
+      const tt = carry ? (f - .18) / .82 : f > 1 ? 1 : 0;
+      const ez = tt < .5 ? 2 * tt * tt : 1 - Math.pow(-2 * tt + 2, 2) / 2;
+      const p = at(ez);
+      hand.style.left = p.x + 'px'; hand.style.top = p.y + 'px';
+      hand.style.transform = `translate(-30%, 0) scale(${press ? 1 - f * 1.2 : f > 1 ? 1.1 : .8})`;
+      hand.style.opacity = f > 1 ? String(Math.max(0, 1 - (f - 1) * 4)) : '1';
+      if (ghost) { ghost.style.left = p.x + 'px'; ghost.style.top = p.y + 'px'; ghost.style.opacity = f > 1 ? '0' : press ? String(f * 3) : '.55'; }
+      ring.classList.toggle('pop', f > .95);
+      G.raf = requestAnimationFrame(step);
+    };
+    G.raf = requestAnimationFrame(step);
+  };
+
+  /* Drawers (wardrobe, salons, toys, decorating): every so often a clothing item
+     jumps and a hand shows it being dragged onto her. */
+  let idleSince = performance.now();
+  document.addEventListener('pointerdown', () => { idleSince = performance.now(); }, true);
+  setInterval(() => {
+    if (G.cur || G.layer) return;
+    const now = performance.now(); if (now - idleSince < 7000) return;
+    const sec = document.querySelector('.scene.active'); if (!sec) return;
+    const dr = sec.querySelector('.drawer'); if (!dr || !G.usable(dr)) return;
+    const items = [...dr.querySelectorAll('.carousel .item:not(.on)')].filter(i => { const r = i.getBoundingClientRect(), cr = dr.querySelector('.carousel').getBoundingClientRect(); return r.left >= cr.left - 2 && r.right <= cr.right + 2 && r.width > 10; });
+    if (!items.length) return;
+    const item = items[Math.floor(Math.random() * items.length)];
+    const tgt = sec.querySelector('.stage .char-svg:not([style*="none"]), .stage .b-char, .stage svg.hand-svg, .stage [data-drop]') || sec.querySelector('.stage');
+    idleSince = now;
+    G.play({ el: item, stage: null, to: tgt, plays: 0 });
+  }, 1000);
+})();

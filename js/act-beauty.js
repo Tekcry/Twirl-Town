@@ -241,6 +241,8 @@
     const sec = document.getElementById('s-nails'), stage = sec.querySelector('.stage');
     const drawer = orig.drawer;
     const handSvg = () => stage.querySelector('.hand-svg');
+    // the fingertips, in stage px (where tools need to go)
+    const tips = () => { const h = handSvg(); if (!h) return null; const st = stage.getBoundingClientRect(), r = h.getBoundingClientRect(); return { x: r.left - st.left + r.width * .52, y: r.top - st.top + r.height * .3 }; };
     const STEPS = ['🫧', '🧽', '💅', '🖌️', '💨', '✨'];
     const T = timers();
     const dots = dotsIn(sec, STEPS, i => toStep(i));
@@ -377,7 +379,7 @@
         else bowl.home(z.w / 2 - w / 2, z.h - h - 12, w, h);
       };
       relayout();
-      T.later(() => { feel('🥣', { think: true }); Act.hint(bowl, stage); }, 350);
+      T.later(() => { feel('🥣', { think: true }); Act.hint(bowl, stage, tips); }, 350);
     }
     function soak() {
       Sfx.whoosh();
@@ -444,7 +446,7 @@
         else { pad.home(z.w * .5 - w * 1.1, z.h - w - 18, w); place(rem, z.w * .5 + w * .25, z.h - w * 1.05 - 14, w * .62, w * .98); }
       };
       relayout();
-      T.later(() => { feel('🧽', { think: true }); Act.hint(pad, stage); }, 350);
+      T.later(() => { feel('🧽', { think: true }); Act.hint(pad, stage, tips); }, 350);
     }
 
     // 3. file each nail smooth, then choose a shape
@@ -472,7 +474,7 @@
         else file.home(z.w / 2 - w / 2, z.h - h - Math.max(24, z.below * .4), w, h);
       };
       relayout();
-      T.later(() => { feel('💅', { think: true }); Act.hint(file, stage); }, 350);
+      T.later(() => { feel('💅', { think: true }); Act.hint(file, stage, tips); }, 350);
     }
     function shapes() {
       stage.querySelectorAll('.bt-file').forEach(e => e.remove());
@@ -537,7 +539,7 @@
           },
         });
         relayout();
-        Act.hint(brush, stage);
+        Act.hint(brush, stage, tips);
       };
       panel.addEventListener('click', e => { const t = e.target.closest('[data-k]'); if (!t) return; Sfx.init(); Sfx.pop(); choose(TT.POLISH[+t.dataset.k]); });
       F.layout = z => {
@@ -589,7 +591,7 @@
         else fan.home(z.w - w - 14, z.h - h - 10, w, h);
       };
       relayout();
-      T.later(() => { feel('💨', { think: true }); Act.hint(fan, stage); }, 350);
+      T.later(() => { feel('💨', { think: true }); Act.hint(fan, stage, tips); }, 350);
     }
 
     // 6. art and gems from the drawer, then show it off
@@ -780,7 +782,7 @@
         F.foam.forEach((f, k) => T.later(() => {
           f.on = true; F.regions.push({ x: f.x, y: f.y, r: 14, obj: f, k: 0 }); bubbleSnd(); drawOv();
           const p = faceToStage(f.x, f.y); for (let j = 0; j < 3; j++) TT.floaty(stage, '🫧', p.x + rnd(-14, 14), p.y, 'up', 1200);
-          if (k === F.foam.length - 1) Act.hint(pad, stage);
+          if (k === F.foam.length - 1) Act.hint(pad, stage, () => faceToStage(150, 168));
         }, 140 + k * 160));
       });
       const pad = tool(stage, {
@@ -890,7 +892,7 @@
         }
       };
       relayout();
-      T.later(() => { feel('💄', { think: true }); const it = drawer.car.children[1]; if (it) Act.hint(it, stage); }, 350);
+      T.later(() => { feel('💄', { think: true }); const it = drawer.car.children[1]; if (it) Act.hint(it, stage, () => faceToStage(150, 160)); }, 350);
     }
     function pickBrush(kind, c) {
       stage.querySelectorAll('.bt-mbrush').forEach(e => e.remove());
@@ -926,7 +928,7 @@
       });
       b.dataset.kind = kind;
       relayout();
-      Act.hint(b, stage);
+      Act.hint(b, stage, () => kind === 'lips' ? faceToStage(150, 185) : kind === 'blush' ? faceToStage(112, 170) : faceToStage(127, 140));
       feel(kind === 'lips' ? '💋' : kind === 'blush' ? '😊' : '👁️', { think: true, ms: 1200 });
     }
     // the drawer: brush colours hand you a brush instead of applying straight away

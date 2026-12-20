@@ -356,7 +356,7 @@
     stage.addEventListener('pointermove', e => { if (e.buttons) lastAct = now(); }, true);
     function hintTick() {
       if (!done && !held && now() - lastAct > 4000) {
-        TT.Act.hint(act.cur === 0 ? tube : act.cur === 1 ? brush : cup, stage);
+        TT.Act.hint(act.cur === 0 ? tube : act.cur === 1 ? brush : cup, stage, act.cur === 0 ? brush : () => TT.Act.svgToStage(svg, 150, 185));
         lastAct = now() + 4000;
       }
       ses.later(hintTick, 500);
@@ -727,7 +727,12 @@
     function hintTick() {
       if (!done && !held && !filling && now() - lastAct > 4000) {
         const tgt = act.cur === 0 ? tapG.querySelector('.bt-knob') : STEP_TOOL[act.cur];
-        if (tgt) { TT.Act.hint(tgt, stage); if (act.cur === 0) tapG.classList.add('glow'); }
+        const dest = [null,
+          () => TT.Act.svgToStage(svg, 232, 262),
+          () => { const m = muds.find(q => q.dirt > .05); return m ? TT.Act.svgToStage(svg, m.x, m.y) : null; },
+          () => TT.Act.svgToStage(svg, 150, 150),
+          () => TT.Act.svgToStage(svg, 150, 110)][act.cur];
+        if (tgt) { TT.Act.hint(tgt, stage, dest); if (act.cur === 0) tapG.classList.add('glow'); }
         lastAct = now() + 4000;
       }
       ses.later(hintTick, 500);

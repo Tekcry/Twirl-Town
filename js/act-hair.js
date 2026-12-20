@@ -174,6 +174,7 @@
     });
     const tgt = p => ({ x: p.x + (o.tgt[0] - o.grab[0]) * o.w, y: p.y + (o.tgt[1] - o.grab[1]) * o.h });
     V.tools.push(t);
+    TT.Act.target(t, () => ovPt(150, 95)); // hints show it going onto her hair
     return t;
   }
   function dropTools() { (V.tools || []).forEach(t => t.remove()); V.tools = []; V.held = null; TT.Act.unhint(); }

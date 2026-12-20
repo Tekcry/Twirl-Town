@@ -442,7 +442,8 @@
     lastNudge = now;
     const ph = phase;
     emote(WANT[phase], 2200, true);
-    later(() => { if (phase === ph) TT.Act.hint(t, stage); }, 500);
+    const dest = { pj: girlG, tuck: () => toStage(HEADX, HEADY + 30), teddy: () => toStage(HEADX + 95, HEADY + 10) }[phase];
+    later(() => { if (phase === ph) TT.Act.hint(t, stage, dest); }, 500);
   }
   function setPhase(ph) {
     phase = ph;
@@ -519,7 +520,7 @@
     snd.boing(); poofAt(HEADX, 760);
     later(() => { setExpr('happy', 1100); sparkleAt(HEADX, HEADY - 40, 10); }, 500);
     setPhase('tuck');
-    later(() => { if (phase !== 'tuck') return; emote('🥶', 2000, true); later(() => phase === 'tuck' && TT.Act.hint(blanketG.querySelector('.bd-handle'), stage), 600); }, 1500);
+    later(() => { if (phase !== 'tuck') return; emote('🥶', 2000, true); later(() => phase === 'tuck' && TT.Act.hint(blanketG.querySelector('.bd-handle'), stage, () => toStage(HEADX, HEADY + 30)), 600); }, 1500);
   }
   let swishAt = 0;
   function moveBlanket(T) {
@@ -780,7 +781,7 @@
       if (kind === 'bed' && phase === 'pj') { wig(pjG); emote('👚', 1400, true); }
       return;
     }
-    if (kind === 'pj') { wig(pjG); Sfx.pop(); if (phase === 'pj') later(() => TT.Act.hint(pjG, stage), 300); return; }
+    if (kind === 'pj') { wig(pjG); Sfx.pop(); if (phase === 'pj') later(() => TT.Act.hint(pjG, stage, girlG), 300); return; }
     if (kind === 'teddy') { wig(tedG); snd.squeak(); if (phase === 'teddy') emote('🧸', 1400, true); return; }
     if (kind === 'book') { if (phase === 'story') return openBook(); wig(bookG); Sfx.tap(); if (WANT[phase]) emote(WANT[phase], 1300, true); return; }
     if (kind === 'lamp') {
