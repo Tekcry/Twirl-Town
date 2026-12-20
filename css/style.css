@@ -454,3 +454,25 @@ svg { display: block; }
 .guide-hand { position: absolute; font-size: 50px; line-height: 1; transform: translate(-30%, 0); filter: drop-shadow(0 3px 4px rgba(0,0,0,.3)); }
 .guide-hand.tap { animation: gtap .65s ease-in-out 4; }
 @keyframes gtap { 0%, 100% { transform: translate(-30%, 10px) scale(1); } 50% { transform: translate(-30%, -8px) scale(.85); } }
+
+/* ---------- thought clouds: puffs rise from her head into a cloud ---------- */
+.emote.think { transform: translate(-50%, calc(-100% - 44px)); }
+.emote.think span { position: relative; background: none; box-shadow: none; padding: 16px 26px 18px; z-index: 1; filter: drop-shadow(0 6px 10px rgba(120, 60, 140, .2)); }
+.emote.think span::before { content: ''; position: absolute; inset: -6px -10px; z-index: -1; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 130' preserveAspectRatio='none'%3E%3Cg fill='%23fff' stroke='%23e3c6ec' stroke-width='7'%3E%3Ccircle cx='48' cy='72' r='40'/%3E%3Ccircle cx='92' cy='44' r='40'/%3E%3Ccircle cx='140' cy='44' r='36'/%3E%3Ccircle cx='166' cy='76' r='32'/%3E%3Ccircle cx='124' cy='94' r='32'/%3E%3Ccircle cx='74' cy='96' r='30'/%3E%3Ccircle cx='30' cy='92' r='24'/%3E%3C/g%3E%3Cg fill='%23fff'%3E%3Ccircle cx='48' cy='72' r='40'/%3E%3Ccircle cx='92' cy='44' r='40'/%3E%3Ccircle cx='140' cy='44' r='36'/%3E%3Ccircle cx='166' cy='76' r='32'/%3E%3Ccircle cx='124' cy='94' r='32'/%3E%3Ccircle cx='74' cy='96' r='30'/%3E%3Ccircle cx='30' cy='92' r='24'/%3E%3Crect x='40' y='50' width='126' height='56'/%3E%3C/g%3E%3C/svg%3E") center / 100% 100% no-repeat; }
+.emote.think::after { display: none; }
+.emote .puff { position: absolute; left: 50%; border-radius: 50%; background: #fff; border: 3px solid #e3c6ec; box-shadow: 0 3px 6px rgba(120, 60, 140, .18); animation: puffIn .3s ease-out backwards; }
+.emote .puff.p1 { width: 20px; height: 20px; margin-left: -14px; bottom: -26px; animation-delay: .1s; }
+.emote .puff.p2 { width: 11px; height: 11px; margin-left: -3px; bottom: -43px; }
+.emote.think > span { animation: puffIn .35s ease-out .18s backwards; }
+@keyframes puffIn { from { transform: scale(0); opacity: 0; } }
+.emote.think.out { transform: translate(-50%, calc(-100% - 60px)) scale(.8); }
+/* the talking friend's bubble is her thoughts too */
+.b-bubble span { position: relative; background: none !important; box-shadow: none !important; padding: 16px 28px 18px !important; filter: drop-shadow(0 6px 10px rgba(120, 60, 140, .2)); }
+.b-bubble span::before { content: ''; position: absolute; inset: -6px -12px; z-index: -1; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 130' preserveAspectRatio='none'%3E%3Cg fill='%23fff' stroke='%23e3c6ec' stroke-width='7'%3E%3Ccircle cx='48' cy='72' r='40'/%3E%3Ccircle cx='92' cy='44' r='40'/%3E%3Ccircle cx='140' cy='44' r='36'/%3E%3Ccircle cx='166' cy='76' r='32'/%3E%3Ccircle cx='124' cy='94' r='32'/%3E%3Ccircle cx='74' cy='96' r='30'/%3E%3Ccircle cx='30' cy='92' r='24'/%3E%3C/g%3E%3Cg fill='%23fff'%3E%3Ccircle cx='48' cy='72' r='40'/%3E%3Ccircle cx='92' cy='44' r='40'/%3E%3Ccircle cx='140' cy='44' r='36'/%3E%3Ccircle cx='166' cy='76' r='32'/%3E%3Ccircle cx='124' cy='94' r='32'/%3E%3Ccircle cx='74' cy='96' r='30'/%3E%3Ccircle cx='30' cy='92' r='24'/%3E%3Crect x='40' y='50' width='126' height='56'/%3E%3C/g%3E%3C/svg%3E") center / 100% 100% no-repeat; }
+.b-bubble span { z-index: 1; }
+.b-bubble::after { border: 3px solid #e3c6ec; width: 18px; height: 18px; border-radius: 50%; background: #fff; bottom: -24px; margin-left: -9px; }
+.b-bubble::before { content: ''; position: absolute; left: 50%; bottom: -40px; margin-left: 2px; width: 10px; height: 10px; border-radius: 50%; background: #fff; border: 3px solid #e3c6ec; }
+#hthink .tp2 { animation: puffIn .25s ease-out backwards; transform-box: fill-box; transform-origin: center; }
+#hthink .tp1 { animation: puffIn .25s ease-out .1s backwards; transform-box: fill-box; transform-origin: center; }
+#hthink .tcloud { animation: puffIn .3s ease-out .2s backwards; transform-box: fill-box; transform-origin: 0 100%; }
+#hthink .thought { animation: none; }

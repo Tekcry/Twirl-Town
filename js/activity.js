@@ -28,9 +28,14 @@
   TT.emote = function (parent, emoji, x, y, opt = {}) {
     const b = document.createElement('div');
     b.className = 'emote' + (opt.think ? ' think' : '') + (opt.cls ? ' ' + opt.cls : '');
-    b.innerHTML = `<span>${emoji}</span>`;
+    b.innerHTML = `<span>${emoji}</span>` + (opt.think ? '<i class="puff p1"></i><i class="puff p2"></i>' : '');
     b.style.left = x + 'px'; b.style.top = y + 'px';
     parent.appendChild(b);
+    // keep the cloud on screen: slide it sideways, the puffs still lead back to her head
+    const pw = parent.clientWidth, w = b.offsetWidth + 24, h = b.offsetHeight + (opt.think ? 52 : 12);
+    let dx = 0; if (x - w / 2 < 6) dx = 6 - (x - w / 2); else if (pw && x + w / 2 > pw - 6) dx = pw - 6 - (x + w / 2);
+    if (y - h < 4) b.style.top = (h + 4) + 'px'; // no room above her head: bring it down over her hair
+    if (dx) { const sp = b.querySelector('span'); sp.style.translate = dx + 'px 0'; const p1 = b.querySelector('.p1'); if (p1) p1.style.translate = dx / 3 + 'px 0'; if (!opt.think) b.style.setProperty('--tail', -dx + 'px'); }
     const ms = opt.ms || 1800;
     if (ms > 0) setTimeout(() => { b.classList.add('out'); setTimeout(() => b.remove(), 300); }, ms);
     return b;

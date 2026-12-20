@@ -122,7 +122,7 @@
     V.step = i;
     dots.querySelectorAll('i').forEach((d, k) => { d.classList.toggle('done', k < i); d.classList.toggle('now', k === i); });
   }
-  function emote(e, x, y, ms = 1700) { if (!V.svg) return; const p = ovPt(x, y); TT.emote(ov, e, p.x, p.y, { ms }); }
+  function emote(e, x, y, ms = 1700, think = false) { if (!V.svg) return; const p = ovPt(x, y); TT.emote(ov, e, p.x, p.y, { ms, think }); }
   function setExpr(e, ms = 0) {
     V.expr = e; drawFace();
     clearTimeout(V.exprT);
@@ -390,7 +390,7 @@
   }
   function scrubTime() {
     V.scrub = TT.Act.scrubber(); V.foamAcc = 0; V.bubAcc = 0;
-    emote('🫧👆', 226, 112, 2000);
+    emote('🫧👆', 196, 96, 2000, true);
     const d = V.svg.querySelector('.hv-dol');
     if (d) later(() => TT.Act.hint(d, ov), 400);
     V.idleHint = () => { const d2 = V.svg.querySelector('.hv-dol') || V.svg.querySelector('.hv-fringe'); if (d2) TT.Act.hint(d2, ov); };
@@ -668,7 +668,7 @@
         touch();
         if (V.idleHint) V.idleHint();
         else { const t = (V.tools || []).find(x => !x.classList.contains('gone')); if (t) TT.Act.hint(t, ov); }
-        if (V.svg && Math.random() < .5) emote(['💇‍♀️', '😊', '🥰'][Math.floor(Math.random() * 3)], 226, 112, 1200);
+        if (V.svg && Math.random() < .5) emote(['💇‍♀️', '😊', '🥰'][Math.floor(Math.random() * 3)], 196, 96, 1600, true);
       }
     }, 50);
     stepWash();

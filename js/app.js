@@ -366,7 +366,7 @@
       dress: ['👗', 'wardrobe', ['wardrobe'], 'wardrobe', 820, 560],
       makeup: ['💄', 'makeup', ['vanity'], 'vanity', 560, 570],
       eat: ['🍓', 'eat', ['fridge'], 'fridge', 200, 570],
-      bake: ['🧁', 'bake', ['stove'], 'stove', 430, 580],
+      cook: ['🍳', 'cook', ['stove'], 'stove', 430, 580],
       teeth: ['🪥', 'teeth', ['basin'], 'basin', 230, 580],
       bath: ['🛁', 'bath', ['bathtub'], 'bathtub', 640, 610],
     };
@@ -376,10 +376,11 @@
       const names = h.rooms.map((r, i) => (Hdef().rooms[i] || {}).name || '');
       const hasDressing = names.some(n => /dress/i.test(n));
       return names.map(n => /dress/i.test(n) ? ['dress', 'makeup'] : /bed/i.test(n) ? (hasDressing ? ['sleep'] : ['sleep', 'makeup', 'dress']) :
-        /kitchen/i.test(n) ? ['eat', 'bake'] : /bath/i.test(n) ? ['teeth', 'bath'] : /living|lounge/i.test(n) ? ['door', 'chat'] : []);
+        /kitchen/i.test(n) ? ['eat', 'cook'] : /bath/i.test(n) ? ['teeth', 'bath'] : /living|lounge/i.test(n) ? ['door', 'chat'] : []);
     }
     function ensureFixtures(h) {
-      if (h.fxv === 1) return;
+      if (h.fxv === 2) return;
+      h.items.forEach(i => { if (i.fx === 'bake') i.fx = 'cook'; }); // the stove now opens the cooking kitchen
       roomKinds(h).forEach((list, ri) => list.forEach(fx => {
         if (h.items.some(i => i.fx === fx)) return;
         const [, , ids, add, ox, oy] = FX[fx];
@@ -387,7 +388,7 @@
         if (found) { found.fx = fx; if (fx === 'door') found.y = oy; }
         else h.items.push({ u: h.uid++, id: add, x: ri * RW + ox, y: oy, w: 0, s: 1, f: 0, fx });
       }));
-      h.fxv = 1;
+      h.fxv = 2;
     }
 
     const toWorld = (x, y) => { const p = svg.createSVGPoint(); p.x = x; p.y = y; const m = svg.getScreenCTM(); return m ? p.matrixTransform(m.inverse()) : { x: 0, y: 0 }; };
@@ -466,7 +467,7 @@
     /* ---------- what she's thinking ---------- */
     function think(emoji, ms = 3500) {
       const t = svg.querySelector('#hthink'); if (!t) return;
-      t.innerHTML = emoji ? `<g class="thought"><circle cx="-34" cy="70" r="7" fill="#fff" stroke="#e6cfe8" stroke-width="2.5"/><circle cx="-18" cy="50" r="11" fill="#fff" stroke="#e6cfe8" stroke-width="2.5"/><ellipse cx="18" cy="0" rx="48" ry="40" fill="#fff" stroke="#e6cfe8" stroke-width="3"/><text x="18" y="16" text-anchor="middle" font-size="44">${emoji}</text></g>` : '';
+      t.innerHTML = emoji ? `<g class="thought"><circle class="tp2" cx="-40" cy="86" r="6" fill="#fff" stroke="#e3c6ec" stroke-width="3"/><circle class="tp1" cx="-28" cy="62" r="11" fill="#fff" stroke="#e3c6ec" stroke-width="3"/><g class="tcloud"><g fill="#fff" stroke="#e3c6ec" stroke-width="6"><circle cx="-6" cy="6" r="28"/><circle cx="20" cy="-12" r="30"/><circle cx="50" cy="-8" r="26"/><circle cx="64" cy="14" r="22"/><circle cx="40" cy="26" r="24"/><circle cx="8" cy="28" r="22"/><circle cx="-18" cy="20" r="18"/></g><g fill="#fff"><circle cx="-6" cy="6" r="28"/><circle cx="20" cy="-12" r="30"/><circle cx="50" cy="-8" r="26"/><circle cx="64" cy="14" r="22"/><circle cx="40" cy="26" r="24"/><circle cx="8" cy="28" r="22"/><circle cx="-18" cy="20" r="18"/></g><text x="22" y="22" text-anchor="middle" font-size="44">${emoji}</text></g></g>` : '';
       thinking = emoji; clearTimeout(think.t);
       if (emoji && ms) think.t = setTimeout(() => think(null), ms);
     }
