@@ -53,6 +53,9 @@
   // a draggable tool whose home can be moved later (on resize)
   function tool(stage, o) {
     const opt = Object.assign({}, o, { cls: 'bt-x ' + (o.noGlow ? '' : 'glow ') + (o.cls || '') });
+    // a tool that is fading away (its step is over) does nothing any more, even if it is still held
+    const live = fn => fn && ((...a) => t.classList.contains('bt-dead') ? undefined : fn(...a));
+    opt.down = live(o.down); opt.move = live(o.move); opt.up = live(o.up);
     const t = Act.tool(stage, opt); t.opt = opt;
     t.home = (x, y, w, h) => { opt.x = Math.round(x); opt.y = Math.round(y); if (w) { t.style.width = w + 'px'; t.style.height = (h || w) + 'px'; } if (!t.classList.contains('held')) t.reset(); };
     return t;
@@ -95,14 +98,43 @@
     };
     tile.addEventListener('pointerup', end); tile.addEventListener('pointercancel', end);
   }
-  // a drawer whose picks must be carried onto her: a plain tap only shows the way
-  function dragOnlyDrawer(drawer, when, target, stage) {
+  // a drawer whose picks must be carried onto her: a plain tap only shows the way; "none" tiles are a tap.
+  // Whatever lands blends in (a cross-fade of the picture), never a pop.
+  function dragOnlyDrawer(drawer, when, target, stage, pic) {
     const apply0 = drawer.apply;
     drawer.apply = function (k, drop, el) {
-      if (!drop && el && when()) { Sfx.tap(); Act.hint(el, stage, target); return false; }
-      return apply0.call(this, k, drop, el);
+      if (!when()) return apply0.call(this, k, drop, el);
+      const it = this.items[k]; if (!it) return false;
+      const none = it.thumb === TT.noneThumb;
+      if (!drop && !none) { if (el) { Sfx.tap(); Act.hint(el, stage, target); } return false; }
+      if (none) Sfx.poof(); else Sfx.sparkle();
+      const r = stage.getBoundingClientRect();
+      TT.sparkle(drop ? drop.x : r.left + r.width / 2, drop ? drop.y - 25 : r.top + r.height * .4, none ? 6 : 12);
+      xfade(pic(), () => { it.apply(drop); A.save(); A.renderAll(); this.refresh(it.rebuild); }, none ? 500 : 420);
+      return true;
     };
   }
+  // a drawer tucked away below the scene must never scroll the scene to show its tab
+  function noScroll(sec, drawer) {
+    const show0 = drawer.show;
+    drawer.show = function (i) { const r = show0.call(this, i); sec.scrollTop = 0; sec.scrollLeft = 0; return r; };
+    sec.addEventListener('scroll', () => { if (sec.scrollTop) sec.scrollTop = 0; });
+  }
+  /* A soft cross-fade: a copy of the picture as it was sits on top and fades away while the new one shows. */
+  function xfade(svg, fn, ms = 450) {
+    if (!svg || !svg.isConnected || !svg.getClientRects().length) { fn(); return; }
+    const cl = svg.cloneNode(true);
+    ['hop', 'morph', 'bt-wave', 'bt-wiggle', 'bt-pose', 'bt-giggle', 'bt-hop', 'nudge', 'nudge-svg', 'glow'].forEach(c => cl.classList.remove(c));
+    cl.classList.add('bt-xf'); cl.removeAttribute('data-drop'); cl.setAttribute('aria-hidden', 'true');
+    svg.after(cl);
+    fn();
+    cl.style.transition = `opacity ${ms}ms ease`; void cl.getBoundingClientRect(); cl.style.opacity = '0';
+    setTimeout(() => cl.remove(), ms + 60);
+  }
+  // tools and panels leave by fading, not by vanishing
+  function fadeAway(list) { list.forEach(e => { if (e.classList.contains('bt-dead')) return; e.classList.add('bt-dead'); setTimeout(() => e.remove(), 380); }); }
+  // keep re-placing things for a moment while a drawer slides (the stage changes size)
+  function settle(fn, ms = 560) { const t0 = performance.now(); const f = () => { fn(); if (performance.now() - t0 < ms) requestAnimationFrame(f); }; requestAnimationFrame(f); }
 
   /* ================= art (drawn in code) ================= */
   const ol = c => TT.ol(c);
@@ -177,14 +209,47 @@
     lipstick: c => `<svg viewBox="0 0 50 150"><rect x="9" y="82" width="32" height="64" rx="5" fill="#ffcf4a" stroke="#c99a1e" stroke-width="2.5"/><path d="M15,88 L15,140" stroke="#fff" stroke-width="3" opacity=".5" stroke-linecap="round"/>
       <rect x="13" y="56" width="24" height="28" fill="#e6e6f0" stroke="#9aa0b4" stroke-width="2.5"/>
       <path class="tip" d="M15,58 L15,22 Q15,8 35,4 L35,58Z" fill="${TT.base(c)}" stroke="${ol(c)}" stroke-width="2.2"/><path d="M19,24 L19,52" stroke="#fff" stroke-width="3" opacity=".45" stroke-linecap="round"/></svg>`,
+    pencil: c => `<svg viewBox="0 0 30 150"><rect x="5" y="37" width="20" height="96" rx="3" fill="#ff9fd0" stroke="#d0569a" stroke-width="2.2"/>
+      <rect x="5" y="46" width="20" height="9" fill="${TT.base(c)}"/><path d="M10,62 L10,124" stroke="#fff" stroke-width="3" opacity=".5" stroke-linecap="round"/>
+      <rect x="5" y="128" width="20" height="17" rx="5" fill="#fff6fb" stroke="#c9a7d8" stroke-width="2"/>
+      <path d="M10.2,17 L19.8,17 L25,38 L5,38Z" fill="#f6d7b0" stroke="#c99a6a" stroke-width="2" stroke-linejoin="round"/>
+      <path d="M15,1.5 L19.8,17.5 L10.2,17.5Z" fill="${TT.base(c)}" stroke="${ol(c)}" stroke-width="1.2" stroke-linejoin="round"/></svg>`,
+    wand: c => `<svg viewBox="0 0 30 150"><rect x="13.5" y="30" width="3" height="40" rx="1.5" fill="#9aa0b4"/>
+      <ellipse cx="15" cy="18" rx="7.5" ry="15" fill="${TT.base(c)}" stroke="${ol(c)}" stroke-width="1.2"/>
+      ${[6, 10, 14, 18, 22, 26, 30].map(y => `<path d="M${15 - 9 * Math.sin(Math.PI * (y - 2) / 30)},${y} L${15 + 9 * Math.sin(Math.PI * (y - 2) / 30)},${y - 1.5}" stroke="${TT.base(c)}" stroke-width="1.8" stroke-linecap="round"/>`).join('')}
+      <rect x="6" y="66" width="18" height="80" rx="7" fill="#c9a7ff" stroke="#8f6fd0" stroke-width="2.5"/><path d="M11,74 L11,136" stroke="#fff" stroke-width="3" opacity=".5" stroke-linecap="round"/>
+      ${H.at(TT.HEART, 15, 108, 7, '#fff', 'none', 0, 'opacity=".85"')}</svg>`,
   };
 
   /* ================= CSS ================= */
   TT.css(`
 .bt-on .title { display: none; }
 .bt-steps i { cursor: pointer; position: relative; }
-.bt-nodrawer .drawer { display: none; }
-.bt-x { touch-action: none; }
+/* the drawer slides away and back instead of vanishing */
+.bt-on .drawer { transition: margin .42s ease, opacity .32s ease; }
+.bt-nodrawer .drawer { margin-bottom: calc(-1 * var(--bt-dh, 260px)); opacity: 0; pointer-events: none; }
+.bt-x { touch-action: none; animation: btfadein .4s ease-out backwards; }
+@keyframes btfadein { from { opacity: 0; } }
+.bt-dead { opacity: 0 !important; pointer-events: none !important; transition: opacity .32s ease !important; }
+.bt-xf { pointer-events: none !important; z-index: 2; }
+.bt-x.tool { transition: opacity .35s ease, filter .35s ease; }
+.bt-x.tool.back { transition: transform .28s ease, opacity .35s ease, filter .35s ease; }
+.bt-tile { transition: border-color .25s ease, background-color .25s ease, box-shadow .25s ease; }
+.bt-open > .bt-xf { position: absolute; left: 0; top: 0; }
+/* makeup tools that come out of the drawer with a colour */
+.bt-mtool { position: absolute; left: 0; top: 0; z-index: 12; pointer-events: none; will-change: transform; }
+.bt-mtool .in { width: 100%; height: 100%; transform: rotate(-16deg); animation: btmin .22s ease-out; filter: drop-shadow(0 8px 8px rgba(90, 40, 110, .28)); }
+.bt-mtool svg { width: 100%; height: 100%; overflow: visible; display: block; }
+.bt-mtool.out .in { opacity: 0; transform: rotate(-16deg) scale(.7); transition: opacity .3s ease, transform .3s ease; }
+@keyframes btmin { from { opacity: 0; transform: rotate(-16deg) scale(.6); } }
+.lowfx .bt-mtool .in { filter: none; }
+.bt-gw { animation: btgin .6s ease .5s backwards; } .bt-gw.quick { animation: btgin .3s ease; }
+@keyframes btgin { from { opacity: 0; } }
+.bt-seg { transition: opacity .15s ease; }
+.bt-foamg { transition: opacity .3s ease; }
+.bt-dab { transition: opacity .3s ease, transform .2s ease; }
+.bt-glowg { opacity: 0; transition: opacity .6s ease; } .bt-glowg.on { opacity: 1; }
+.bt-lfull, .bt-fin { transition: opacity .4s ease; }
 .bt-hop { animation: hop .5s ease; }
 .bt-btn { position: absolute; z-index: 9; width: 68px; height: 68px; border-radius: 50%; border: none; background: #fff; font-size: 34px; display: grid; place-items: center; padding: 0; box-shadow: 0 5px 0 rgba(150, 90, 170, .3), 0 0 0 5px rgba(255, 255, 255, .6); }
 .bt-btn:active { transform: translateY(3px) scale(.95); }
@@ -239,6 +304,9 @@
 @keyframes btbub { 0% { transform: translateY(10px) scale(.4); opacity: 0; } 30% { opacity: 1; } 100% { transform: translateY(-40px) scale(1.1); opacity: 0; } }
 #s-nails .bt-top .rip { transform-box: fill-box; transform-origin: center; animation: btrip 1.8s ease-out infinite; }
 @keyframes btrip { from { transform: scale(.3); opacity: .9; } to { transform: scale(1.3); opacity: 0; } }
+#s-nails .n-wet, #s-nails .n-pol { transition: opacity .3s ease; } #s-nails .n-rough { transition: opacity .2s ease; }
+#s-nails .n-badge { transition: opacity .35s ease; } #s-nails .n-gloss { transition: opacity .25s ease; } #s-nails .n-shine { transition: opacity .45s ease; }
+#s-nails .bt-top .fm { transition: opacity .45s ease; }
 #s-nails .bt-ov .shine { animation: btshine 1.2s ease-in-out infinite alternate; }
 @keyframes btshine { from { opacity: .35; } to { opacity: .95; } }
 .bt-bowl.done { display: none; }
@@ -262,7 +330,15 @@
 /* ----- makeup table ----- */
 #s-makeup.bt-on .stage { touch-action: none; }
 #s-makeup.bt-on.bt-nodrawer:not(.bt-land) .face-svg { left: -18%; width: 136%; }
-#s-makeup .face-svg { transition: transform .5s ease; }
+#s-makeup .face-svg { transition: transform .5s ease, left .42s ease, width .42s ease; }
+/* a smaller drawer while making up, so her face gets the room (touch targets stay 56px+) */
+#s-makeup.bt-on .drawer { --drawer-h: clamp(70px, 9vh, 82px); padding-top: 6px; border-radius: 24px 24px 0 0; }
+#s-makeup.bt-on .tabs { gap: 6px; padding: 0 10px 4px; }
+#s-makeup.bt-on .tab { height: 56px; min-width: 56px; border-radius: 16px; padding: 0 6px; }
+#s-makeup.bt-on .tab span { font-size: 24px; }
+#s-makeup.bt-on .carousel { gap: 8px; padding: 4px 12px; }
+#s-makeup.bt-on .item { border-radius: 18px; border-width: 2.5px; }
+#s-makeup.bt-on .item.on::after { width: 20px; height: 20px; font-size: 12px; top: -3px; right: -3px; }
 #s-makeup .face-svg.bt-pose { animation: btpose 1.8s ease-in-out; }
 @keyframes btpose { 25% { transform: rotate(-5deg) translateY(-6px); } 55% { transform: rotate(4deg) scale(1.03); } 80% { transform: rotate(-2deg); } }
 #s-makeup .face-svg.bt-giggle { animation: btwiggle .5s ease-in-out; }
@@ -294,8 +370,8 @@
   (function nails() {
     const orig = A.SCENES.nails; if (!orig) return;
     const sec = document.getElementById('s-nails'), stage = sec.querySelector('.stage');
-    const drawer = orig.drawer;
-    const handSvg = () => stage.querySelector('.hand-svg');
+    const drawer = orig.drawer; noScroll(sec, drawer);
+    const handSvg = () => stage.querySelector('.hand-svg:not(.bt-xf)');
     // the fingertips, in stage px (where tools need to go)
     const tips = () => { const h = handSvg(); if (!h) return null; const st = stage.getBoundingClientRect(), r = h.getBoundingClientRect(); return { x: r.left - st.left + r.width * .52, y: r.top - st.top + r.height * .3 }; };
     const STEPS = ['🫧', '🧽', '💅', '🖌️', '💨', '✨'];
@@ -308,7 +384,7 @@
       clean: [0, 0, 0, 0, 0], had: [false, false, false, false, false], cs: [],
       file: [0, 0, 0, 0, 0], filed: [false, false, false, false, false], fs: [],
       cov: [0, 0, 0, 0, 0], covC: [null, null, null, null, null], wet: [false, false, false, false, false], dry: [0, 0, 0, 0, 0],
-      wetUntil: 0, color: null, paint: 1, painted: 0, onRub: null, layout: null,
+      wetOn: false, shone: null, E: null, color: null, paint: 1, painted: 0, onRub: null, layout: null,
     });
 
     /* ---------- geometry of the 5 nails (read from the drawn hand) ---------- */
@@ -357,38 +433,60 @@
       return { w, h, sc, land, side: (w - 400 * sc) / 2, below: (h - 500 * sc) / 2, U: clamp(Math.min(w, h) / 6.2, 70, 116) };
     }
 
-    /* ---------- the overlay drawn on top of the nails ---------- */
+    /* ---------- the overlay drawn on top of the nails ----------
+       drawOv() builds it once (after the hand is redrawn); upd() only changes opacities / one clip edge while she works. */
+    const covEdge = (bb, k) => {
+      const top = bb.y, hh = bb.height, cx = bb.x + bb.width / 2, y = top + (hh + 4) * (1 - k);
+      return `M${bb.x - 8},${(y + 3).toFixed(1)} Q${bb.x + bb.width * .25},${(y - 2).toFixed(1)} ${cx},${(y + 1.5).toFixed(1)} T${bb.x + bb.width + 8},${y.toFixed(1)} L${bb.x + bb.width + 8},${top + hh + 8} L${bb.x - 8},${top + hh + 8}Z`;
+    };
     function drawOv() {
       const svg = handSvg(); if (!svg || !F) return;
       svg.querySelectorAll('.bt-ov').forEach(e => e.remove());
       NI = readNails();
-      const now = performance.now();
-      const wetK = clamp((F.wetUntil - now) / 4000);
       let s = `<g class="bt-ov" pointer-events="none"><defs><linearGradient id="btNgloss" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset=".5" stop-color="#fff" stop-opacity=".1"/><stop offset="1" stop-color="#fff" stop-opacity=".5"/></linearGradient></defs>`;
       NI.forEach(n => {
         const { i, tr, d, bb } = n; let g = '';
         const top = bb.y, hh = bb.height, cx = bb.x + bb.width / 2;
         // water from the soak: drops and a shine
-        if (wetK > 0) g += `<g opacity="${wetK.toFixed(2)}"><path d="${d}" fill="url(#btNgloss)" opacity=".7"/><ellipse cx="${cx + bb.width * .3}" cy="${top + hh + 12}" rx="3.4" ry="4.4" fill="#bfe9ff" stroke="#7fc6ee" stroke-width="1"/><ellipse cx="${cx - bb.width * .28}" cy="${top + hh + 26}" rx="2.6" ry="3.4" fill="#bfe9ff" stroke="#7fc6ee" stroke-width="1"/><circle cx="${cx + bb.width * .26}" cy="${top + hh + 10.5}" r="1.1" fill="#fff"/></g>`;
+        g += `<g class="n-wet" style="opacity:${F.wetOn ? 1 : 0}"><path d="${d}" fill="url(#btNgloss)" opacity=".7"/><ellipse cx="${cx + bb.width * .3}" cy="${top + hh + 12}" rx="3.4" ry="4.4" fill="#bfe9ff" stroke="#7fc6ee" stroke-width="1"/><ellipse cx="${cx - bb.width * .28}" cy="${top + hh + 26}" rx="2.6" ry="3.4" fill="#bfe9ff" stroke="#7fc6ee" stroke-width="1"/><circle cx="${cx + bb.width * .26}" cy="${top + hh + 10.5}" r="1.1" fill="#fff"/></g>`;
         // old polish being wiped away: bare nail shows through
-        if (F.had[i] && F.clean[i] > 0) g += `<path d="${d}" fill="#f8dcd6" stroke="#e0b0a8" stroke-width="1.6" opacity="${F.clean[i].toFixed(2)}"/>`;
-        // rough tip before filing
-        if (step === 2 && !F.filed[i]) g += `<clipPath id="btNtip${i}"><rect x="${bb.x - 10}" y="${top - 10}" width="${bb.width + 20}" height="${hh * .4 + 10}"/></clipPath><path clip-path="url(#btNtip${i})" d="${d}" fill="none" stroke="#fffaf2" stroke-width="3.4" stroke-dasharray="2.2 2.2" opacity="${(1 - F.file[i]).toFixed(2)}"/>`;
+        g += `<path class="n-clean" d="${d}" fill="#f8dcd6" stroke="#e0b0a8" stroke-width="1.6" style="opacity:0"/>`;
+        // rough tip before filing: it smooths away as the file works
+        g += `<clipPath id="btNtip${i}"><rect x="${bb.x - 10}" y="${top - 10}" width="${bb.width + 20}" height="${hh * .4 + 10}"/></clipPath><g class="n-rough" clip-path="url(#btNtip${i})" style="opacity:0"><path d="${d}" fill="none" stroke="#fffaf2" stroke-width="3.4" stroke-dasharray="2.2 2.2"/><path d="${d}" fill="none" stroke="#d9b8a8" stroke-width="1.2" stroke-dasharray="1.4 3" opacity=".8"/></g>`;
         // fresh polish rising from the cuticle up
-        if (F.covC[i] && F.cov[i] > 0) {
-          const c = F.covC[i], k = F.cov[i], y = top + (hh + 4) * (1 - k);
-          g += `<clipPath id="btNcov${i}"><path d="M${bb.x - 8},${(y + 3).toFixed(1)} Q${bb.x + bb.width * .25},${(y - 2).toFixed(1)} ${cx},${(y + 1.5).toFixed(1)} T${bb.x + bb.width + 8},${y.toFixed(1)} L${bb.x + bb.width + 8},${top + hh + 8} L${bb.x - 8},${top + hh + 8}Z"/></clipPath>`;
-          g += `<path d="${d}" fill="${TT.base(c)}" stroke="${ol(c)}" stroke-width="1.6" clip-path="url(#btNcov${i})"/>`;
-        }
+        g += `<clipPath id="btNcov${i}"><path class="n-covp" d="${covEdge(bb, 0)}"/></clipPath><path class="n-pol" d="${d}" fill="#fff" stroke="#ccc" stroke-width="1.6" clip-path="url(#btNcov${i})" style="opacity:0"/>`;
         // wet polish: glossy shine until dried
-        if (F.wet[i] && F.dry[i] < 1) g += `<g opacity="${(1 - F.dry[i]).toFixed(2)}"><path d="${d}" fill="url(#btNgloss)" opacity=".55"/><path class="shine" d="M${cx + bb.width * .18},${top + hh * .22} L${cx + bb.width * .18},${top + hh * .7}" stroke="#fff" stroke-width="3" stroke-linecap="round"/></g>`;
-        // filed: a little check badge
+        g += `<g class="n-gloss" style="opacity:0"><path d="${d}" fill="url(#btNgloss)" opacity=".55"/><path class="shine" d="M${cx + bb.width * .18},${top + hh * .22} L${cx + bb.width * .18},${top + hh * .7}" stroke="#fff" stroke-width="3" stroke-linecap="round"/></g>`;
+        // top coat: a sparkly gloss
+        g += `<g class="n-shine" style="opacity:0"><path d="${d}" fill="url(#btNgloss)" opacity=".6"/>${H.at(TT.SPARK, cx - bb.width * .15, top + hh * .3, 3.2, '#fff')}${H.at(TT.SPARK, cx + bb.width * .2, top + hh * .62, 2.2, '#fff6b0')}</g>`;
         s += `<g transform="${tr}">${g}</g>`;
         // filed: a little check badge (kept upright)
-        if (step === 2 && F.filed[i]) { const c = nailPt(n, bb.x + bb.width + 3, top - 2); s += `<g transform="translate(${c.x.toFixed(1)} ${c.y.toFixed(1)})"><circle r="8" fill="#6cd47e" stroke="#fff" stroke-width="2"/><path d="M-3.6,0.2 L-1,3 L3.8,-2.8" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>`; }
+        const c = nailPt(n, bb.x + bb.width + 3, top - 2);
+        s += `<g transform="translate(${c.x.toFixed(1)} ${c.y.toFixed(1)})"><g class="n-badge" style="opacity:0"><circle r="8" fill="#6cd47e" stroke="#fff" stroke-width="2"/><path d="M-3.6,0.2 L-1,3 L3.8,-2.8" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g></g>`;
       });
       s += '</g>';
       svg.insertAdjacentHTML('beforeend', s);
+      const ov = svg.querySelector('.bt-ov'), all = c => [...ov.querySelectorAll(c)];
+      const W = all('.n-wet'), C = all('.n-clean'), R = all('.n-rough'), CP = all('.n-covp'), PL = all('.n-pol'), G = all('.n-gloss'), SH = all('.n-shine'), B = all('.n-badge');
+      F.E = NI.map((n, k) => ({ n, wet: W[k], clean: C[k], rough: R[k], covp: CP[k], pol: PL[k], gloss: G[k], shine: SH[k], badge: B[k], col: null }));
+      upd();
+    }
+    function upd() {
+      if (!F || !F.E) return;
+      F.E.forEach(e => {
+        const i = e.n.i;
+        e.wet.style.opacity = F.wetOn ? '1' : '0';
+        e.clean.style.opacity = F.had[i] ? F.clean[i].toFixed(2) : '0';
+        e.rough.style.opacity = step === 2 && !F.filed[i] ? (1 - F.file[i] * .85).toFixed(2) : '0';
+        e.badge.style.opacity = step === 2 && F.filed[i] ? '1' : '0';
+        const c = F.covC[i];
+        if (c && F.cov[i] > 0) {
+          if (e.col !== c) { e.col = c; e.pol.setAttribute('fill', TT.base(c)); e.pol.setAttribute('stroke', ol(c)); }
+          e.covp.setAttribute('d', covEdge(e.n.bb, F.cov[i])); e.pol.style.opacity = '1';
+        } else e.pol.style.opacity = '0';
+        e.gloss.style.opacity = F.wet[i] && F.dry[i] < 1 ? (1 - F.dry[i]).toFixed(2) : '0';
+        e.shine.style.opacity = F.shone && F.shone[i] ? '1' : '0';
+      });
     }
     function commit(bounce) { A.save(); if (bounce) TT.changed(); else A.renderAll(); }
 
@@ -403,7 +501,8 @@
     /* ---------- steps ---------- */
     function clearStep() {
       T.clear(); Act.unhint();
-      stage.querySelectorAll('.bt-x, .bt-layer, .bt-dust').forEach(e => e.remove());
+      fadeAway(stage.querySelectorAll('.bt-x, .bt-layer'));
+      stage.querySelectorAll('.bt-dust').forEach(e => e.remove());
       sec.classList.remove('bt-dip', 'bt-deco');
       drawer.tabsEl.querySelectorAll('.tab').forEach(b => b.classList.remove('bt-hide'));
       if (F) { F.onRub = null; F.onRubEnd = null; F.layout = null; }
@@ -411,8 +510,10 @@
     function toStep(i) {
       if (!F) return;
       clearStep(); step = i; dots.set(i);
+      sec.style.setProperty('--bt-dh', drawer.el.offsetHeight + 'px');
+      const was = sec.classList.contains('bt-nodrawer');
       sec.classList.toggle('bt-nodrawer', i !== 5);
-      requestAnimationFrame(() => { if (step !== i || !F) return; drawOv(); [stSoak, stClean, stFile, stPolish, stDry, stDeco][i](); });
+      requestAnimationFrame(() => { if (step !== i || !F) return; drawOv(); [stSoak, stClean, stFile, stPolish, stDry, stDeco][i](); if (was !== (i !== 5)) settle(() => { if (step === i) { drawOv(); relayout(); } }); });
     }
     const next = (ms = 1100) => { const s0 = step; T.later(() => { if (step === s0) toStep(s0 + 1); }, ms); };
     function relayout() { if (F && F.layout) F.layout(zone()); }
@@ -449,7 +550,7 @@
       for (let k = 0; k < 16; k++) { const a = rnd(0, Math.PI * 2), rr = Math.sqrt(Math.random()) * .8; bubs += `<circle class="bub" cx="${(cx + Math.cos(a) * (rx - 20) * rr).toFixed(1)}" cy="${(cy + Math.sin(a) * (ry - 20) * rr).toFixed(1)}" r="${rnd(4, 10).toFixed(1)}" fill="#fff" fill-opacity=".55" stroke="#fff" stroke-width="2" style="animation-delay:${rnd(0, 1.5).toFixed(2)}s"/>`; }
       let rips = ''; for (let k = 0; k < 3; k++) rips += `<ellipse class="rip" cx="${(cx + rnd(-rx, rx) * .4).toFixed(1)}" cy="${(cy + rnd(-ry, ry) * .4).toFixed(1)}" rx="${rx * .35}" ry="${ry * .2}" fill="none" stroke="#fff" stroke-width="3" style="animation-delay:${k * .6}s"/>`;
       let waves = ''; for (let k = 0; k < 4; k++) { const y = cy - ry * .45 + k * ry * .32, x = cx - rx * .55 + (k % 2) * rx * .2; waves += `<path d="M${x.toFixed(1)},${y.toFixed(1)} q${rx * .12},-8 ${rx * .24},0 t${rx * .24},0" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".7"/>`; }
-      let foam = ''; for (let k = 0; k < 22; k++) { const a = k / 22 * Math.PI * 2; foam += `<circle cx="${(cx + Math.cos(a) * (rx - 18)).toFixed(1)}" cy="${(cy + Math.sin(a) * (ry - 18)).toFixed(1)}" r="${rnd(6, 11).toFixed(1)}" fill="#fff" opacity=".9"/>`; }
+      let foam = ''; for (let k = 0; k < 22; k++) { const a = k / 22 * Math.PI * 2; foam += `<circle class="fm" cx="${(cx + Math.cos(a) * (rx - 18)).toFixed(1)}" cy="${(cy + Math.sin(a) * (ry - 18)).toFixed(1)}" r="${rnd(6, 11).toFixed(1)}" fill="#fff" opacity=".9" style="opacity:${k % 4 ? 0 : 1}"/>`; }
       const top = `<svg class="bt-layer bt-top in" viewBox="${vb}"><clipPath id="btNwater"><ellipse cx="${cx}" cy="${cy}" rx="${rx - 16}" ry="${ry - 16}"/></clipPath><g clip-path="url(#btNwater)"><ellipse cx="${cx}" cy="${cy}" rx="${rx - 16}" ry="${ry - 16}" fill="#7fd3ff" opacity=".08"/>${waves}${rips}${bubs}</g>${foam}<ellipse cx="${cx - rx * .35}" cy="${cy - ry * .55}" rx="${rx * .25}" ry="7" fill="#fff" opacity=".5"/></svg>`;
       const hs = handSvg();
       hs.insertAdjacentHTML('beforebegin', under); hs.insertAdjacentHTML('afterend', top);
@@ -463,9 +564,14 @@
       const placeSpot = () => { const q = Act.svgToStage(hs, cx - rx * .55, cy + ry * .1); spot.style.left = q.x + 'px'; spot.style.top = q.y + 'px'; };
       placeSpot(); F.layout = placeSpot;
       T.later(() => Act.hint(spot, stage, swishTo), 1400);
+      // the more she swishes, the more foam froths up round the bowl (that is the progress)
+      const fms = [...stage.querySelectorAll('.bt-top .fm')].filter((f, k) => k % 4).sort(() => Math.random() - .5);
+      let shown = 0;
       F.onRub = (p, first) => {
         if (first || !sw.last) { sw.last = p; Act.unhint(); return; }
         const d = Math.hypot(p.x - sw.last.x, p.y - sw.last.y); sw.last = p; sw.len += d;
+        const want = Math.round(clamp(sw.len / 650) * fms.length);
+        while (shown < want) fms[shown++].style.opacity = '1';
         once('swish', 90, () => { bubbleSnd(); TT.floaty(stage, '🫧', p.x, p.y, 'up', 1400); });
         if (sw.len > 650 && performance.now() - sw.t0 > 1800) soaked();
       };
@@ -475,9 +581,8 @@
         if (fin) return; fin = true; Act.unhint(); spot.remove(); F.onRubEnd = null; F.layout = null;
         sec.classList.remove('bt-dip'); Sfx.whoosh();
         stage.querySelectorAll('.bt-layer').forEach(l => { l.classList.remove('in'); l.classList.add('out'); });
-        F.onRub = null; F.wetUntil = performance.now() + 4600; drawOv();
-        const iv = T.every(() => drawOv(), 400);
-        T.later(() => clearInterval(iv), 4800);
+        F.onRub = null; F.wetOn = true; F.E && F.E.forEach(e => { e.wet.style.transition = 'opacity .4s ease'; }); upd();
+        T.later(() => { if (!F) return; F.wetOn = false; F.E && F.E.forEach(e => { e.wet.style.transition = 'opacity 3.6s ease'; }); upd(); }, 900);
         NI.forEach(n => { const p = nailStage(n); sparkleAt(stage, p.x, p.y, 4); });
         Sfx.sparkle(); feel('✨💧');
         next(1500);
@@ -500,10 +605,10 @@
           F.clean[i] = scrubProg(s, 240 * scale(), .2, .15);
           const old = L()[i].c || '#ff8fc7';
           const st = pad.querySelector('.stain'); st.setAttribute('fill', TT.isG(old) ? '#c9a7ff' : old); st.setAttribute('opacity', Math.min(.7, +st.getAttribute('opacity') + .01).toFixed(2));
-          drawOv();
+          upd();
           if (F.clean[i] >= 1) {
             const n2 = L()[i]; n2.c = null; n2.art = null; n2.gem = null; F.had[i] = false; F.clean[i] = 0;
-            commit(); const q = nailStage(NI[i]); sparkleAt(stage, q.x, q.y, 8); dingSnd(i);
+            xfade(handSvg(), () => commit()); const q = nailStage(NI[i]); sparkleAt(stage, q.x, q.y, 8); dingSnd(i);
             if (!F.had.some(Boolean)) { Sfx.sparkle(); feel('🤩'); pad.classList.add('off'); next(1200); }
           }
         },
@@ -529,9 +634,9 @@
           const i = n.i, s = F.fs[i], f0 = s.flips, len = s.feed(d.dx, d.dy);
           if (s.flips > f0) raspSnd();
           moved += len; if (moved > 26) { moved = 0; for (let k = 0; k < 2; k++) dust(stage, p.x + rnd(-8, 8), p.y + rnd(-6, 6)); }
-          F.file[i] = scrubProg(s, 200 * scale(), .15, .16); drawOv();
+          F.file[i] = scrubProg(s, 200 * scale(), .15, .16); upd();
           if (F.file[i] >= 1) {
-            F.filed[i] = true; drawOv(); dingSnd(i); const q = nailStage(NI[i], .1); sparkleAt(stage, q.x, q.y, 8);
+            F.filed[i] = true; upd(); dingSnd(i); const q = nailStage(NI[i], .1); sparkleAt(stage, q.x, q.y, 8);
             if (F.filed.every(Boolean)) { Sfx.sparkle(); feel('😊💅'); file.classList.add('off'); T.later(shapes, 700); }
           }
         },
@@ -555,10 +660,10 @@
       grid.querySelectorAll('[data-sh]').forEach(t => tileDrag(t, (x, y) => {
         const hs = handSvg(); if (!hs) return false;
         const r = hs.getBoundingClientRect(); if (x < r.left || x > r.right || y < r.top || y > r.bottom) return false;
-        Sfx.sparkle(); S().nails.shape = t.dataset.sh; commit(true);
+        Sfx.sparkle(); xfade(hs, () => { S().nails.shape = t.dataset.sh; commit(); }, 500);
         grid.querySelectorAll('.bt-tile').forEach(b => b.classList.toggle('on', b === t));
         NI.forEach(n => { const q = nailStage(n, .2); sparkleAt(stage, q.x, q.y, 3); });
-        hop(hs); feel('😍');
+        feel('😍');
         clearTimeout(goT); goT = T.later(() => toStep(3), 2600);
         return true;
       }));
@@ -581,8 +686,10 @@
       const choose = c => {
         F.color = c; F.paint = 1;
         panel.querySelectorAll('.bt-tile').forEach(b => b.classList.toggle('on', TT.POLISH[+b.dataset.k] === c));
-        station.innerHTML = ART.openBottle(c); station.style.display = '';
-        if (brush) brush.remove();
+        const old = station.querySelector('svg:not(.bt-xf)'), tmp = document.createElement('div'); tmp.innerHTML = ART.openBottle(c);
+        if (old && station.style.display !== 'none') xfade(old, () => old.replaceWith(tmp.firstElementChild), 350);
+        else { station.innerHTML = tmp.innerHTML; station.style.display = ''; }
+        if (brush) fadeAway([brush]);
         brush = tool(stage, {
           cls: 'bt-brush', html: ART.brush(c), x: 0, y: 0, w: 40, h: 124, grab: [.5, .93],
           down() { station.classList.remove('glow'); },
@@ -595,11 +702,11 @@
             F.cov[i] = clamp(F.cov[i] + len / (150 * scale()));
             F.paint -= len / (330 * scale());
             once('brush', 110, brushSnd);
-            drawOv();
+            upd();
             if (F.cov[i] >= 1) {
               const nn = L()[i]; nn.c = F.color; nn.art = null; nn.gem = null;
               F.cov[i] = 0; F.covC[i] = null; F.wet[i] = true; F.dry[i] = 0; F.painted++;
-              commit(); dingSnd(i); const q = nailStage(NI[i]); sparkleAt(stage, q.x, q.y, 6);
+              xfade(handSvg(), () => commit(), 300); dingSnd(i); const q = nailStage(NI[i]); sparkleAt(stage, q.x, q.y, 6);
               if (L().every((x, j) => F.wet[j] || (x.c && x.c === F.color))) { Sfx.sparkle(); feel('😍💅'); next(1500); }
               else if (F.painted === 1) feel('💖');
             }
@@ -653,7 +760,7 @@
             if (F.dry[i] >= 1) { F.wet[i] = false; sparkleAt(stage, q.x, q.y, 10); dingSnd(i + 2); }
           }
         });
-        if (ch) drawOv();
+        if (ch) upd();
         if (!F.wet.some(Boolean)) { Sfx.sparkle(); fan.classList.add('off'); feel('😍✨'); next(1300); return false; }
       };
       F.layout = z => {
@@ -681,7 +788,7 @@
         cls: 'bt-coat off', noGlow: true, html: ART.topcoat(), x: 0, y: 0, w: 52, h: 130, grab: [.5, .9],
         move(p) {
           const n = nailUnder(p, 8); if (!n || shone[n.i]) return;
-          shone[n.i] = true; const q = nailStage(n, .4); sparkleAt(stage, q.x, q.y, 8); dingSnd(n.i + 1); brushSnd();
+          shone[n.i] = true; F.shone = shone; upd(); const q = nailStage(n, .4); sparkleAt(stage, q.x, q.y, 8); dingSnd(n.i + 1); brushSnd();
           if (shone.every(Boolean)) { coat.classList.add('off'); coat.classList.remove('glow'); celebrate(); }
         },
       });
@@ -735,85 +842,154 @@
       render() { orig.render(); if (F) { drawOv(); if (step === 5 && F.wake) T.later(F.wake, 1500); } },
     });
     // art and gems are carried onto the nails
-    dragOnlyDrawer(drawer, () => !!F && step === 5, tips, stage);
+    dragOnlyDrawer(drawer, () => !!F && step === 5, tips, stage, handSvg);
   })();
 
   /* =====================================================================
-     MAKEUP TABLE: cleanse -> moisturise -> brush makeup on -> mirror pose
+     MAKEUP TABLE: cleanse -> moisturise -> makeup with real tools -> mirror pose
      ===================================================================== */
   (function makeup() {
     const orig = A.SCENES.makeup; if (!orig) return;
     const sec = document.getElementById('s-makeup'), stage = sec.querySelector('.stage');
-    const drawer = orig.drawer;
-    const face = () => stage.querySelector('.face-svg');
+    const drawer = orig.drawer; noScroll(sec, drawer);
+    const face = () => stage.querySelector('.face-svg:not(.bt-xf)');
     const STEPS = ['🧼', '🧴', '💄', '🪞'];
     const T = timers();
     const dots = dotsIn(sec, STEPS, i => toStep(i));
     const M = () => S().makeup;
-    let F = null, step = -1;
+    let F = null, step = -1, partId = 0;
     const DIRT = [[106, 184], [194, 181], [150, 198], [150, 108], [137, 169]];
     const DABS = [[150, 106], [110, 173], [190, 173], [150, 196]];
     const FOAM = [[150, 104], [112, 172], [188, 172], [150, 197], [150, 158]];
     const ZONES = { shadow: [[127, 139, 19, 15], [173, 139, 19, 15]], blush: [[112, 171, 19, 14], [188, 171, 19, 14]], lips: [[150, 184, 19, 12]] };
+    const LIPS_D = 'M136,179 Q143,174 150,177 Q157,174 164,179 Q158,192 150,192 Q142,192 136,179Z';
+    const EYES = [[127, -1], [173, 1]];
+    const NSEG = 8;
+    // the lash line of each eye (same curve the character's liner uses)
+    const lidPt = (x, t) => { const P = [[x - 13.5, 149], [x - 9.5, 136.5], [x + 9.5, 135], [x + 13.5, 147.5]], u = 1 - t; return [0, 1].map(j => u * u * u * P[0][j] + 3 * u * u * t * P[1][j] + 3 * u * t * t * P[2][j] + t * t * t * P[3][j]); };
+    const linerKey = st => st === 'sparkle' ? '#ff4fa3' : st === 'rainbow' ? 'g:rainbow' : '#2b2330';
+    const linerCol = st => TT.base(linerKey(st));
+    const linerW = st => st === 'glam' ? 4.2 : 3.2;
 
     const fresh = () => {
       const spots = DIRT.slice().sort(() => Math.random() - .5).slice(0, 3);
       return {
         expr: null, look: 0, dirt: spots.map(([x, y]) => ({ x, y, k: 0, seed: Math.random() })),
-        foam: [], regions: [], old: {}, stickerRub: 0,
-        dabs: [], glowUntil: 0, part: null, applied: 0, onRub: null, onRubEnd: null, layout: null,
+        foam: [], regions: [], old: {}, stickerRub: 0, el: {},
+        dabs: [], glow: false, part: null, applied: 0, onRub: null, onRubEnd: null, layout: null,
       };
     };
 
-    /* ---------- drawing on top of her face ---------- */
+    /* ---------- drawing on top of her face ----------
+       drawOv() builds the overlay once (after the face is redrawn); upd() only changes opacities while she works. */
     function drawOv() {
       const sv = face(); if (!sv || !F) return;
-      sv.querySelectorAll('.bt-ov, .bt-under').forEach(e => e.remove());
-      const m = M();
-      // old makeup fading while it is wiped away
-      const o = F.old, fade = (sel, k, base) => sv.querySelectorAll(sel).forEach(e => e.setAttribute('opacity', (base * (1 - k)).toFixed(2)));
-      if (o.shadowL) fade('ellipse[cx="127"][cy="142"][rx="15.5"]', o.shadowL, .85);
-      if (o.shadowR) fade('ellipse[cx="173"][cy="142"][rx="15.5"]', o.shadowR, .85);
-      if (o.blushL && m.blush) sv.querySelectorAll('ellipse[cx="112"][cy="170"][rx="11"]').forEach(e => e.setAttribute('opacity', (.6 - .5 * o.blushL).toFixed(2)));
-      if (o.blushR && m.blush) sv.querySelectorAll('ellipse[cx="188"][cy="170"][rx="11"]').forEach(e => e.setAttribute('opacity', (.6 - .5 * o.blushR).toFixed(2)));
-      if (o.lips) { fade('path[d^="M136,179 Q143,174"]', o.lips, 1); fade('path[d^="M138,180 Q150,184"]', o.lips, 1); fade('ellipse[cx="155"][cy="186"]', o.lips, .6); }
-      // makeup going on (under the eyes so it never covers them)
-      const P = F.part;
-      let under = '';
-      if (P && P.kind === 'shadow') under += ZONES.shadow.map(([x], k) => `<ellipse cx="${x}" cy="142" rx="15.5" ry="13.5" fill="${TT.base(P.c)}" opacity="${(.85 * P.k[k]).toFixed(2)}"/>`).join('');
-      if (P && P.kind === 'blush') under += ZONES.blush.map(([x], k) => `<ellipse cx="${x}" cy="170" rx="11" ry="6.5" fill="${TT.base(P.c)}" opacity="${(.6 * P.k[k]).toFixed(2)}"/>`).join('');
-      const eye = sv.querySelector('ellipse[cx="127"][cy="148"][rx="11.5"]');
-      if (under && eye) eye.insertAdjacentHTML('beforebegin', `<g class="bt-under">${under}</g>`);
-      let s = '<g class="bt-ov" pointer-events="none">';
-      if (P && P.kind === 'lips' && !F.expr) {
-        const lc = TT.base(P.c), lo = TT.isG(P.c) ? '#a0306a' : TT.shade(P.c, -0.3);
-        s += `<g opacity="${P.k[0].toFixed(2)}"><path d="M136,179 Q143,174 150,177 Q157,174 164,179 Q158,192 150,192 Q142,192 136,179Z" fill="${lc}" stroke="${lo}" stroke-width="1.6"/><path d="M138,180 Q150,184 162,180" stroke="${lo}" stroke-width="1.4" fill="none" stroke-linecap="round"/></g>`;
+      sv.querySelectorAll('.bt-ov, .bt-under').forEach(e => { if (!e.classList.contains('bt-fo')) e.remove(); });
+      const E = F.el = {};
+      E.oldSh = [sv.querySelectorAll('ellipse[cx="127"][cy="142"][rx="15.5"]'), sv.querySelectorAll('ellipse[cx="173"][cy="142"][rx="15.5"]')];
+      E.oldBl = [sv.querySelectorAll('ellipse[cx="112"][cy="170"][rx="11"]'), sv.querySelectorAll('ellipse[cx="188"][cy="170"][rx="11"]')];
+      E.oldLips = [...sv.querySelectorAll('path[d^="M136,179 Q143,174"], path[d^="M138,180 Q150,184"]')];
+      E.oldShine = [...sv.querySelectorAll('ellipse[cx="155"][cy="186"]')];
+      let under = '', s = '<g class="bt-ov" pointer-events="none">';
+      if (step === 0) {
+        if (M().lips && !F.expr) s += `<path class="bt-smile" d="M139,179 Q150,190 161,179" stroke="#c0566e" stroke-width="2.8" fill="none" stroke-linecap="round" style="opacity:0"/>`;
+        F.dirt.forEach(d => {
+          const r = H.rnd(Math.floor(d.seed * 999) + 3);
+          let b = ''; for (let k = 0; k < 5; k++) b += `<ellipse cx="${(d.x + (r() - .5) * 12).toFixed(1)}" cy="${(d.y + (r() - .5) * 8).toFixed(1)}" rx="${(3 + r() * 4).toFixed(1)}" ry="${(2.4 + r() * 3).toFixed(1)}" fill="#9a7658" opacity=".45"/>`;
+          b += `<circle cx="${d.x + 5}" cy="${d.y - 3}" r="1.2" fill="#7a5a40" opacity=".6"/><circle cx="${d.x - 4}" cy="${d.y + 3}" r="1" fill="#7a5a40" opacity=".6"/>`;
+          s += `<g class="bt-dirt">${b}</g>`;
+        });
+        F.foam.forEach(f => {
+          const r = H.rnd(f.seed); let b = '';
+          for (let k = 0; k < 7; k++) b += `<circle cx="${(f.x + (r() - .5) * 16).toFixed(1)}" cy="${(f.y + (r() - .5) * 10).toFixed(1)}" r="${(3 + r() * 4).toFixed(1)}" fill="#fff" stroke="#cfeaff" stroke-width=".8"/>`;
+          s += `<g class="bt-foamg" style="opacity:${f.on ? 1 - f.k : 0}">${b}</g>`;
+        });
       }
-      if (o.lips && m.lips && !F.expr) s += `<path d="M139,179 Q150,190 161,179" stroke="#c0566e" stroke-width="2.8" fill="none" stroke-linecap="round" opacity="${o.lips.toFixed(2)}"/>`;
-      // dirt smudges
-      F.dirt.forEach(d => {
-        if (d.k >= 1) return; const r = H.rnd(Math.floor(d.seed * 999) + 3);
-        let b = ''; for (let k = 0; k < 5; k++) b += `<ellipse cx="${(d.x + (r() - .5) * 12).toFixed(1)}" cy="${(d.y + (r() - .5) * 8).toFixed(1)}" rx="${(3 + r() * 4).toFixed(1)}" ry="${(2.4 + r() * 3).toFixed(1)}" fill="#9a7658" opacity=".45"/>`;
-        b += `<circle cx="${d.x + 5}" cy="${d.y - 3}" r="1.2" fill="#7a5a40" opacity=".6"/><circle cx="${d.x - 4}" cy="${d.y + 3}" r="1" fill="#7a5a40" opacity=".6"/>`;
-        s += `<g opacity="${(1 - d.k).toFixed(2)}">${b}</g>`;
-      });
-      // cleansing foam
-      F.foam.forEach(f => {
-        if (f.k >= 1 || !f.on) return;
-        const r = H.rnd(f.seed); let b = '';
-        for (let k = 0; k < 7; k++) b += `<circle cx="${(f.x + (r() - .5) * 16).toFixed(1)}" cy="${(f.y + (r() - .5) * 10).toFixed(1)}" r="${(3 + r() * 4).toFixed(1)}" fill="#fff" stroke="#cfeaff" stroke-width=".8"/>`;
-        s += `<g opacity="${(1 - f.k).toFixed(2)}">${b}</g>`;
-      });
-      // moisturiser dabs, spreading thin as they are rubbed in
-      F.dabs.forEach(d => {
-        if (!d.on || d.k >= 1) return; const sc = 1 + d.k * .9;
-        s += `<g transform="translate(${d.x} ${d.y}) scale(${sc.toFixed(2)})" opacity="${(1 - d.k * .9).toFixed(2)}"><path d="M-7,1 C-8,-5 -2,-8 1,-6 C5,-9 9,-4 7,0 C9,5 3,8 0,6 C-4,8 -8,5 -7,1Z" fill="#fffdf8" stroke="#eadfd4" stroke-width="1"/><path d="M-3,-3 Q0,-5 3,-3" stroke="#fff" stroke-width="1.6" fill="none" stroke-linecap="round"/></g>`;
-      });
-      // soft glow after moisturising
-      if (F.glowUntil > performance.now()) s += `<g class="glow">${[[112, 166, 13], [188, 166, 13], [150, 108, 16], [150, 160, 6]].map(([x, y, r]) => `<ellipse cx="${x}" cy="${y}" rx="${r}" ry="${r * .6}" fill="${TT.radial('btglow', '#ffffff', .9)}"/>`).join('')}${H.at(TT.SPARK, 122, 160, 4, '#fff')}${H.at(TT.SPARK, 182, 112, 3, '#fff')}${H.at(TT.SPARK, 198, 160, 3.5, '#fff')}</g>`;
+      if (step === 1) {
+        F.dabs.forEach(d => { s += `<g transform="translate(${d.x} ${d.y})"><g class="bt-dab" style="opacity:${d.on ? 1 : 0}"><path d="M-7,1 C-8,-5 -2,-8 1,-6 C5,-9 9,-4 7,0 C9,5 3,8 0,6 C-4,8 -8,5 -7,1Z" fill="#fffdf8" stroke="#eadfd4" stroke-width="1"/><path d="M-3,-3 Q0,-5 3,-3" stroke="#fff" stroke-width="1.6" fill="none" stroke-linecap="round"/></g></g>`; });
+        s += `<g class="bt-glowg${F.glow ? ' on' : ''}"><g class="glow">${[[112, 166, 13], [188, 166, 13], [150, 108, 16], [150, 160, 6]].map(([x, y, r]) => `<ellipse cx="${x}" cy="${y}" rx="${r}" ry="${r * .6}" fill="${TT.radial('btglow', '#ffffff', .9)}"/>`).join('')}${H.at(TT.SPARK, 122, 160, 4, '#fff')}${H.at(TT.SPARK, 182, 112, 3, '#fff')}${H.at(TT.SPARK, 198, 160, 3.5, '#fff')}</g></g>`;
+      }
+      const P = step === 2 && F.part;
+      if (P) { const m = partMarkup(P); under += m.under; s += m.top; }
       s += '</g>';
+      const anchor = sv.querySelector('g[clip-path="url(#eyeclip127)"]');
+      if (under && anchor) anchor.insertAdjacentHTML('beforebegin', `<g class="bt-under" pointer-events="none">${under}</g>`);
       sv.insertAdjacentHTML('beforeend', s);
+      const ov = sv.querySelector('.bt-ov:not(.bt-fo)'), un = sv.querySelector('.bt-under:not(.bt-fo)');
+      E.ov = ov; E.un = un;
+      E.dirt = [...ov.querySelectorAll('.bt-dirt')]; E.foam = [...ov.querySelectorAll('.bt-foamg')];
+      E.dabs = [...ov.querySelectorAll('.bt-dab')]; E.glow = ov.querySelector('.bt-glowg'); E.smile = ov.querySelector('.bt-smile');
+      if (P) {
+        const q = sel => [...sv.querySelectorAll(`.bt-ov:not(.bt-fo) ${sel}, .bt-under:not(.bt-fo) ${sel}`)];
+        E.pk = q('.bt-pk'); E.pg = q('.bt-pg'); E.seg = q('.bt-seg'); E.fin = q('.bt-fin'); E.clip = sv.querySelector('#btLipC' + P.id); E.full = q('.bt-lfull')[0];
+      }
+      upd();
       sv.querySelectorAll('.pupil').forEach(p => F.look ? p.setAttribute('transform', `translate(0 ${F.look})`) : p.removeAttribute('transform'));
+    }
+    function upd() {
+      const E = F && F.el; if (!E || !E.ov) return;
+      if (step === 0) {
+        const o = F.old, m = M(), op = (list, v) => list.forEach(e => { e.style.opacity = v; });
+        E.oldSh.forEach((l, k) => { const v = o[k ? 'shadowR' : 'shadowL']; if (v) op(l, (.85 * (1 - v)).toFixed(2)); });
+        if (m.blush) E.oldBl.forEach((l, k) => { const v = o[k ? 'blushR' : 'blushL']; if (v) op(l, (.6 - .5 * v).toFixed(2)); });
+        if (o.lips) { op(E.oldLips, (1 - o.lips).toFixed(2)); op(E.oldShine, (.6 * (1 - o.lips)).toFixed(2)); if (E.smile) E.smile.style.opacity = o.lips.toFixed(2); }
+        E.dirt.forEach((g, i) => { g.style.opacity = Math.max(0, 1 - F.dirt[i].k).toFixed(2); });
+        E.foam.forEach((g, i) => { const f = F.foam[i]; g.style.opacity = f && f.on ? Math.max(0, 1 - f.k).toFixed(2) : '0'; });
+      }
+      if (step === 1) {
+        E.dabs.forEach((g, i) => { const d = F.dabs[i]; if (!d || !d.on) return; g.style.opacity = (1 - d.k * .9).toFixed(2); g.style.transform = `scale(${(1 + d.k * .9).toFixed(2)})`; });
+        if (E.glow) E.glow.classList.toggle('on', !!F.glow);
+      }
+      const P = step === 2 && F.part;
+      if (P && E.pk) {
+        if (P.kind === 'shadow' || P.kind === 'blush') {
+          const full = P.kind === 'shadow' ? .85 : .6;
+          E.pk.forEach((e, k) => { e.style.opacity = (full * P.k[k]).toFixed(3); });
+          E.pg.forEach((e, k) => { e.style.opacity = (1 - P.k[k]).toFixed(2); });
+        } else if (P.kind === 'lips') {
+          E.pg.forEach(e => { e.style.opacity = (1 - P.cov * .7).toFixed(2); });
+        } else if (P.kind === 'lashes') {
+          E.seg.forEach((e, j) => { if (P.seg[Math.floor(j / NSEG)][j % NSEG]) e.style.opacity = '1'; });
+          E.pg.forEach((e, k) => { e.style.opacity = (1 - P.k[k] * .8).toFixed(2); });
+        }
+      }
+    }
+    /* the makeup that is going on: a ghost of where it goes, and the colour building up */
+    function partMarkup(P) {
+      const c = P.c; let under = '', top = '';
+      const gw = inner => `<g class="bt-gw${P.quick ? ' quick' : ''}">${inner}</g>`; // ghosts fade in after a moment
+      if (P.kind === 'shadow') {
+        const sc = TT.base(c), gc = TT.isG(c) ? '#9b6bff' : TT.shade(c, -0.15);
+        EYES.forEach(([x]) => { under += `<ellipse class="bt-pk" cx="${x}" cy="142" rx="15.5" ry="13.5" fill="${sc}" style="opacity:0"/>`; });
+        // ghost: a faint wash of the colour over the lid, edged with dots along its top
+        under += gw(EYES.map(([x]) => `<g class="bt-pg"><ellipse cx="${x}" cy="142" rx="15.5" ry="13.5" fill="${sc}" opacity=".22"/><path d="M${x - 15.5},143 A15.5,13.5 0 0 1 ${x + 15.5},143" fill="none" stroke="${gc}" stroke-width="1.6" stroke-dasharray="0.1 3.2" stroke-linecap="round"/></g>`).join(''));
+      }
+      if (P.kind === 'blush') {
+        const bc = TT.base(c), gc = TT.isG(c) ? '#e86a9a' : TT.shade(c, -0.12);
+        [112, 188].forEach(x => { under += `<ellipse class="bt-pk" cx="${x}" cy="170" rx="11" ry="6.5" fill="${bc}" style="opacity:0"/>`; });
+        under += gw([112, 188].map(x => `<ellipse class="bt-pg" cx="${x}" cy="170" rx="11.5" ry="7" fill="${bc}" fill-opacity=".12" stroke="${gc}" stroke-width="1.4" stroke-dasharray="0.1 3.2" stroke-linecap="round"/>`).join(''));
+      }
+      if (P.kind === 'lips') {
+        const lc = TT.base(c), lo = TT.isG(c) ? '#a0306a' : TT.shade(c, -0.3);
+        const lipsArt = `<path d="${LIPS_D}" fill="${lc}" stroke="${lo}" stroke-width="1.6"/><path d="M138,180 Q150,184 162,180" stroke="${lo}" stroke-width="1.4" fill="none" stroke-linecap="round"/>`;
+        top += gw(`<path class="bt-pg" d="${LIPS_D}" fill="${lc}" fill-opacity=".22" stroke="${lo}" stroke-width="1.7" stroke-dasharray="0.1 2.6" stroke-linecap="round"/>`);
+        top += `<clipPath id="btLipC${P.id}">${P.stamps.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="4.4"/>`).join('')}</clipPath>`;
+        top += `<g clip-path="url(#btLipC${P.id})">${lipsArt}</g>`;
+        top += `<g class="bt-lfull" style="opacity:${P.fin ? 1 : 0}">${lipsArt}<ellipse cx="155" cy="186" rx="3.4" ry="1.6" fill="#fff" opacity=".6"/></g>`;
+      }
+      if (P.kind === 'lashes') {
+        const st = c, lc = linerCol(st), lw = linerW(st);
+        EYES.forEach(([x, dir], e) => {
+          const g = []; for (let t = 0; t <= 1.001; t += .02) g.push(lidPt(x, t));
+          top += gw(`<path class="bt-pg" d="M${g.map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' L')}" stroke="${lc}" stroke-width="1.6" fill="none" stroke-dasharray="0.1 3" stroke-linecap="round" transform="translate(0 -1.2)"/>`);
+          for (let i = 0; i < NSEG; i++) {
+            const pts = []; for (let j = 0; j <= 4; j++) pts.push(lidPt(x, (i + j / 4) / NSEG));
+            top += `<path class="bt-seg" d="M${pts.map(p => p[0].toFixed(2) + ',' + p[1].toFixed(2)).join(' L')}" stroke="${lc}" stroke-width="${lw}" fill="none" stroke-linecap="round" style="opacity:${P.seg[e][i] ? 1 : 0}"/>`;
+          }
+          top += `<g class="bt-fin" style="opacity:${P.done[e] ? 1 : 0}">${TT.drawLashes(x, dir, st)}</g>`;
+        });
+      }
+      return { under, top };
     }
     function setExpr(e) { if (!F || F.expr === e) return; F.expr = e; A.renderAll(); }
     const toFace = p => Act.stageToSvg(face(), p.x, p.y);
@@ -832,18 +1008,21 @@
     /* ---------- steps ---------- */
     function clearStep() {
       T.clear(); Act.unhint();
-      stage.querySelectorAll('.bt-x, .bt-dust').forEach(e => e.remove());
+      fadeAway(stage.querySelectorAll('.bt-x, .bt-mtool'));
+      stage.querySelectorAll('.bt-dust').forEach(e => e.remove());
       sec.classList.remove('bt-blink');
       if (F) { F.onRub = null; F.onRubEnd = null; F.layout = null; F.look = 0; F.part = null; F.expr = null; }
     }
     function toStep(i) {
       if (!F) return;
       clearStep(); step = i; dots.set(i);
+      sec.style.setProperty('--bt-dh', drawer.el.offsetHeight + 'px');
+      const was = sec.classList.contains('bt-nodrawer');
       sec.classList.toggle('bt-nodrawer', i !== 2);
       if (i >= 1) { F.dirt.forEach(d => { d.k = 1; }); F.foam = []; F.old = {}; } // jumped ahead: start from a fresh face
-      if (i >= 2) F.dabs = [];
-      A.renderAll();
-      requestAnimationFrame(() => { if (step !== i || !F) return; [stCleanse, stCream, stMakeup, stMirror][i](); });
+      if (i >= 2) { F.dabs = []; F.glow = false; }
+      xfade(face(), () => A.renderAll());
+      requestAnimationFrame(() => { if (step !== i || !F) return; [stCleanse, stCream, stMakeup, stMirror][i](); if (was !== (i !== 2)) settle(relayout); });
     }
     const next = (ms = 1200) => { const s0 = step; T.later(() => { if (step === s0) toStep(s0 + 1); }, ms); };
     function relayout() { if (F && F.layout) F.layout(zone()); }
@@ -861,10 +1040,10 @@
       drawOv();
       const scr = Act.scrubber();
       // carry the foam pump to her face: every press squirts a puff of foam where it is
-      let pumpN = 0, pumpT = 0;
+      let pumpT = 0;
       const squirt = q => {
         const f = F.foam.filter(f => !f.on).sort((a, b) => Math.hypot(a.x - q.x, a.y - q.y) - Math.hypot(b.x - q.x, b.y - q.y))[0]; if (!f) return;
-        f.on = true; F.regions.push({ x: f.x, y: f.y, r: 14, obj: f, k: 0 }); bubbleSnd(); drawOv();
+        f.on = true; F.regions.push({ x: f.x, y: f.y, r: 14, obj: f, k: 0 }); bubbleSnd(); upd();
         pump.classList.remove('press'); void pump.offsetWidth; pump.classList.add('press'); Sfx.tone(420, .12, 'sine', .08, 0, .6); T.later(() => pump.classList.remove('press'), 160);
         const p = faceToStage(f.x, f.y); for (let j = 0; j < 3; j++) TT.floaty(stage, '🫧', p.x + rnd(-14, 14), p.y, 'up', 1200);
         if (F.foam.every(f => f.on)) {
@@ -876,7 +1055,7 @@
         cls: 'bt-pump', html: ART.pump(), x: 0, y: 0, w: 60, h: 112, grab: [.5, .35],
         move(p) {
           const q = toFace({ x: p.x + pump.offsetWidth * .4, y: p.y - pump.offsetHeight * .2 }); if (!onFace(q)) return;
-          if (performance.now() - pumpT > 260) { pumpT = performance.now(); pumpN++; squirt(q); }
+          if (performance.now() - pumpT > 260) { pumpT = performance.now(); squirt(q); }
         },
         up(p) { const q = toFace(p); if (onFace(q) && !F.foam.every(f => f.on)) { for (let k = 0; k < 5; k++) T.later(() => squirt(q), k * 200); } return false; },
       });
@@ -896,12 +1075,12 @@
             if (r.k >= 1) { const sp = faceToStage(r.x, r.y); sparkleAt(stage, sp.x, sp.y, 5); dingSnd(Math.floor(rnd(0, 5))); }
           });
           if (M().sticker && (F.stickerRub += len) > 140) {
-            M().sticker = null; A.save(); Sfx.poof(); const sp = faceToStage(150, 160); TT.floaty(stage, '⭐', sp.x, sp.y, 'crumb', 900);
-            A.renderAll();
+            Sfx.poof(); const sp = faceToStage(150, 160); TT.floaty(stage, '⭐', sp.x, sp.y, 'crumb', 900);
+            xfade(face(), () => { M().sticker = null; A.save(); A.renderAll(); });
           }
           const st = pad.querySelector('.stain'); st.setAttribute('fill', '#c8b49a'); st.setAttribute('opacity', Math.min(.45, +st.getAttribute('opacity') + .004).toFixed(3));
           if (Math.random() < .12) TT.floaty(stage, '🫧', p.x, p.y, 'foam', 900);
-          drawOv();
+          upd();
           if (F.regions.every(r => r.k >= 1)) cleanDone();
         },
         up() { setExpr(null); return false; },
@@ -910,7 +1089,8 @@
       function cleanDone() {
         if (finished) return; finished = true;
         const mm = M(); if (F.old.shadowL || F.old.shadowR) mm.shadow = null; if (F.old.blushL || F.old.blushR) mm.blush = null; if (F.old.lips) mm.lips = null;
-        mm.sticker = null; F.old = {}; F.foam = []; A.save(); F.expr = null; TT.changed();
+        mm.sticker = null; F.old = {}; F.foam = []; A.save(); F.expr = null;
+        xfade(face(), () => TT.changed());
         pad.classList.add('off'); pump.classList.add('off');
         Sfx.sparkle(); const p = faceToStage(150, 140); sparkleAt(stage, p.x, p.y, 16); feel('😊✨');
         next(1500);
@@ -940,7 +1120,7 @@
           const q = toFace({ x: p.x, y: p.y - jar.offsetHeight * .1 });
           F.dabs.forEach(d => {
             if (d.on || Math.hypot(q.x - d.x, q.y - d.y) > 26) return;
-            d.on = true; dabSnd(); drawOv(); const sp = dabAt(d); TT.floaty(stage, '✨', sp.x, sp.y - 10, 'pop', 600); setExpr('happy');
+            d.on = true; dabSnd(); upd(); const sp = dabAt(d); TT.floaty(stage, '✨', sp.x, sp.y - 10, 'pop', 600); setExpr('happy');
             jar.classList.remove('bt-squash'); void jar.offsetWidth; jar.classList.add('bt-squash');
           });
           if (!dabbed && F.dabs.every(d => d.on)) {
@@ -968,11 +1148,11 @@
           hit = true; d.k = clamp(d.k + len / (110 * pxScale() / 2));
           if (d.k >= 1) { const sp = faceToStage(d.x, d.y); sparkleAt(stage, sp.x, sp.y, 6); dingSnd(Math.floor(rnd(0, 4))); }
         });
-        if (hit) { setExpr('happy'); if ((rubLen += len) > 40) { rubLen = 0; swishSnd(); } drawOv(); }
+        if (hit) { setExpr('happy'); if ((rubLen += len) > 40) { rubLen = 0; swishSnd(); } upd(); }
         if (!done && F.dabs.every(d => d.on && d.k >= 1)) {
-          done = true; F.glowUntil = performance.now() + 3200; setExpr(null); drawOv();
+          done = true; F.glow = true; setExpr(null); upd();
           Sfx.sparkle(); const sp = faceToStage(150, 140); sparkleAt(stage, sp.x, sp.y, 18); feel('🥰✨');
-          spot.remove(); T.later(() => drawOv(), 3300); next(2000);
+          spot.remove(); T.later(() => { F.glow = false; upd(); }, 3200); next(2000);
         }
       };
       F.onRubEnd = () => { last = null; fing.classList.remove('on'); if (!done) { setExpr(null); if (dabbed) T.later(() => { if (!fing.classList.contains('on')) rubHint(); }, 2500); } };
@@ -985,92 +1165,237 @@
       T.later(() => { feel('🧴', { think: true }); Act.hint(jar, stage, () => dabAt(nextDab() || F.dabs[0])); }, 350);
     }
 
-    // 3. makeup goes on with brushes, not taps
-    const brushArt = { shadow: ART.shadowBrush, blush: ART.blushBrush, lips: ART.lipstick };
-    const brushSize = { shadow: [50, 170, .06], blush: [80, 176, .1], lips: [50, 150, .08] };
+    /* 3. makeup: hold a colour and drag it out of the drawer; the right tool comes with it, loaded with that colour.
+       Eyeliner draws along the lid as the pencil travels, lipstick fills the lips where it passes,
+       eyeshadow and blush build up with every stroke. A faint dotted ghost shows where each one goes. */
+    // tool art: [art, width, height, tip x, tip y] (tip = the part that touches her face, as a fraction of the box)
+    const TOOLS = {
+      shadow: c => [ART.shadowBrush(c), 44, 150, .5, .05],
+      blush: c => [ART.blushBrush(c), 62, 136, .5, .06],
+      lips: c => [ART.lipstick(c), 42, 126, .56, .05],
+      lashes: st => (st === 'glam' || st === 'doll') ? [ART.wand(linerKey(st)), 30, 140, .5, .12] : [ART.pencil(linerKey(st)), 26, 140, .5, .015],
+    };
+    const PART_AT = { shadow: [127, 137], blush: [112, 170], lips: [150, 184], lashes: [127, 142] };
+    const partPt = kind => faceToStage(...(PART_AT[kind] || [150, 150]));
     let mirrorBtn = null;
+    function newPart(kind, c) {
+      return { id: ++partId, kind, c, k: [0, 0], seg: [new Array(NSEG).fill(false), new Array(NSEG).fill(false)], done: [false, false], stamps: [], cov: 0, fin: false, grid: null, moved: 0 };
+    }
+    const progressed = P => P && (P.moved > 0);
+    // start (or carry on with) a part; a different colour of half-done makeup fades away first
+    function usePart(kind, c, ghostOnly) {
+      const P = F.part;
+      if (P && P.kind === kind && P.c === c && !P.fin) return P;
+      if (P && progressed(P) && !P.fin) fadeOutPart();
+      const quick = !!(P && P.kind === kind && !P.fin); // its ghost was already showing
+      F.part = newPart(kind, c); F.part.ghostOnly = !!ghostOnly; F.part.quick = quick; F.part.t0 = performance.now(); drawOv();
+      return F.part;
+    }
+    function fadeOutPart() {
+      const sv = face(); if (!sv) return;
+      sv.querySelectorAll('.bt-ov:not(.bt-fo), .bt-under:not(.bt-fo)').forEach(g => {
+        g.classList.add('bt-fo'); g.style.transition = 'opacity .35s ease'; void g.getBoundingClientRect(); g.style.opacity = '0';
+        setTimeout(() => g.remove(), 400);
+      });
+    }
+    // the lips, as a grid of points (to know how much is coloured)
+    let LIPGRID = null;
+    function lipGrid() {
+      if (LIPGRID) return LIPGRID;
+      const p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); p.setAttribute('d', LIPS_D);
+      const sv = face(); sv.appendChild(p); const g = [];
+      for (let y = 175; y <= 192; y += 1.6) for (let x = 136; x <= 164; x += 1.6) { try { if (p.isPointInFill(new DOMPoint(x, y))) g.push([x, y]); } catch (e) { if (((x - 150) / 14) ** 2 + ((y - 184) / 7.5) ** 2 < 1) g.push([x, y]); } }
+      p.remove(); return (LIPGRID = g);
+    }
+    // the tool touches her face at q (face coordinates), having moved len since last time
+    function paintAt(q, len) {
+      const P = F.part; if (!P || P.fin) return;
+      const kind = P.kind; let hit = false;
+      if (kind === 'shadow' || kind === 'blush') {
+        ZONES[kind].forEach(([x, y, rx, ry], k) => {
+          if (((q.x - x) / (rx + 3)) ** 2 + ((q.y - y) / (ry + 3)) ** 2 > 1 || P.k[k] >= 1) return;
+          hit = true; P.k[k] = clamp(P.k[k] + len / 140);
+          if (P.k[k] >= .72 && !P.done[k]) { P.done[k] = true; P.k[k] = 1; const e = F.el.pk && F.el.pk[k]; if (e) e.style.transition = 'opacity .4s ease'; const sp = faceToStage(x, y - 2); sparkleAt(stage, sp.x, sp.y, 6); dingSnd(k + 2); }
+        });
+        const look = kind === 'shadow' && hit ? -3.5 : 0;
+        if (look !== F.look) { F.look = look; face().querySelectorAll('.pupil').forEach(p => look ? p.setAttribute('transform', `translate(0 ${look})`) : p.removeAttribute('transform')); }
+        if (hit) { once('mk', 140, brushSnd); if (Math.random() < .12) dust(stage, ...Object.values(faceToStage(q.x, q.y)), TT.isG(P.c) ? '#fff' : P.c); }
+        if (P.done.every(Boolean)) finishPart();
+      }
+      if (kind === 'lips') {
+        if (q.x < 131 || q.x > 169 || q.y < 170 || q.y > 197) return;
+        const last = P.stamps[P.stamps.length - 1];
+        if (last && Math.hypot(last[0] - q.x, last[1] - q.y) < 1.6) return;
+        P.stamps.push([+q.x.toFixed(1), +q.y.toFixed(1)]);
+        const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle'); c.setAttribute('cx', q.x.toFixed(1)); c.setAttribute('cy', q.y.toFixed(1)); c.setAttribute('r', '4.4');
+        if (F.el.clip) F.el.clip.appendChild(c);
+        const g = P.grid || (P.grid = lipGrid().map(p => [p[0], p[1], 0]));
+        let n = 0; g.forEach(p => { if (!p[2] && (p[0] - q.x) ** 2 + (p[1] - q.y) ** 2 < 19) p[2] = 1; if (p[2]) n++; });
+        P.cov = n / g.length; hit = true; once('mk', 120, () => Sfx.tone(rnd(330, 380), .07, 'sine', .04, 0, 1.2));
+        if (P.cov >= .85) finishPart();
+      }
+      if (kind === 'lashes') {
+        EYES.forEach(([x], e) => {
+          if (P.done[e]) return;
+          for (let i = 0; i < NSEG; i++) {
+            if (P.seg[e][i]) continue;
+            const m = lidPt(x, (i + .5) / NSEG);
+            if ((m[0] - q.x) ** 2 + (m[1] - q.y) ** 2 < 34) { P.seg[e][i] = true; hit = true; once('ln', 70, () => Sfx.tone(900 + i * 60, .05, 'triangle', .03)); }
+          }
+          P.k[e] = P.seg[e].filter(Boolean).length / NSEG;
+          if (P.k[e] >= .74) {
+            P.done[e] = true; P.seg[e].fill(true);
+            (F.el.seg || []).forEach((s, j) => { if (Math.floor(j / NSEG) === e) s.style.transition = 'opacity .4s ease'; });
+            const f = F.el.fin && F.el.fin[e]; if (f) f.style.opacity = '1';
+            const sp = faceToStage(x, 136); sparkleAt(stage, sp.x, sp.y, 7); dingSnd(e + 3);
+          }
+        });
+        if (P.done.every(Boolean)) finishPart();
+      }
+      if (hit) { P.moved += len; upd(); }
+    }
+    // enough is on: the rest blends in smoothly, then it is hers
+    function finishPart() {
+      const P = F.part; if (!P || P.fin) return; P.fin = true;
+      const E = F.el;
+      (E.pk || []).forEach(e => { e.style.transition = 'opacity .4s ease'; });
+      (E.seg || []).forEach(e => { e.style.transition = 'opacity .4s ease'; e.style.opacity = '1'; });
+      (E.fin || []).forEach(e => { e.style.opacity = '1'; });
+      (E.pg || []).forEach(e => { e.style.transition = 'opacity .4s ease'; e.style.opacity = '0'; });
+      if (E.full) E.full.style.opacity = '1';
+      if (P.kind === 'shadow' || P.kind === 'blush') { P.k = P.k.map(() => 1); upd(); }
+      // the old colour underneath fades out at the same time, so the finished look equals what is drawn next
+      const sv = face(), gone = P.kind === 'shadow' ? [...E.oldSh[0], ...E.oldSh[1]] : P.kind === 'blush' ? [...E.oldBl[0], ...E.oldBl[1]] : P.kind === 'lips' ? [...E.oldLips, ...E.oldShine] : oldLashEls(sv);
+      gone.forEach(e => { e.style.transition = 'opacity .4s ease'; e.style.opacity = '0'; });
+      Sfx.sparkle();
+      const [x, y] = PART_AT[P.kind]; const sp = faceToStage(P.kind === 'lips' ? x : 150, y); sparkleAt(stage, sp.x, sp.y, 14);
+      T.later(() => {
+        if (F.part !== P) return;
+        M()[P.kind] = P.c; F.part = null; F.look = 0; A.save(); A.renderAll(); drawer.refresh();
+        F.applied++;
+        feel(P.kind === 'lips' ? '😘💋' : P.kind === 'blush' ? '☺️💗' : '😍✨');
+        T.later(() => wakeMirror(true), 1400);
+      }, 420);
+    }
+    // her current liner and lashes, found in the drawing (to fade them out under new ones)
+    function oldLashEls(sv) {
+      const st = M().lashes || 'none'; if (!sv || st === 'none') return [];
+      const tmp = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+      tmp.innerHTML = EYES.map(([x, dir]) => TT.drawLashes(x, dir, st)).join('');
+      const out = [];
+      [...tmp.children].forEach(c => {
+        const d = c.getAttribute('d'), tr = c.getAttribute('transform');
+        const m = [...sv.querySelectorAll(c.tagName)].find(e => !e.closest('.bt-ov, .bt-under') && e.getAttribute('d') === d && e.getAttribute('transform') === tr && !out.includes(e));
+        if (m) out.push(m);
+      });
+      return out;
+    }
+    // the tool that comes out of the drawer with the colour
+    function toolStart(st, pk, x, y) {
+      const [art, w0, h0, fx, fy] = TOOLS[pk.kind](pk.val), k = clamp(stage.clientHeight / 620, .85, 1.3), w = w0 * k, h = h0 * k;
+      const el = document.createElement('div'); el.className = 'bt-mtool';
+      el.style.width = w + 'px'; el.style.height = h + 'px';
+      el.innerHTML = `<div class="in" style="transform-origin:${fx * 100}% ${fy * 100}%">${art}</div>`;
+      stage.appendChild(el);
+      const sv = face(), m = sv && sv.getScreenCTM();
+      st.mk = { el, w, h, fx, fy, r: stage.getBoundingClientRect(), inv: m ? m.inverse() : null, last: null, pk };
+      usePart(pk.kind, pk.val);
+      Act.unhint();
+      toolMove(st, x, y);
+    }
+    function toolMove(st, x, y) {
+      const t = st.mk, L = st.lift || 0, px = x - t.r.left, py = y - L - t.r.top;
+      t.el.style.transform = `translate3d(${(px - t.w * t.fx).toFixed(1)}px, ${(py - t.h * t.fy).toFixed(1)}px, 0)`;
+      if (!t.inv) return;
+      const q = new DOMPoint(x, y - L).matrixTransform(t.inv);
+      if (t.last) { const len = Math.hypot(q.x - t.last.x, q.y - t.last.y); if (len > 0) paintAt(q, Math.min(len, 12)); }
+      else paintAt(q, 0);
+      t.last = q;
+    }
+    function toolEnd(st) {
+      const t = st.mk; st.mk = null; if (!t) return;
+      t.el.classList.add('out'); setTimeout(() => t.el.remove(), 360);
+      if (F.look) { F.look = 0; const sv = face(); if (sv) sv.querySelectorAll('.pupil').forEach(p => p.removeAttribute('transform')); }
+      const P = F.part;
+      if (P && !P.fin && st.itemEl) { const it = st.itemEl; T.later(() => { if (F && F.part === P && !P.fin && it.isConnected) Act.hint(it, stage, () => partPt(P.kind)); }, 2600); }
+    }
+    // what does a drawer item do? (a trial run on her makeup, then everything is put back)
+    function probe(k) {
+      const it = drawer.items[k]; if (!it) return null;
+      const m = M(), keep = JSON.stringify(m), keepS = { eyes: S().eyes, skin: S().skin }, MARK = '\u0000', KEYS = ['shadow', 'blush', 'lips', 'lashes', 'sticker'];
+      KEYS.forEach(key => { m[key] = MARK; });
+      let kind = null, val;
+      try { it.apply(null); } catch (e) { }
+      for (const key of KEYS) if (m[key] !== MARK) { kind = key; val = m[key]; }
+      const kp = JSON.parse(keep); Object.keys(m).forEach(key => { if (!(key in kp)) delete m[key]; }); Object.assign(m, kp); Object.assign(S(), keepS);
+      const none = it.thumb === TT.noneThumb || (kind && (val === null || val === 'none'));
+      return { it, kind, val, none, tool: !!(kind && TOOLS[kind] && !none) };
+    }
+    // which makeup does the open tab hold? show its ghost and the way there
+    function tabKind() { for (let k = 0; k < Math.min(3, drawer.items.length); k++) { const pk = probe(k); if (pk && pk.tool) return pk; } return null; }
+    function onTab() {
+      if (!F || step !== 2) return;
+      const pk = tabKind(), P = F.part;
+      if (pk) { if (!P || P.fin || P.kind !== pk.kind) usePart(pk.kind, pk.val, true); }
+      else if (P && !P.fin) { if (progressed(P)) fadeOutPart(); F.part = null; drawOv(); }
+      T.later(() => {
+        if (step !== 2 || stage.querySelector('.bt-mtool:not(.out)')) return;
+        const items = [...drawer.car.querySelectorAll('.item')], cur = pk && F.part && F.part.kind === pk.kind ? F.part.c : null;
+        const it = items.find((e, k) => { const p = probe(k); return p && !p.none && (!cur || p.val === cur); }) || items[1] || items[0];
+        if (it) Act.hint(it, stage, () => pk ? partPt(pk.kind) : faceToStage(150, 150));
+      }, 300);
+    }
     function stMakeup() {
-      // drawer tabs: brush tabs first
       let first = drawer.tabs.findIndex(t => /shadow/i.test(t.label || '') || t.icon === '👁️');
-      drawer.show(first < 0 ? 0 : first);
+      drawer.show(first < 0 ? 0 : first); // shows the ghost and the hint (onTab)
       // the hand mirror: carry it to her face to finish
       mirrorBtn = tool(stage, {
         cls: 'bt-hmirror' + (F.applied ? '' : ' off'), noGlow: !F.applied, html: ART.mirror(), x: 0, y: 0, w: 70, h: 105, grab: [.5, .35],
         up(p) { if (onFace(toFace(p))) { Sfx.sparkle(); toStep(3); return true; } return false; },
       });
       T.later(() => wakeMirror(false), 15000); // nothing is locked: it wakes up on its own too
-      F.layout = z => {
-        if (z.land) mirrorBtn.home(z.side / 2 - 35, z.h * .5 - 52, 70, 105); else mirrorBtn.home(8, z.h * .34, 62, 93);
-        const b = stage.querySelector('.bt-mbrush');
-        if (b) {
-          const [bw, bh] = brushSize[b.dataset.kind], k = clamp(z.h / 560, .75, 1.25), w = bw * k, h = bh * k;
-          if (z.land) b.home(z.w - z.side / 2 - w / 2, z.h * .5 - h / 2, w, h);
-          else b.home(z.w - w - 8, Math.max(60, z.h * .5 - h / 2), w, h);
-        }
-      };
+      F.layout = z => { if (z.land) mirrorBtn.home(z.side / 2 - 35, z.h * .5 - 52, 70, 105); else mirrorBtn.home(8, z.h * .34, 62, 93); };
       relayout();
-      T.later(() => { feel('💄', { think: true }); const it = drawer.car.children[1]; if (it) Act.hint(it, stage, () => faceToStage(150, 160)); }, 350);
+      T.later(() => feel('💄', { think: true }), 350);
     }
     function wakeMirror(hint) {
       if (!F || step !== 2 || !mirrorBtn || !mirrorBtn.isConnected) return;
       const was = mirrorBtn.classList.contains('off');
       mirrorBtn.classList.remove('off'); mirrorBtn.classList.add('glow');
-      if ((hint || was) && !stage.querySelector('.bt-mbrush:not(.done)')) Act.hint(mirrorBtn, stage, () => faceToStage(150, 150));
+      if ((hint || was) && !stage.querySelector('.bt-mtool:not(.out)')) Act.hint(mirrorBtn, stage, () => faceToStage(150, 150));
     }
-    function pickBrush(kind, c) {
-      stage.querySelectorAll('.bt-mbrush').forEach(e => e.remove());
-      F.part = { kind, c, k: ZONES[kind].map(() => 0) }; drawOv();
-      const scr = Act.scrubber();
-      const [, , gy] = brushSize[kind];
-      const b = tool(stage, {
-        cls: 'bt-mbrush', html: brushArt[kind](c), x: 0, y: 0, w: 50, h: 150, grab: [.5, gy],
-        move(p, d) {
-          const P = F.part; if (!P || P.kind !== kind || P.c !== c) return;
-          const q = toFace(p); const f0 = scr.flips, len = scr.feed(d.dx, d.dy);
-          let hit = false;
-          ZONES[kind].forEach(([x, y, rx, ry], k) => {
-            if (((q.x - x) / (rx + 4)) ** 2 + ((q.y - y) / (ry + 4)) ** 2 > 1) return;
-            hit = true; P.k[k] = clamp(P.k[k] + len / (150 * pxScale() / 2) * (scr.flips > 0 ? 1 : .5));
-          });
-          const look = kind === 'shadow' && hit ? -3.5 : 0;
-          if (look !== F.look) F.look = look;
-          if (!hit) { drawOv(); return; }
-          if (scr.flips > f0) brushSnd(); once('mk', 140, brushSnd);
-          if (Math.random() < .15) { const col = TT.isG(c) ? '#fff' : c; dust(stage, p.x, p.y, col); }
-          drawOv();
-          if (P.k.every(v => v >= 1)) {
-            M()[kind] = c; F.part = null; F.look = 0; F.applied++;
-            TT.changed(); Sfx.sparkle();
-            const [x, y] = ZONES[kind][0]; const sp = faceToStage(kind === 'lips' ? x : 150, y); sparkleAt(stage, sp.x, sp.y, 14);
-            feel(kind === 'lips' ? '😘💋' : kind === 'blush' ? '☺️💗' : '😍✨');
-            b.classList.add('done'); b.classList.remove('glow');
-            T.later(() => wakeMirror(true), 1200);
-          }
-        },
-        up() { if (F.look) { F.look = 0; drawOv(); } return false; },
-      });
-      b.dataset.kind = kind;
-      relayout();
-      Act.hint(b, stage, () => kind === 'lips' ? faceToStage(150, 185) : kind === 'blush' ? faceToStage(112, 170) : faceToStage(127, 140));
-      feel(kind === 'lips' ? '💋' : kind === 'blush' ? '😊' : '👁️', { think: true, ms: 1200 });
+    // a tap on "none" wipes that makeup away, softly
+    function resetPart(pk) {
+      const P = F.part;
+      Sfx.poof();
+      const at = pk.kind ? partPt(pk.kind) : faceToStage(150, 150); sparkleAt(stage, at.x, at.y, 6);
+      xfade(face(), () => { pk.it.apply(null); if (P && P.kind === pk.kind) F.part = newPart(P.kind, P.c); A.save(); A.renderAll(); drawer.refresh(); }, 500);
     }
-    // the drawer: brush colours hand you a brush instead of applying straight away
-    const origApply = drawer.apply;
+    // the drawer in the makeup step: colours bring their tool, "none" is a tap, stickers/eyes/skin are carried on and blend in
+    const origApply = drawer.apply, sd0 = drawer.startDrag, md0 = drawer.moveDrag, ed0 = drawer.endDrag, show0 = drawer.show;
     drawer.apply = function (k, drop, el) {
       if (F && step === 2) {
-        const it = this.items[k]; if (!it) return false;
-        const m = M(), keep = JSON.stringify(m), keepS = { eyes: S().eyes, skin: S().skin }, MARK = '\u0000';
-        m.shadow = m.blush = m.lips = MARK;
-        let kind = null, val = null;
-        try { it.apply(drop); } catch (e) { }
-        for (const key of ['shadow', 'blush', 'lips']) if (m[key] !== MARK) { kind = key; val = m[key]; }
-        // a trial run only: put everything back as it was
-        const kp = JSON.parse(keep); Object.keys(m).forEach(k => { if (!(k in kp)) delete m[k]; }); Object.assign(m, kp); Object.assign(S(), keepS);
-        if (kind && val) { Sfx.pop(); pickBrush(kind, val); return true; }
-        if (!drop && el) { Sfx.tap(); Act.hint(el, stage, () => faceToStage(150, 150)); return false; }
+        const pk = probe(k); if (!pk) return false;
+        if (pk.none) { resetPart(pk); this.refresh(); return true; }
+        if (pk.tool) { Sfx.tap(); usePart(pk.kind, pk.val, true); Act.hint(el, stage, () => partPt(pk.kind)); return false; }
+        if (!drop) { Sfx.tap(); if (el) Act.hint(el, stage, () => faceToStage(150, 150)); return false; }
+        Sfx.sparkle(); TT.sparkle(drop.x, drop.y - 25);
+        xfade(face(), () => { pk.it.apply(drop); A.save(); A.renderAll(); this.refresh(pk.it.rebuild); });
+        return true;
       }
       return origApply.call(this, k, drop, el);
     };
+    drawer.startDrag = function (st, x, y) {
+      if (F && step === 2 && st.itemEl) {
+        const pk = probe(+st.itemEl.dataset.k);
+        if (pk && pk.none) { st.mode = 'none'; clearTimeout(st.hold); return; } // "none" is just a tap
+        if (pk && pk.tool) { st.mode = 'drag'; st.itemEl.classList.add('lifted'); Sfx.pop(); toolStart(st, pk, x, y); return; }
+      }
+      return sd0.call(this, st, x, y);
+    };
+    drawer.moveDrag = function (st, x, y) { if (st.mk) { toolMove(st, x, y); return; } return md0.call(this, st, x, y); };
+    drawer.endDrag = function (st, x, y, cancelled) { if (st.mk) { st.itemEl.classList.remove('lifted'); toolEnd(st); return; } return ed0.call(this, st, x, y, cancelled); };
+    drawer.show = function (i) { show0.call(this, i); if (F && step === 2) onTab(); };
 
     // 4. show it off in the mirror
     function stMirror() {

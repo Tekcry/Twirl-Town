@@ -27,12 +27,24 @@
   .hair:not(.hv-on) .dice { position: absolute; left: calc(env(safe-area-inset-left) + 10px); top: calc(env(safe-area-inset-top) + 96px); z-index: 6; }
   .hair .hv { position: absolute; inset: 0; z-index: 4; display: none; touch-action: none; overflow: hidden; --tray: 150px; }
   .hair.hv-on .hv { display: block; }
-  .hair .hv.wash { background: linear-gradient(rgba(255,255,255,.0), rgba(255,255,255,.35)), repeating-linear-gradient(90deg, transparent 0 58px, rgba(255,255,255,.55) 58px 61px), repeating-linear-gradient(0deg, transparent 0 58px, rgba(255,255,255,.55) 58px 61px), linear-gradient(#bdeee3, #d9f7ef); }
+  .hair .hv::before { content: ''; position: absolute; inset: 0; opacity: 0; transition: opacity .5s ease; pointer-events: none; background: linear-gradient(rgba(255,255,255,.0), rgba(255,255,255,.35)), repeating-linear-gradient(90deg, transparent 0 58px, rgba(255,255,255,.55) 58px 61px), repeating-linear-gradient(0deg, transparent 0 58px, rgba(255,255,255,.55) 58px 61px), linear-gradient(#bdeee3, #d9f7ef); }
+  .hair .hv.wash::before { opacity: 1; }
+  /* the overlay fades out (not off) when the styling chair takes over; old views cross-fade into new ones */
+  .hair .hv.hv-leave { display: block; opacity: 0; transition: opacity .45s ease; pointer-events: none; }
+  .hair .hv-svg.hv-xf { pointer-events: none; transition: opacity .5s ease; animation: none; }
+  .hair .hv-fanG, .hair .hv-fringe, .hair .hv-hf { transition: opacity .35s ease; }
+  .hair .hv-dol.out { transition: opacity .35s ease; opacity: 0; }
+  .hair:not(.hv-on) .drawer { animation: hvslide .45s ease-out; }
+  @keyframes hvslide { from { transform: translateY(100%); } }
+  .hair:not(.hv-on) .stage > .char-svg:not(.hv-xf), .hair:not(.hv-on) .mini-me, .hair:not(.hv-on) .dice { animation: hvappear .5s ease-out; }
+  @keyframes hvappear { from { opacity: 0; } }
+  .hair .stage > .char-svg.hv-xf { pointer-events: none; z-index: 2; }
   .hair .hv-svg { position: absolute; left: 0; top: 0; width: 100%; height: calc(100% - var(--tray)); overflow: hidden; }
   .hair .hv.fade .hv-svg { animation: hvfade .5s ease; }
   @keyframes hvfade { from { opacity: 0; transform: scale(.94); } }
   .hair .hv-tray { position: absolute; left: 10px; right: 10px; bottom: 10px; height: calc(var(--tray) - 18px); border-radius: 30px; background: rgba(255,255,255,.86); box-shadow: 0 6px 18px rgba(90,40,110,.15), inset 0 -6px 0 rgba(255,159,208,.25); }
-  .hair .hv .tool { transition: opacity .3s; }
+  .hair .hv .tool { transition: opacity .3s; animation: hvappear .4s ease-out backwards; }
+  .hair .hv .tool.back { transition: transform .28s ease, opacity .3s; }
   .hair .hv .tool.gone { opacity: 0; pointer-events: none; }
   .hair .hv-spray, .hair .hv-airl { opacity: 0; transition: opacity .15s; }
   .hair .tool.held .hv-spray, .hair .tool.held .hv-airl { opacity: 1; }
@@ -199,7 +211,7 @@
     TT.Act.target(t, () => ovPt(150, 95)); // hints show it going onto her hair
     return t;
   }
-  function dropTools() { (V.tools || []).forEach(t => t.remove()); V.tools = []; V.held = null; TT.Act.unhint(); }
+  function dropTools() { (V.tools || []).forEach(t => { t.classList.add('gone'); setTimeout(() => t.remove(), 320); }); V.tools = []; V.held = null; TT.Act.unhint(); }
   function hintSoon(target, ms = 900) { later(() => { if (target && target.isConnected) TT.Act.hint(target, ov); }, ms); }
 
   /* ================= hair maps (sample points over the hair, to know what's wet/foamy/dry) ================= */
@@ -294,8 +306,19 @@
   }
 
   /* ================= sitting up in the salon chair ================= */
+  // a copy of the old view fades away over the new one
+  function keepOld() {
+    const o = ov.querySelector('.hv-svg'); if (!o) return null;
+    const cl = o.cloneNode(true); cl.classList.add('hv-xf'); return cl;
+  }
+  function fadeOld(cl) {
+    if (!cl) return;
+    ov.appendChild(cl); void cl.getBoundingClientRect(); cl.style.opacity = '0';
+    setTimeout(() => cl.remove(), 560);
+  }
   function buildChair() {
-    ov.className = 'hv chair fade';
+    const old = keepOld();
+    ov.className = 'hv chair';
     const st = S().hair.style, c = hairCol();
     ov.innerHTML = `<div class="hv-tray"></div><svg class="hv-svg" viewBox="0 -24 300 324" preserveAspectRatio="xMidYMid meet">${defsMarkup(true)}
       <g class="hv-head">
@@ -312,6 +335,7 @@
     const shapes = [...V.svg.querySelectorAll('.hv-hb:not(.hv-wetg) path, .hv-hb:not(.hv-wetg) circle, .hv-hb:not(.hv-wetg) ellipse, .hv-fringe path, .hv-fringe circle, .hv-fringe ellipse')];
     samplePts(shapes, [20, -20, 280, 300], (x, y) => (!inFace({ x, y }) || y < 122) && !(y > 214 && Math.abs(x - 150) < 100 + (y - 214)) && !(Math.abs(x - 150) < 16 && y > 178));
     V.pts.forEach(p => { p.w = 1; });
+    fadeOld(old);
   }
   function shine(st) { // wet hair shines in streaks
     const tall = { pixie: 0, bob: 1, lob: 1, bun: 0, spacebuns: 0 }[st];
@@ -347,6 +371,9 @@
     V.mx = c.getContext('2d'); V.mx.clearRect(0, 0, c.width, c.height);
     if (V.spots && V.spots.dataset.full === '1') maskFill();
     maskFlush(true);
+  }
+  function maskFillSoft(n = 6) { // fill the rest in a few soft steps (about 0.4s)
+    for (let k = 1; k <= n; k++) later(() => { if (!V.mx) return; V.mx.fillStyle = `rgba(255,255,255,${(k / n * .6).toFixed(2)})`; V.mx.fillRect(0, 0, V.mc.width, V.mc.height); maskFlush(true); }, k * 70);
   }
   function maskFill() { V.mx.fillStyle = '#fff'; V.mx.fillRect(0, 0, V.mc.width, V.mc.height); maskFlush(true); }
   function maskFlush(now) {
@@ -396,7 +423,7 @@
       if (wet - V.wetDrawn > .04) { V.wetDrawn = wet; redrawFan(wet); }
       if (frac(p => p.w >= 1) > .86) {
         V.tick = null; dropTools(); redrawFan(1); V.wetDrawn = 1;
-        maskFill();
+        maskFillSoft();
         Sfx.sparkle(); setExpr('happy', 1200); emote('💧😌', 226, 112);
         later(stepShampoo, 1300);
       }
@@ -516,9 +543,10 @@
   }
   function foamDone() {
     V.scrub = null; V.rub = null; V.idleHint = null;
-    V.svg.querySelectorAll('.hv-dol').forEach(d => d.remove());
+    V.svg.querySelectorAll('.hv-dol').forEach(d => { d.classList.add('out'); setTimeout(() => d.remove(), 380); });
     // fill any thin patches so she looks fully lathered
-    V.pts.forEach(p => { if (p.f < 1 && Math.random() < .6) addFoam(p.x + rnd(-4, 4), p.y + rnd(-4, 4), true); p.f = 1; });
+    const thin = V.pts.filter(p => p.f < 1 && Math.random() < .6); V.pts.forEach(p => { p.f = 1; });
+    thin.forEach((p, k) => later(() => { if (V.svg) addFoam(p.x + rnd(-4, 4), p.y + rnd(-4, 4), true); }, Math.min(500, k * 18)));
     Sfx.sparkle(); setExpr('love', 1500); emote('🫧😍', 226, 112);
     const r = ov.getBoundingClientRect();
     for (let i = 0; i < 5; i++) later(() => floatBubble({ x: rnd(r.width * .25, r.width * .75), y: r.height * .45 }), i * 160);
@@ -652,8 +680,12 @@
     clearTimers(); dropTools(); V.tick = null; V.scrub = null; V.rub = null; V.turbanOff = null; V.tdrag = null; V.idleHint = null;
     ov.querySelectorAll('.hv-bub').forEach(b => b.remove());
     setStep(5);
+    if (sec.classList.contains('hv-on') && ov.firstChild) {
+      ov.classList.add('hv-leave');
+      later(() => { if (V.step >= 5 && !sec.classList.contains('hv-on')) { ov.innerHTML = ''; ov.classList.remove('hv-leave'); } }, 480);
+    } else ov.innerHTML = '';
     sec.classList.remove('hv-on');
-    ov.innerHTML = ''; V.svg = null; V.faceG = null;
+    V.svg = null; V.faceG = null;
     V.prev = snap(); V.styled = 0;
     mbtn.classList.remove('glow'); mbtn.classList.add('off');
     if (orig.drawer) orig.drawer.show(orig.drawer.cur);
@@ -668,7 +700,7 @@
     if (V.step !== 5 || !orig.drawer) return;
     const items = [...orig.drawer.car.querySelectorAll('.item:not(.on)')];
     const it = items.find(i => { const r = i.getBoundingClientRect(), cr = orig.drawer.car.getBoundingClientRect(); return r.left >= cr.left - 2 && r.right <= cr.right + 2; }) || items[0];
-    if (it) TT.Act.hint(it, stage, () => charEl() || headPt());
+    if (it) TT.Act.hint(it, stage, dropPt);
   }
   function mirrorReady() {
     if (V.step < 5 || sec.classList.contains('hv-on')) return;
@@ -680,16 +712,33 @@
   if (orig.drawer) {
     const dr = orig.drawer, apply0 = dr.apply;
     dr.apply = function (k, drop, el) {
-      if (!drop && V.step >= 5 && el && sec.classList.contains('active')) {
-        Sfx.tap(); el.classList.remove('nudge'); void el.offsetWidth;
-        TT.Act.hint(el, stage, () => charEl() || headPt());
+      if (V.step < 5 || !sec.classList.contains('active')) return apply0.call(this, k, drop, el);
+      const it = this.items[k], none = it && it.thumb === TT.noneThumb;
+      if (!drop && !none) {
+        if (el) { Sfx.tap(); el.classList.remove('nudge'); void el.offsetWidth; TT.Act.hint(el, stage, dropPt); }
         return false;
       }
-      return apply0.call(this, k, drop, el);
+      let ok = false;
+      xfadeChar(() => { ok = apply0.call(this, k, drop, el); });
+      return ok;
     };
   }
+  // the old look stays on top for a moment and fades away while the new one shows
+  function xfadeChar(fn) {
+    const c = charEl(); if (!c || !c.getClientRects().length) { fn(); return; }
+    const cl = c.cloneNode(true); cl.classList.remove('hop', 'morph', 'hv-gig'); cl.classList.add('hv-xf'); cl.removeAttribute('data-drop');
+    c.after(cl); fn();
+    cl.style.transition = 'opacity .45s ease'; void cl.getBoundingClientRect(); cl.style.opacity = '0';
+    setTimeout(() => cl.remove(), 520);
+  }
   const snap = () => ({ style: S().hair.style, color: S().hair.color, acc: S().outfit.hairacc, hat: S().outfit.hat });
-  const charEl = () => stage.querySelector('.char-svg');
+  const charEl = () => stage.querySelector('.char-svg:not(.hv-xf)');
+  // where the faded copy of a drawer card should sit: styles and colours on her hair, clips on top, hats above
+  function dropPt() {
+    const c = charEl(); if (!c) return headPt();
+    const t = orig.drawer && orig.drawer.cur, y = t === 3 ? 66 : t === 2 ? 84 : t === 1 ? 100 : 128;
+    return TT.Act.svgToStage(c, 150, y);
+  }
   function headPt() { const c = charEl(); return c ? TT.Act.svgToStage(c, 150, 90) : { x: stage.clientWidth / 2, y: 120 }; }
   function charExpr(e, ms) {
     V.cexpr = e; const c = charEl(); if (c) c.innerHTML = TT.renderCharacter(S(), { expr: e });
@@ -742,7 +791,7 @@
 
   /* ================= the visit ================= */
   function cleanup() {
-    clearTimers(); clearInterval(V.loop); dropTools();
+    clearTimers(); clearInterval(V.loop); dropTools(); ov.classList.remove('hv-leave');
     V.tick = null; V.drip = null; V.scrub = null; V.rub = null; V.turbanOff = null; V.tdrag = null; V.idleHint = null;
     clearTimeout(V.exprT); clearTimeout(V.cexprT); V.expr = null; V.cexpr = null;
     ov.innerHTML = ''; V.svg = null; V.faceG = null;
