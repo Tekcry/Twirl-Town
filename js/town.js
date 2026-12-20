@@ -61,7 +61,7 @@
       s += `<rect x="${cx - 40}" y="${GROUND - 70}" width="80" height="70" fill="none"/>`;
     }
     if (kind !== 'shop' && kind !== 'park') s += `<rect x="${cx - 90}" y="${GROUND - 160}" width="180" height="40" rx="20" fill="#fff" stroke="#e7b6cf" stroke-width="3"/>` + txt(cx, GROUND - 131, name, 22, '#d94b97', '#fff');
-    s += `<g class="bsign" transform="translate(${cx} ${kind === 'tower' ? 80 : 110})"><circle r="34" fill="#fff" stroke="#ffb3d9" stroke-width="4"/><text y="12" text-anchor="middle" font-size="36">${icon}</text></g>`;
+    s += `<g transform="translate(${cx} ${kind === 'tower' ? 80 : kind === 'shop' ? 130 : 96})"><g class="bsign"><circle r="34" fill="#fff" stroke="#ffb3d9" stroke-width="4"/><text y="12" text-anchor="middle" font-size="36">${icon}</text></g></g>`;
     s += `<rect x="${x}" y="0" width="${CW}" height="${GROUND}" fill="transparent"/></g>`;
     return s;
   }

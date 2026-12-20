@@ -219,7 +219,7 @@
   // the same character with legs that can step: pose it with TT.poseRig
   TT.renderRig = function (S, opt = {}, uid = 'rig') {
     const p = parts(S, opt);
-    const clips = `<clipPath id="${uid}U"><rect x="-200" y="-300" width="700" height="645"/></clipPath><clipPath id="${uid}L"><rect x="-200" y="345" width="350" height="500"/></clipPath><clipPath id="${uid}R"><rect x="150" y="345" width="350" height="500"/></clipPath>`;
+    const clips = `<clipPath id="${uid}U"><rect x="-200" y="-300" width="700" height="647"/></clipPath><clipPath id="${uid}L"><rect x="-200" y="343" width="350.5" height="500"/></clipPath><clipPath id="${uid}R"><rect x="149.5" y="343" width="350" height="500"/></clipPath>`;
     const swing = p.legs + p.feet + (p.pants ? p.bottom : '');
     return `<g class="char rig">${clips}${p.pre}<g clip-path="url(#${uid}U)">${p.legs + p.feet}</g>${p.torso}` +
       `<g class="legL"><g clip-path="url(#${uid}L)">${swing}</g></g><g class="legR"><g clip-path="url(#${uid}R)">${swing}</g></g>` +
@@ -228,10 +228,12 @@
   // phase: walking cycle in radians; amount 0 = standing still
   TT.poseRig = function (root, phase, amount = 1) {
     if (!root) return;
-    const a = Math.sin(phase) * 13 * amount;
+    // seen from the front: legs take turns lifting, with a small swing
+    const a = Math.sin(phase) * amount;
     const l = root.querySelector('.legL'), r = root.querySelector('.legR');
-    if (l) l.setAttribute('transform', `rotate(${a.toFixed(1)} 131 345)`);
-    if (r) r.setAttribute('transform', `rotate(${(-a).toFixed(1)} 169 345)`);
+    const liftL = Math.max(0, a) * 16, liftR = Math.max(0, -a) * 16;
+    if (l) l.setAttribute('transform', `translate(0 ${(-liftL).toFixed(1)}) rotate(${(a * 4).toFixed(1)} 131 345) translate(131 345) scale(1 ${(1 - liftL / 260).toFixed(3)}) translate(-131 -345)`);
+    if (r) r.setAttribute('transform', `translate(0 ${(-liftR).toFixed(1)}) rotate(${(a * 4).toFixed(1)} 169 345) translate(169 345) scale(1 ${(1 - liftR / 260).toFixed(3)}) translate(-169 -345)`);
   };
 
   // head only (for salon thumbnails etc.)

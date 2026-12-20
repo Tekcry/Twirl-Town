@@ -62,7 +62,7 @@
     sec.className = 'scene play ' + id; sec.id = 's-' + id;
     sec.innerHTML = `<header class="topbar"><button class="btn-round home-btn" aria-label="Leave">🚪</button><h2 class="title">${title}</h2><div class="spacer"></div>${extraBtns}<button class="btn-round snd" aria-label="Sound"></button></header>
       <div class="stage"></div>
-      <div class="drawer"><div class="tabs"></div><div class="carousel"></div><div class="hint">👆 Swipe to look &middot; hold &amp; drag onto me!</div></div>`;
+      <div class="drawer"><div class="tabs"></div><div class="carousel"></div><div class="hint">👆↔️ &nbsp; ✊ ➡️ 👧</div></div>`;
     $('#app').appendChild(sec);
     sec.querySelector('.home-btn').addEventListener('click', () => { Sfx.tap(); go(BACK[id] || 'house'); });
     return sec;
@@ -114,14 +114,14 @@
     // grown-ups: hold to start over
     const rb = $('#resetBtn'); let rt = 0;
     const cancel = () => { clearTimeout(rt); rb.classList.remove('holding'); };
-    rb.addEventListener('pointerdown', () => { rb.classList.add('holding'); rt = setTimeout(() => { cancel(); TT.state = defaults(); TT.state.sound = Sfx.on; try { localStorage.removeItem(SAVE_KEY); } catch (e) { } save(); TT.House && TT.House.reset(); renderAll(); TT.toast('✨ Fresh start! ✨'); }, 3000); });
+    rb.addEventListener('pointerdown', () => { rb.classList.add('holding'); rt = setTimeout(() => { cancel(); TT.state = defaults(); TT.state.sound = Sfx.on; try { localStorage.removeItem(SAVE_KEY); } catch (e) { } save(); TT.House && TT.House.reset(); renderAll(); TT.toast('✨'); }, 3000); });
     ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => rb.addEventListener(ev, cancel));
     SCENES.home = { render() { svg.innerHTML = TT.renderCharacter(S()); } };
   })();
 
   /* ================= WARDROBE ================= */
   (function () {
-    const sec = shell('wardrobe', 'Wardrobe', '<button class="btn-round dice" aria-label="Surprise me">🎲</button>');
+    const sec = shell('wardrobe', '👗', '<button class="btn-round dice" aria-label="Surprise me">🎲</button>');
     const stage = sec.querySelector('.stage');
     stage.dataset.drop = 'char';
     stage.innerHTML = `<div class="mirror"></div><div class="podium"></div>` + charSvg('-10 -14 320 600');
@@ -153,7 +153,7 @@
 
   /* ================= HAIR SALON ================= */
   (function () {
-    const sec = shell('hair', 'Hair Salon', '<button class="btn-round dice" aria-label="Surprise me">🎲</button>');
+    const sec = shell('hair', '💇‍♀️', '<button class="btn-round dice" aria-label="Surprise me">🎲</button>');
     const stage = sec.querySelector('.stage');
     stage.dataset.drop = 'char';
     stage.innerHTML = `<div class="salon-mirror"></div>` + charSvg('20 -10 260 360') + miniMe();
@@ -174,8 +174,8 @@
 
   /* ================= NAIL SALON ================= */
   (function () {
-    const sec = shell('nails', 'Nail Salon');
-    sec.querySelector('.hint').innerHTML = '👆 Swipe to look &middot; hold &amp; drag onto a nail!';
+    const sec = shell('nails', '💅');
+    sec.querySelector('.hint').innerHTML = '👆↔️ &nbsp; ✊ ➡️ 💅';
     const stage = sec.querySelector('.stage');
     stage.innerHTML = `<div class="cushion"></div><svg class="hand-svg char-svg" viewBox="-20 50 400 500"></svg>` + miniMe();
     const L = () => S().nails.list;
@@ -193,14 +193,14 @@
     ];
     const drawer = new TT.Drawer(sec, tabs, changed);
     SCENES.nails = {
-      drawer, enter() { drawer.show(drawer.cur); TT.toast('Drop on one nail, or on the hand for all!'); },
+      drawer, enter() { drawer.show(drawer.cur); TT.toast('💅 ➡️ 🖐️'); },
       render() { sec.querySelector('.hand-svg').innerHTML = TT.renderHand(S(), 'hn'); drawMini(sec); }
     };
   })();
 
   /* ================= MAKEUP TABLE ================= */
   (function () {
-    const sec = shell('makeup', 'Makeup Table');
+    const sec = shell('makeup', '💄');
     const stage = sec.querySelector('.stage');
     stage.dataset.drop = 'char';
     stage.innerHTML = `<div class="vanity"><div class="bulbs"></div></div>` + charSvg('52 26 196 204', 'face-svg') + `<div class="table-top"></div>` + miniMe();
@@ -225,8 +225,8 @@
 
   /* ================= PHONE CASE STUDIO ================= */
   (function () {
-    const sec = shell('phone', 'Phone Case Studio');
-    sec.querySelector('.hint').innerHTML = '👆 Swipe to look &middot; hold &amp; drag onto your case!';
+    const sec = shell('phone', '📱');
+    sec.querySelector('.hint').innerHTML = '👆↔️ &nbsp; ✊ ➡️ 📱';
     const stage = sec.querySelector('.stage');
     stage.innerHTML = `<div class="desk"></div><svg class="case-svg char-svg" viewBox="-30 -10 360 590" data-drop="case"></svg>` + miniMe() + `<div class="paint-tip">🖌️ Draw on your case!</div>`;
     const svg = stage.querySelector('.case-svg');
@@ -289,7 +289,7 @@
         act.path.setAttribute('d', `M${Math.round(p.x)},${Math.round(p.y)} l.1,0`);
         svg.appendChild(act.path);
       } else if (!paintMode && onCase(p)) {
-        TT.toast('Pick 🖌️ Paint to draw, or drag stickers on!');
+        TT.toast('🖌️ 📱 ⭐');
       }
     });
     svg.addEventListener('pointermove', e => {
@@ -338,10 +338,10 @@
     sec.classList.add('drawer-closed');
     const homeBtn = sec.querySelector('.home-btn'); homeBtn.textContent = '⏸️'; homeBtn.setAttribute('aria-label', 'Pause');
     const stage = sec.querySelector('.stage');
-    stage.innerHTML = `<svg class="house-svg" data-drop="house" preserveAspectRatio="xMidYMid slice"></svg>
+    stage.innerHTML = `<svg class="house-svg" data-drop="house" preserveAspectRatio="xMidYMax slice"></svg>
       <button class="walk-btn left" aria-label="Walk left">◀</button><button class="walk-btn right" aria-label="Walk right">▶</button>
       <div class="trash" aria-label="Bin">🗑️</div><div class="room-name"></div>`;
-    sec.querySelector('.hint').innerHTML = '👆 Hold &amp; drag into a room!';
+    sec.querySelector('.hint').innerHTML = '👆↔️ &nbsp; ✊ ➡️ 🏠';
     const svg = stage.querySelector('.house-svg');
     const trash = stage.querySelector('.trash');
     const HH = 640, RW = TT.ROOM_W, CHAR_Y = 612, K = 0.6;
@@ -393,8 +393,15 @@
     const toWorld = (x, y) => { const p = svg.createSVGPoint(); p.x = x; p.y = y; const m = svg.getScreenCTM(); return m ? p.matrixTransform(m.inverse()) : { x: 0, y: 0 }; };
     const toScreen = (x, y) => { const p = svg.createSVGPoint(); p.x = x; p.y = y; const m = svg.getScreenCTM(); const r = stage.getBoundingClientRect(); const q = m ? p.matrixTransform(m) : { x: 0, y: 0 }; return { x: q.x - r.left, y: q.y - r.top }; };
     const clampCam = () => { cam.x = Math.max(-30, Math.min(WORLD() - cam.vw + 30, cam.x)); if (cam.vw > WORLD()) cam.x = (WORLD() - cam.vw) / 2; };
-    const setView = () => svg.setAttribute('viewBox', `${cam.x.toFixed(1)} 0 ${cam.vw.toFixed(1)} ${HH}`);
-    function measure() { const r = svg.getBoundingClientRect(); if (r.height > 0) cam.vw = HH * r.width / r.height; clampCam(); setView(); }
+    // phones in portrait see more of the room, with sky and roof above it
+    cam.vh = HH;
+    const setView = () => svg.setAttribute('viewBox', `${cam.x.toFixed(1)} ${(HH - cam.vh).toFixed(1)} ${cam.vw.toFixed(1)} ${cam.vh.toFixed(1)}`);
+    function measure() {
+      const r = svg.getBoundingClientRect(); if (!(r.height > 0)) return;
+      const ar = r.width / r.height;
+      if (HH * ar < 560) { cam.vw = 560; cam.vh = 560 / ar; } else { cam.vw = HH * ar; cam.vh = HH; }
+      clampCam(); setView();
+    }
 
     function furnMarkup(it, open) {
       const d = TT.FURN[it.id]; const fx = it.f ? -1 : 1;
@@ -416,6 +423,11 @@
       const h = Hs(); ensureFixtures(h);
       const [pil, pilD] = Hdef().trim, n = NR();
       let s = '';
+      // sky and roof (only seen on tall phone screens)
+      s += `<rect x="-400" y="-1600" width="${WORLD() + 800}" height="1600" fill="#bfe6ff"/>`;
+      for (let i = 0; i < WORLD() / 260 + 2; i++) s += `<g opacity=".95"><ellipse cx="${i * 260 + 60}" cy="${-260 - (i % 3) * 70}" rx="60" ry="22" fill="#fff"/><ellipse cx="${i * 260 + 96}" cy="${-272 - (i % 3) * 70}" rx="40" ry="26" fill="#fff"/></g>`;
+      s += `<path d="M-400,0 L-400,-70 ${Array.from({ length: Math.ceil((WORLD() + 800) / 60) }, (_, k) => `Q${-400 + k * 60 + 30},-104 ${-400 + (k + 1) * 60},-70`).join(' ')} L${WORLD() + 400},0Z" fill="${pilD}"/>`;
+      s += `<rect x="-400" y="-24" width="${WORLD() + 800}" height="24" fill="${pil}"/>`;
       h.rooms.forEach((r, i) => {
         const x0 = i * RW;
         s += `<g class="room" data-room="${i}">${TT.wallMarkup(r.wall, x0)}`;
@@ -448,7 +460,7 @@
     function roomName() {
       const i = roomIndex();
       const el = stage.querySelector('.room-name'); const r = Hdef().rooms[i] || { icon: '🏠', name: 'Room' };
-      const t = `${r.icon} ${r.name}`; if (el.textContent !== t) el.textContent = t;
+      const t = r.icon; if (el.textContent !== t) el.textContent = t;
     }
 
     /* ---------- what she's thinking ---------- */
