@@ -170,6 +170,12 @@
 
   const SCENE_TO_PLACE = { hair: 'hair', nails: 'nails', phone: 'phone', games: 'park', school: 'school', yard: 'school', pool: 'pool', beach: 'seaside' };
   A.SCENES.town = {
+    // when the child is idle: a hand taps one of the building signs on screen
+    idleHint() {
+      if (me.pending) return null;
+      const vis = [...svg.querySelectorAll('.bld .bsign')].filter(b => TT.Guide.usable(b));
+      return vis.length ? { el: vis[Math.floor(Math.random() * vis.length)] } : null;
+    },
     enter(from) {
       const id = from === 'house' ? S().houseId : SCENE_TO_PLACE[from] || (S().townX ? null : S().houseId);
       const i = PLACES.findIndex(p => p[0] === id);

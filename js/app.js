@@ -732,6 +732,16 @@
     };
     SCENES.house = {
       drawer,
+      // when the child is idle: point at the spot she wants (or the arrow that walks there), else any spot
+      idleHint() {
+        if (me.pending || !sec.classList.contains('drawer-closed')) return null;
+        const G = TT.Guide, want = TT.Needs.want(), fx = want ? NEED_FX[want] : null;
+        const vis = [...svg.querySelectorAll('.fx-badge')].filter(b => G.usable(b));
+        let el = fx ? vis.find(b => b.dataset.fx === fx) : null;
+        if (!el && fx) { const it = Hs().items.find(i => i.fx === fx); if (it) el = stage.querySelector(it.x > me.x ? '.walk-btn.right' : '.walk-btn.left'); }
+        if (!el && vis.length) el = vis[Math.floor(Math.random() * vis.length)];
+        return el ? { el } : null;
+      },
       enter(from) {
         TT.Needs.decay();
         me.x = me.target = Hs().x; me.pending = null; me.expr = null; measure(); cam.x = me.x - cam.vw / 2; clampCam(); lastT = 0; lastTouch = performance.now(); idleAt = 0;

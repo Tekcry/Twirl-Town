@@ -202,6 +202,11 @@
   }
 
   A.SCENES.games = {
+    // when the child is idle on the game picker: a hand taps one of the game cards
+    idleHint() {
+      const vis = [...document.querySelectorAll('#s-games .g-card')].filter(b => TT.Guide.usable(b));
+      return vis.length ? { el: vis[Math.floor(Math.random() * vis.length)] } : null;
+    },
     enter() { showPicker(); later(() => cheer('🎮😊', 'happy'), 300); },
     leave() { stop(); TT.Voice.stop(); },
     render() { face(null); },

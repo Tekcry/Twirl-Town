@@ -148,18 +148,23 @@
        to: where it goes (an element, {x, y} in stage px, or a function returning either).
            With a target, a dashed arrow appears and a hand carries a see-through copy along it.
            Without one, a hand taps the thing.
-       It replays every few seconds while nobody touches the screen (up to 4 times), so kids never feel stuck. */
+       It replays while nobody touches the screen, quickly at first then every ~10s, and never gives up
+       while that step is still waiting, so kids are never left stuck. */
     hint(el, stage, to) {
       TT.Act.unhint();
       if (!el) return;
       const g = TT.Guide;
-      g.cur = { el, stage, to: to !== undefined ? to : el._to, plays: 0 };
+      g.cur = { el, stage, to: to !== undefined ? to : el._to, plays: 0, at: performance.now() };
       g.play(g.cur);
       TT.Act._hintT = setInterval(() => {
         const c = g.cur; if (!c) return;
-        if (!g.usable(c.el) || c.plays >= 4) { TT.Act.unhint(); return; }
-        if (performance.now() - g.lastTouch > 4500) g.play(c);
-      }, 5200);
+        // gone for good (removed, or the scene was left): stop. Just busy (held, dimmed): wait and try again.
+        const sec = c.el.isConnected && c.el.closest('.scene');
+        if (!c.el.isConnected || (sec && !sec.classList.contains('active'))) { TT.Act.unhint(); return; }
+        if (!g.usable(c.el)) return;
+        const idle = performance.now() - g.lastTouch, gap = c.plays < 4 ? 4500 : 9500;
+        if (idle > gap && performance.now() - (c.at || 0) > gap) { c.at = performance.now(); g.play(c); }
+      }, 1000);
     },
     unhint() {
       clearInterval(TT.Act._hintT); clearTimeout(TT.Act._hintT);
@@ -291,7 +296,14 @@
     if (G.cur || G.layer) return;
     const now = performance.now(); if (now - idleSince < 7000) return;
     const sec = document.querySelector('.scene.active'); if (!sec) return;
-    const dr = sec.querySelector('.drawer'); if (!dr || !G.usable(dr)) return;
+    const dr = sec.querySelector('.drawer');
+    const closed = dr && (sec.classList.contains('drawer-closed') || dr.getBoundingClientRect().top > innerHeight - 20);
+    if (!dr || closed || !G.usable(dr)) {
+      // no drawer: the scene can say what to point at (house spots, town signs, game cards)
+      const sc = TT.App.SCENES[sec.id.replace(/^s-/, '')], h = sc && sc.idleHint && sc.idleHint();
+      if (h && h.el && G.usable(h.el)) { idleSince = now + 2000; G.play({ el: h.el, stage: null, to: h.to || null, plays: 0 }); }
+      return;
+    }
     const items = [...dr.querySelectorAll('.carousel .item:not(.on)')].filter(i => { const r = i.getBoundingClientRect(), cr = dr.querySelector('.carousel').getBoundingClientRect(); return r.left >= cr.left - 2 && r.right <= cr.right + 2 && r.width > 10; });
     if (!items.length) return;
     const item = items[Math.floor(Math.random() * items.length)];
