@@ -94,7 +94,7 @@
     <div class="sc-door" role="button" aria-label="Playground"></div>
     <div class="sc-teach"><svg viewBox="40 34 220 530" preserveAspectRatio="xMidYMax meet"><g class="sc-cg"></g></svg></div>
     <div class="sc-walker"><svg viewBox="40 40 220 530" preserveAspectRatio="xMidYMax meet"><g class="sc-wg"></g></svg></div></div>
-    <div class="sc-les"><div class="sc-lboard"><div class="sc-play"></div><button class="sc-x" aria-label="Close">${TT.icon('close')}</button></div>
+    <div class="sc-les"><div class="sc-lboard"><div class="sc-play"></div></div>
     <div class="sc-bust sc-me"><svg viewBox="40 46 220 268" preserveAspectRatio="xMidYMax meet"><g class="sc-cg"></g><g>${deskArt(ME_COL, true)}</g></svg></div>
     <div class="sc-bust sc-pal"><svg viewBox="40 46 220 268" preserveAspectRatio="xMidYMax meet"><g class="sc-cg"></g><g class="sc-pdesk"></g></svg></div></div>`;
   const $ = s => stage.querySelector(s);
@@ -407,7 +407,12 @@
     classHintAt = now() + (won ? 5000 : 2500);
     if (won) celebrate(li);
   }
-  lboard.querySelector('.sc-x').addEventListener('click', () => { Sfx.tap(); closeLesson(false); });
+  // one way out: during a lesson the top-left back button closes the lesson and returns to the classroom
+  sec.addEventListener('click', e => {
+    if (!R || !e.target.closest('.exit-btn')) return;
+    e.stopPropagation(); e.preventDefault();
+    Sfx.tap(); closeLesson(false);
+  }, true);
 
   // round helpers
   function good(el, n = 7) { if (el) sparkleAt(el, n); ding(); me.flash('happy', 700); if (Math.random() < .4) palCheer('👍'); }
@@ -990,8 +995,6 @@
 .act.school .sc-les > * { position: absolute; }
 .act.school .sc-lboard { background: #fff; border: 9px solid #c9a7ff; border-radius: 26px; box-shadow: 0 6px 0 rgba(140, 100, 200, .25); }
 .act.school .sc-play { position: absolute; inset: 12px; display: flex; flex-direction: column; align-items: center; justify-content: space-evenly; }
-.act.school .sc-x { position: absolute; right: -14px; top: -14px; width: 58px; height: 58px; border-radius: 50%; border: none; background: #fff; color: #d94b97; box-shadow: 0 4px 0 rgba(150, 90, 170, .3), 0 0 0 3px #c9a7ff; display: grid; place-items: center; padding: 0; z-index: 3; }
-.act.school .sc-x .ic { width: 50%; height: 50%; stroke-width: 3.4; }
 .act.school .sc-bust { cursor: pointer; }
 .act.school .sc-bust.lean { animation: scLean .6s ease-in-out; }
 @keyframes scLean { 50% { translate: 0 -8px; } }
