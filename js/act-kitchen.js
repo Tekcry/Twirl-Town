@@ -540,9 +540,8 @@
         const want = E0.cup.level > 0;
         const dist = D.track(edge, want);
         cupT.classList.toggle('tilt', want && dist < 100);
-        if (dist > 60) E0.cupArm = true;
-        if (dist < 36 && want && E0.cupArm && !D.busy) gulp();
-      },
+        if (dist < 52 && want && !D.busy) gulp();
+      }, repeat: true,
       up() { E0.holding = false; cupT.classList.remove('tilt'); D.untrack(); T.after(320, refresh); return false; },
     });
     napT = mkT({
@@ -669,20 +668,21 @@
       const opt = {
         html: `<div class="k-idle">${foodHtml(draw(), mid)}</div>`, x: xy.x, y: xy.y, w: G.fs, h: G.fs, grab: [.5, .55], cls: 'k-food k-in',
         down() { closeFridge(); it.armed = true; E0.holding = true; it.t.classList.remove('glow'); },
-        move(p) { feedMove(it, p); },
+        move(p, d) { feedMove(it, p, d); }, repeat: true,
         up() { E0.holding = false; D.untrack(); return false; },
       };
       it.t = stagger(TT.Act.tool(st, opt)); it.t.opt = opt;
       E0.slots[i] = it; Sfx.pop();
       T.after(450, () => it.t && it.t.classList.remove('k-in'));
     }
-    function feedMove(it, p) {
+    function feedMove(it, p, d) {
       if (!it.t) return;
       const edge = { x: p.x, y: p.y - G.fs * (.5 - .2 * it.bites) };
-      const dist = D.track(edge, !D.full);
-      if (D.full) { if (dist < 110) D.refuse(p.x); return; }
-      if (dist > 58) it.armed = true;
-      if (dist < 32 && it.armed && !D.busy) bite(it);
+      // the nearest part of the food counts (top, bitten edge or middle), so a few bites in it still reaches her
+      const dist = Math.min(D.track({ x: p.x, y: p.y - G.fs * .5 }, !D.full), D.track(p, !D.full), D.track(edge, !D.full));
+      if (D.full) { if (dist < 110 && !(d && d.held)) D.refuse(p.x); return; }
+      // anywhere near her mouth she takes a bite; held there, she keeps eating bite after bite
+      if (dist < 52 && !D.busy) bite(it);
     }
     function bite(it) {
       it.armed = false; it.bites++; D.busy = true;
@@ -694,9 +694,9 @@
       const last = it.bites >= 4;
       if (last) { E0.slots[it.slot] = null; vanish(it.t, true); it.t = null; E0.holding = false; TT.sparkle(m.x + st.getBoundingClientRect().left, m.y + st.getBoundingClientRect().top, 8); E0.eaten++; }
       D.mouth(1);
-      T.after(140, () => D.chew(6, () => {
+      T.after(140, () => D.chew(4, () => {
         if (it.reaction !== 'spicy' || !D.wantDrink || last) D.react(it.reaction, it.id); else { D.setExpr('spicy', 1600); D.float('💨', 82, 150, 'up'); D.float('💨', 218, 150, 'up'); D.say('🥵'); }
-        T.after(last ? 1100 : 650, () => { D.busy = false; checkFull(); });
+        T.after(last ? 1100 : 420, () => { D.busy = false; checkFull(); });
       }));
     }
     function checkFull() {
@@ -1408,10 +1408,9 @@
         move(p) {
           if (finished) return;
           const edge = { x: p.x, y: p.y - cake.offsetHeight * (.42 - .18 * bites) };
-          const dist = D.track(edge, true);
-          if (dist > 58) armed = true;
-          if (dist < 32 && armed && !D.busy) bite();
-        },
+          const dist = Math.min(D.track({ x: p.x, y: p.y - cake.offsetHeight * .42 }, true), D.track(p, true), D.track(edge, true));
+          if (dist < 52 && !D.busy) bite();
+        }, repeat: true,
         up() { hold = false; D.untrack(); return false; },
       });
       function bite() {

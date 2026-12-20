@@ -103,6 +103,8 @@
         Sfx.pop();
         place(e);
         opt.down && opt.down(pt(e));
+        // opt.repeat: held still, the tool keeps acting (food held at her mouth keeps being eaten)
+        if (opt.repeat) { clearInterval(t._rep); t._rep = setInterval(() => { if (!drag || !t.isConnected) { clearInterval(t._rep); return; } if (t._at) opt.move(t._at, { dx: 0, dy: 0, held: true }); }, 150); }
       });
       const pt = e => { const r = stage.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
       const place = e => {
@@ -119,7 +121,7 @@
         opt.move && opt.move(t._at, d);
       });
       const end = e => {
-        if (!drag) return; drag = null; t.classList.remove('held');
+        if (!drag) return; drag = null; t.classList.remove('held'); clearInterval(t._rep);
         const keep = opt.up && opt.up(t._at || pt(e));
         if (!keep) { t.classList.add('back'); home(); setTimeout(() => t.classList.remove('back'), 300); }
       };

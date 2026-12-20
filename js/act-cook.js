@@ -1128,11 +1128,9 @@
         move(p) {
           if (!it.t) return;
           const edge = { x: p.x, y: p.y - it.t.offsetHeight * (E0.drink ? .45 : .5 - .2 * it.bites) };
-          const dist = Math.min(D.track(edge), D.track(p) + 6);
-          D.track(edge);
-          if (dist > 58) it.armed = true;
-          if (dist < 40 && it.armed && !D.busy) bite(it, art);
-        },
+          const dist = Math.min(D.track({ x: p.x, y: p.y - it.t.offsetHeight * .5 }), D.track(p), D.track(edge));
+          if (dist < 56 && !D.busy) bite(it, art); // near her mouth: a bite; held there, she keeps eating
+        }, repeat: true,
         up() { D.untrack(); return false; },
       });
       it.t._free = true;
@@ -1146,9 +1144,9 @@
       if (last) { R0.hold = false; vanish(it.t, true); R0.tools = R0.tools.filter(t => t !== it.t); it.t = null; left--; sparkAt(st, m, 8); }
       const after = () => {
         if (left <= 0) return celebrate();
-        D.yum(last); T.after(700, () => { D.busy = false; guide(); });
+        D.yum(last); T.after(450, () => { D.busy = false; guide(); });
       };
-      if (E0.drink) T.after(500, after); else T.after(140, () => D.chew(6, after));
+      if (E0.drink) T.after(500, after); else T.after(140, () => D.chew(4, after));
     }
     function guide() { const it = its.find(i => i.t); if (it) want(it.t, () => D.toStage(150, 190), its.map(i => i.t).filter(Boolean)); }
     relayout = () => {

@@ -133,14 +133,19 @@
   function follow(smooth) {
     const r = svg.getBoundingClientRect(), k = r.width / W;
     const want = me.x * k - scroller.clientWidth / 2;
-    if (smooth) scroller.scrollLeft += (want - scroller.scrollLeft) * .08; else scroller.scrollLeft = want;
+    if (!smooth) { scroller.scrollLeft = want; progX = scroller.scrollLeft; return; }
+    // walking: the street only slides along when she gets close to the edge of the screen (no pulling back to her)
+    const sx = me.x * k - scroller.scrollLeft, m = Math.min(160, scroller.clientWidth * .22), tx = me.target * k - scroller.scrollLeft;
+    if (tx > m && tx < scroller.clientWidth - m) return; // she's walking to somewhere already in view: the street waits for her
+    const need = sx < m ? sx - m : sx > scroller.clientWidth - m ? sx - (scroller.clientWidth - m) : 0;
+    if (Math.abs(need) > .5) scroller.scrollLeft += need * .12;
     progX = scroller.scrollLeft;
   }
   function tick(t) {
     const dt = Math.min(50, t - (lastT || t)); lastT = t;
     const dx = me.target - me.x;
     const looking = touching || t - userAt < 700; // the child is swiping: the camera is theirs, she walks after it
-    if (Math.abs(dx) > 3) { me.x += Math.sign(dx) * Math.min(Math.abs(dx), .42 * dt); me.face = Math.sign(dx); me.walking = true; if (!looking) follow(true); }
+    if (Math.abs(dx) > 3) { me.x += Math.sign(dx) * Math.min(Math.abs(dx), .42 * (1 + Math.min(1.2, Math.abs(dx) / 700)) * dt); me.face = Math.sign(dx); me.walking = true; if (!looking) follow(true); }
     else if (me.walking) { me.walking = false; if (me.pending) enter(me.pending); }
     me.amt += ((me.walking ? 1 : 0) - me.amt) * Math.min(1, dt * .012);
     if (me.walking) me.phase += dt * .013; else me.phase *= .9;
@@ -177,11 +182,37 @@
     Sfx.tap(); me.target = i * CW + CW / 2; me.pending = PLACES[i];
     if (Math.abs(me.target - me.x) < 4) enter(PLACES[i]);
   });
-  // mouse users can drag the street too
-  let drag = null;
-  scroller.addEventListener('mousedown', e => { drag = { x: e.clientX, s: scroller.scrollLeft }; });
-  window.addEventListener('mousemove', e => { if (drag) scroller.scrollLeft = drag.s - (e.clientX - drag.x); });
-  window.addEventListener('mouseup', () => { drag = null; });
+  // dragging the street (finger or mouse): a swipe covers twice the finger's distance, then glides to a stop
+  const PAN = 2; let drag = null, glide = 0, gv = 0, held = 0;
+  // finger held still after a swipe: the street keeps sliding that way (speeds up the longer it's held)
+  const holdStep = t => {
+    held = 0; if (!drag) return;
+    if (drag.dir && t - drag.still > 160) {
+      const sp = scroller.clientWidth * 0.0009 * Math.min(1, (t - drag.still - 160) / 400) * Math.min(50, t - (drag.ht || t)), x = scroller.scrollLeft;
+      scroller.scrollLeft += drag.dir * sp; drag.s += scroller.scrollLeft - x; userAt = performance.now(); gv = 0;
+    }
+    drag.ht = t; held = requestAnimationFrame(holdStep);
+  };
+  const glideStep = () => {
+    glide = 0; if (drag || Math.abs(gv) < .02) return;
+    const before = scroller.scrollLeft; userAt = performance.now();
+    scroller.scrollLeft += gv * 16; gv *= .92;
+    if (scroller.scrollLeft === before) return; // hit the end of the street
+    glide = requestAnimationFrame(glideStep);
+  };
+  scroller.addEventListener('pointerdown', e => { cancelAnimationFrame(glide); glide = 0; gv = 0; drag = { id: e.pointerId, x: e.clientX, s: scroller.scrollLeft, lx: e.clientX, lt: performance.now() }; cancelAnimationFrame(held); held = requestAnimationFrame(holdStep); });
+  window.addEventListener('pointermove', e => {
+    if (!drag || e.pointerId !== drag.id) return;
+    scroller.scrollLeft = drag.s - (e.clientX - drag.x) * PAN;
+    const now = performance.now(), dt = Math.max(1, now - drag.lt);
+    if (Math.abs(e.clientX - drag.lx) > 1.5) { drag.dir = e.clientX < drag.lx ? 1 : -1; drag.still = now; }
+    gv = Math.max(-4, Math.min(4, .7 * (-(e.clientX - drag.lx) * PAN / dt) + .3 * gv)); drag.lx = e.clientX; drag.lt = now;
+  });
+  const dragEnd = e => {
+    if (!drag || e.pointerId !== drag.id) return; const stale = performance.now() - drag.lt > 90; drag = null;
+    if (stale) gv = 0; if (Math.abs(gv) > .05) glide = requestAnimationFrame(glideStep);
+  };
+  window.addEventListener('pointerup', dragEnd); window.addEventListener('pointercancel', dragEnd);
 
   const SCENE_TO_PLACE = { hair: 'hair', nails: 'nails', phone: 'phone', games: 'park', school: 'school', yard: 'school', pool: 'pool', beach: 'seaside' };
   A.SCENES.town = {

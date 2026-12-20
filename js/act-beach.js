@@ -921,7 +921,9 @@
     const cx = parseFloat(el.style.left) + el.offsetWidth / 2, cy = parseFloat(el.style.top) + el.offsetHeight / 2;
     el.classList.add('bh-held'); el.classList.remove('bh-back'); Sfx.pop();
     const pos = ev => ({ x: ev.clientX - r.left, y: ev.clientY - r.top - TT.lift(ev) });
-    const off = () => { window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up); };
+    // opt.repeat: held still, it keeps acting (ice cream held at her mouth keeps being licked)
+    const rep = opt.repeat ? setInterval(() => { if (!el.isConnected) { off(); return; } if (el._p) opt.move(el._p); }, 150) : 0;
+    const off = () => { clearInterval(rep); window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up); };
     const mv = ev => { if (ev.pointerId !== id) return; if (!el.isConnected) { off(); return; } const p = pos(ev); el.style.transform = `translate3d(${(p.x - cx).toFixed(1)}px,${(p.y - cy).toFixed(1)}px,0)`; el._p = p; if (opt.move) opt.move(p); lastAct = now(); };
     const up = ev => {
       if (ev.pointerId !== id) return;
@@ -1314,11 +1316,11 @@
         beginDrag(build, e, {
           move: p => {
             const m = mouth(), tp = buildTop(), br = build.getBoundingClientRect(), pr = pbody.getBoundingClientRect(), bt = br.top - pr.top;
-            const at = Math.abs(tp.x - m.x) < Math.max(br.width * .55, G.B * .08) && m.y > Math.min(bt, tp.y) - G.B * .1 && m.y < tp.y + G.B * .2;
+            const at = Math.abs(tp.x - m.x) < Math.max(br.width * .7, G.B * .1) && m.y > Math.min(bt, tp.y) - G.B * .16 && m.y < tp.y + G.B * .28;
             build.classList.toggle('atmouth', at);
             if (at && now() > lickT) { lickT = now() + 480; lick(); if (st.step === 'gone') build.classList.remove('bh-held'); }
           },
-          up: () => { build.classList.remove('atmouth'); return false; },
+          up: () => { build.classList.remove('atmouth'); return false; }, repeat: true,
         });
       });
       setStep('cone');
