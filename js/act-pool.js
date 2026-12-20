@@ -145,7 +145,7 @@
     // lifeguard chair with a sun umbrella
     s += L('M878,440 L896,302 M934,440 L916,302', '#c9d2e3', 11) + L('M878,440 L896,302 M934,440 L916,302', '#fff', 6) + L('M884,398 L929,398 M889,356 L923,356', '#fff', 6);
     s += `<rect x="880" y="290" width="58" height="13" rx="5" fill="#ff4d6d" stroke="#c2283e" stroke-width="3"/><rect x="920" y="238" width="16" height="58" rx="6" fill="#ff4d6d" stroke="#c2283e" stroke-width="3"/>`;
-    s += L('M928,240 L928,176', '#9aa6bd', 5) + P('M866,186 Q928,128 990,186 Z', '#ffffff', '#e05a7a', 'stroke-width="3"') + P('M886,186 Q902,150 928,142 Q912,160 908,186Z M928,142 Q954,150 970,186 L948,186 Q944,160 928,142Z', '#ff8fc7', '');
+    s += L('M928,240 L928,110', '#9aa6bd', 5) + P('M866,120 Q928,62 990,120 Z', '#ffffff', '#e05a7a', 'stroke-width="3"') + P('M886,120 Q902,84 928,76 Q912,94 908,120Z M928,76 Q954,84 970,120 L948,120 Q944,94 928,76Z', '#ff8fc7', '');
     s += C(888, 384, 15, 'none', '#ff4d6d', 'stroke-width="9"') + C(888, 384, 15, 'none', '#fff', 'stroke-width="9" stroke-dasharray="8 15.5"');
     // ring tower for the rings she brings up
     s += E(TOWER.x, 438, 20, 6, '#c9a7ff', '#8b5cf6', 'stroke-width="3"') + L(`M${TOWER.x},438 L${TOWER.x},386`, '#8b5cf6', 6) + C(TOWER.x, 382, 7, '#ffd24a', '#d4a017');
@@ -245,12 +245,13 @@
     s += `<g class="pl-rig${a.arms ? ' noarms' : ''}">${TT.renderRig(st, { expr: a.expr }, a.uid)}</g>`;
     if (a.wet && !st.outfit.hat) s += `<g opacity="${(1 - (a.dryLvl || 0) * .25).toFixed(2)}">${wetArt()}</g>`;
     if (a.ring) s += ringFront(a.ring);
+    if (a.over) s += a.over();
     if (a.arms) s += armsArt(st.skin, a.hold);
     s += puffArt(st.skin);
     if (a.towel) s += towelArt();
     a.svg.innerHTML = s;
     a.rigEl = a.svg.querySelector('.pl-rig'); a.aL = a.svg.querySelector('.armL'); a.aR = a.svg.querySelector('.armR'); a.puffEl = a.svg.querySelector('.pl-puff');
-    a.armKey = ''; a.legKey = '';
+    a.armKey = ''; a.legKey = ''; if (a.over) { a.pupils = a.svg.querySelectorAll('.pupil'); a.eyeKey = ''; }
     if (a.puff) a.puffEl.setAttribute('display', 'inline');
     limbs(a, now(), 0);
   }
@@ -282,6 +283,7 @@
       case 'hit': l = 40; r = 160; break;
       case 'slide': l = r = 128; break;
       case 'bounce': l = r = 96; break;
+      case 'point': l = 18; r = a.pointA || 90; break;
     }
     if (a.arms && a.aL) {
       const kk = Math.round(l) + ',' + Math.round(r);
@@ -317,6 +319,97 @@
   me.el.classList.add('pl-me');
   const ownRing = () => { const h = S().outfit.hand, it = h && TT.ITEMS[h]; return TT.isSwim(S()) && it && it.shape === 'swimring' ? { c: TT.isG(it.c1) ? '#ff8fc7' : it.c1, a: TT.isG(it.c2) ? '#ffffff' : it.c2 } : null; };
   const waterY = () => (me.ring ? 480 : HW);
+
+  /* ---------- the lifeguard on her high chair ---------- */
+  const LG_SEAT = { x: 906, y: 292 };
+  const rgb = h => (typeof h === 'string' && /^#[0-9a-f]{6}$/i.test(h) ? [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)) : null);
+  const colD = (a, b) => { const x = rgb(a), y = rgb(b); return x && y ? x.reduce((s, v, i) => s + (v - y[i]) ** 2, 0) : 1e9; };
+  const nearestItem = (ids, c, shapes) => ids.filter(id => !shapes || shapes.includes(TT.ITEMS[id].shape)).sort((a, b) => colD(TT.ITEMS[a].c1, c) - colD(TT.ITEMS[b].c1, c))[0] || null;
+  let lgLook = null;
+  function guardLook() {
+    if (lgLook) return lgLook;
+    const C2 = TT.CATALOG, red = '#e8323f';
+    const o = { top: null, bottom: null, jacket: null, shoes: null, socks: null, neck: null, hand: null, eyewear: null, back: null, hairacc: null,
+      dress: nearestItem(C2.swim, red, ['sporty', 'classic', 'tankini']) || nearestItem(C2.swim, red) || C2.swim[0], hat: nearestItem(C2.hat, red, ['cap']) };
+    lgLook = { skin: TT.SKINS[6], eyes: TT.EYES[0], hair: { style: 'ponytail', color: '#3a2418' }, makeup: { shadow: null, blush: null, lips: '#c9706a', lashes: 'natural', sticker: null }, nails: { shape: 'round', list: [0, 1, 2, 3, 4].map(() => ({ c: '#ff5e6e', art: null, gem: null })) }, outfit: o };
+    return lgLook;
+  }
+  // white cross, whistle on a lanyard, sunglasses up on her cap, red rescue float
+  const guardArt = () =>
+    `<rect x="64" y="236" width="24" height="122" rx="12" fill="#ff3b3b" stroke="#b81d2a" stroke-width="3"/><path d="M68,262 H84 M68,330 H84" stroke="#fff" stroke-width="5"/><path d="M76,236 Q60,214 92,212" fill="none" stroke="#ffd24a" stroke-width="3"/>` +
+    `<path d="M120,256 h6 v-6 h6 v6 h6 v6 h-6 v6 h-6 v-6 h-6 Z" fill="#ffffff" stroke="#c2283e" stroke-width="1.4" stroke-linejoin="round"/>` +
+    `<path d="M139,214 Q150,246 161,214" fill="none" stroke="#ffd24a" stroke-width="3"/>` +
+    `<g class="pl-wh"><rect x="141" y="244" width="18" height="11" rx="5" fill="#dfe6f0" stroke="#7d8aa0" stroke-width="2"/><rect x="157" y="246" width="8" height="6" rx="2" fill="#dfe6f0" stroke="#7d8aa0" stroke-width="1.6"/><circle cx="147" cy="249.5" r="2.2" fill="#7d8aa0"/></g>` +
+    `<g transform="translate(0 -6)">` + E(130, 108, 13, 9, '#2b2330', '#111', 'stroke-width="2"') + E(170, 108, 13, 9, '#2b2330', '#111', 'stroke-width="2"') + L('M143,107 Q150,103 157,107', '#111', 3) + E(126, 105, 4, 2.4, '#fff', '', 'opacity=".6"') + E(166, 105, 4, 2.4, '#fff', '', 'opacity=".6"') + `</g>`;
+  const lg = makeActor('pllg', guardLook);
+  lg.over = guardArt; lg.el.classList.add('pl-lg');
+  const DIGITS = ['0️⃣', '1️⃣', '2️⃣', '3️⃣', '4️⃣', '5️⃣', '6️⃣', '7️⃣', '8️⃣', '9️⃣', '🔟'];
+  const HINT_EMO = { door: '👙', getin: '💦', 'board-pull': '🤸‍♀️', 'board-off': '💦', slide: '🛝', toss: '🏅', float: '💦', ball: '🏐', towel: '🧖‍♀️', out: '🧖‍♀️', swim: '🏊‍♀️', board: '🤸‍♀️', rings: '⭕' };
+  function lgReset() {
+    lg.mv++; Object.assign(lg, { x: LG_SEAT.x, y: LG_SEAT.y, rot: 0, sx: 1, sy: 1, face: -1, pose: 'stand', expr: null, base: null, flashT: 0, bob: 0, zone: 'chair', busy: false, pointT: 0, turnT: 0, patrolT: now() + 15000, eyeKey: '' });
+    drawActor(lg);
+  }
+  // only speak up when she's on screen (a cloud far from her would point at nobody)
+  const lgSeen = () => { const p = toStage(lg.x, lg.y); return p.x > 10 && p.x < stW - 10; };
+  const onChair = () => lg.zone === 'chair' && !lg.busy;
+  // reactions from the chair
+  function lgSay(emo, ms = 1600) { ses.later(() => { if (!lgSeen()) return; bubble(lg, emo, { ms }); if (onChair()) { lg.pose = 'cheer'; ses.later(() => { if (lg.pose === 'cheer') lg.pose = 'stand'; }, 900); } }, 250); }
+  function lgPoint(wx, wy, ms = 2600) {
+    if (lg.busy) return;
+    const dx = wx - lg.x, dy = wy - (lg.y - 60);
+    lg.face = dx >= 0 ? 1 : -1; lg.turnT = now() + ms;
+    lg.pointA = clamp(Math.atan2(Math.abs(dx), dy) * 180 / Math.PI, 20, 170); lg.pose = 'point';
+    clearTimeout(lg.pointT); lg.pointT = ses.later(() => { if (lg.pose === 'point') lg.pose = 'stand'; }, ms);
+  }
+  // a gentle whistle and a pointing arm towards the changing room
+  function lgWhistle() {
+    const wh = lg.svg.querySelector('.pl-wh');
+    if (wh) { wh.classList.remove('blow'); void wh.getBoundingClientRect(); wh.classList.add('blow'); ses.later(() => wh.classList.remove('blow'), 700); }
+    Sfx.tone(1900, .09, 'sine', .04); ses.later(() => Sfx.tone(2100, .12, 'sine', .04), 140);
+    if (lgSeen()) think(lg, '👙', 2200); lgPoint(90, 370);
+  }
+  function lgTap() {
+    lg.taps = (lg.taps || 0) + 1;
+    if (lg.taps % 2) { const wh = lg.svg.querySelector('.pl-wh'); if (wh) { wh.classList.remove('spin'); void wh.getBoundingClientRect(); wh.classList.add('spin'); } Sfx.tone(1600, .06, 'sine', .04); flash(lg, 'happy', 900); }
+    else { bubble(lg, '👍'); flash(lg, 'happy', 1200); if (!lg.busy) { lg.pose = 'wave'; ses.later(() => { if (lg.pose === 'wave') lg.pose = 'stand'; }, 1200); } }
+  }
+  // she points at the next thing with a little thought cloud
+  function lgHelp(key, el, to) {
+    if (lg.busy || roomOpen) return;
+    let p = null;
+    if (el === me.svg && to) p = typeof to === 'function' ? to() : null;
+    if (!p) { const r = el.getBoundingClientRect(), sr = stage.getBoundingClientRect(); p = { x: r.left + r.width / 2 - sr.left, y: r.top + r.height / 2 - sr.top }; }
+    const w = { x: (p.x - camTx) / k + X0, y: (p.y - camTy) / k + Y0 };
+    lgPoint(w.x, w.y);
+    const emo = HINT_EMO[key] || HINT_EMO[key.replace(/^tray-/, '')] || (key.startsWith('swim') ? '🏊‍♀️' : key.startsWith('ring') ? '⭕' : null);
+    if (emo && lgSeen()) think(lg, emo, 2000);
+  }
+  // now and then: a wave, or a walk along the side and back up
+  async function lgPatrol() {
+    lg.busy = true; lg.pose = 'climb';
+    await moveTo(lg, { y: HD, keepFace: true }, 900, 'climb', EZ.lin); lg.zone = 'deck';
+    const x1 = me.x < 820 ? rnd(980, 1000) : rnd(700, 760);
+    await moveTo(lg, { x: x1 }, Math.abs(x1 - lg.x) / 150 * 1000, 'walk', EZ.lin);
+    lg.pose = 'stand'; lg.face = me.x > lg.x ? 1 : -1; await ses.wait(1400);
+    await moveTo(lg, { x: LG_SEAT.x }, Math.abs(LG_SEAT.x - lg.x) / 150 * 1000, 'walk', EZ.lin);
+    await moveTo(lg, { y: LG_SEAT.y, keepFace: true }, 900, 'climb', EZ.lin);
+    lg.zone = 'chair'; lg.pose = 'stand'; lg.busy = false; lg.patrolT = now() + rnd(22000, 32000);
+  }
+  function lgTick() {
+    ses.later(lgTick, rnd(3200, 4800));
+    if (lg.busy || roomOpen || lg.pose === 'point') return;
+    if (now() > lg.patrolT && !drag) { lgPatrol(); return; }
+    if (Math.random() < .3) { lg.face = me.x > lg.x ? 1 : -1; lg.pose = 'wave'; flash(lg, 'happy', 1200); ses.later(() => { if (lg.pose === 'wave') lg.pose = 'stand'; }, 1300); }
+  }
+  // every frame: she watches the girl (turns, eyes follow, a small scanning lean)
+  function lgFrame(t) {
+    if (!lg.busy && lg.pose !== 'point' && t > lg.turnT) { const dx = me.x - lg.x; if (Math.abs(dx) > 60 && Math.sign(dx) !== lg.face) { lg.face = Math.sign(dx); lg.turnT = t + 900; } }
+    lg.rot = lg.busy ? 0 : Math.sin(t / 1700) * 2.2;
+    if (!lg.pupils) return;
+    const px = clamp((me.x - lg.x) / 160, -1, 1) * 3.2 * lg.face, py = clamp((me.y - 60 - (lg.y - 120)) / 220, -1, 1) * 2.2;
+    const key = Math.round(px * 2) + ',' + Math.round(py * 2);
+    if (key !== lg.eyeKey) { lg.eyeKey = key; const tr = `translate(${(Math.round(px * 2) / 2)} ${(Math.round(py * 2) / 2)})`; lg.pupils.forEach(p => p.setAttribute('transform', tr)); }
+  }
 
   /* ---------- friends (a copy of each look, in swimwear) ---------- */
   let friends = [];
@@ -648,7 +741,7 @@
     if (me.y > SURF + 20) { await surface(); return; }
     const h = Math.max(0, SURF - me.y);
     await moveTo(me, { y: SURF + 40, rot: 0, keepFace: true }, 180 + h * 1.4, 'up', EZ.in);
-    getWet(); splash(me.x, clamp(1 + h / 70, 1, 5));
+    getWet(); splash(me.x, clamp(1 + h / 70, 1, 5)); if (h > 30) lgSay('👍');
     for (let i = 0; i < 4; i++) bubbleUp(me.x + rnd(-20, 20), me.y + rnd(0, 40));
     await moveTo(me, { y: waterY() }, 420, 'tread', EZ.out);
     inWater();
@@ -689,7 +782,7 @@
     let y = Math.max(140, w.y - d.oy);
     // head first near the bottom, so keep her head off the floor
     y = inPoolX(x) && swim ? Math.min(y, floorY(x) - 78 - 48 * Math.min(1, Math.abs(me.rot) / 150)) : Math.min(y, HD);
-    if (!swim && inPoolX(x) && !d.asked) { d.asked = true; think(me, '👙❓', 1800); dglow.classList.add('on'); }
+    if (!swim && inPoolX(x) && !d.asked) { d.asked = true; think(me, '👙❓', 1800); dglow.classList.add('on'); lgWhistle(); }
     if (Math.abs(x - d.lx) > 4 && !me.diving) me.face = x > d.lx ? 1 : -1;
     d.lx = x; me.x = x; me.y = y;
     const wet = swim && inPoolX(x) && y > SURF - 40, under = wet && y > waterY() + 30;
@@ -830,6 +923,7 @@
       await moveTo(me, { x: 900, y: waterY(), rot: 0, keepFace: true }, 800, 'tread', EZ.out);
       me.zone = 'water'; me.bob = 3; inWater();
       flash(me, 'happy', 1500); bubble(me, cannon ? '🤩' : '😎'); me.pose = 'cheer';
+      lgSay('⭐' + DIGITS[clamp(5 + n + (cannon ? 1 : 0), 6, 10)], 2200);
       doneAct('board');
       await ses.wait(1000); me.pose = 'tread';
     });
@@ -884,7 +978,7 @@
       await moveTo(me, { x: 880, y: 560, rot: 0, keepFace: true }, 300, 'up', EZ.out);
       await moveTo(me, { y: waterY() }, 400, 'tread', EZ.out);
       me.zone = 'water'; me.bob = 3; inWater(); flash(me, 'happy', 1400);
-      doneAct('slide', slideFriend);
+      doneAct('slide', slideFriend); lgSay('👏');
       if (slideFriend && slideFriend.climbed) friendSlide(slideFriend);
       slideFriend = null;
       await swimTo(760);
@@ -918,7 +1012,7 @@
     run(async () => {
       const x0 = r.x, y0 = r.y, x1 = TOWER.x, y1 = TOWER.y - 6 - n * 11;
       await ses.anim(260, u => { r.x = x0 + (x1 - x0) * u; r.y = y0 + (y1 - y0) * u; }, EZ.out);
-      react(r); Sfx.tone(900 + n * 200, .12, 'sine', .08);
+      react(r); Sfx.tone(900 + n * 200, .12, 'sine', .08); lgSay('🏅');
       me.pose = 'tread';
       if (rings.every(x => x.got)) { me.pose = 'cheer'; bubble(me, '🌈'); doneAct('rings'); await ses.wait(1100); me.pose = 'tread'; mode = 'water'; }
       else { mode = 'rings'; rings.forEach(x => x.svg.classList.toggle('glow', !x.got)); }
@@ -1163,6 +1257,7 @@
     if (nearMe(w) && !me.towel) { flash(me, me.diving ? 'surprised' : 'giggle', 900); snd.giggle(); const p = toStage(w.x, w.y); TT.floaty(stage, '💗', p.x, p.y, 'up'); if (mode === 'board' || mode === 'deck') hintNow(); return; }
     const fr = friends.find(f => Math.abs(w.x - f.a.x) < 44 && w.y > f.a.y - 140 && w.y < f.a.y + 85);
     if (fr) { tapFriend(fr); return; }
+    if (Math.abs(w.x - lg.x) < 40 && w.y > lg.y - 140 && w.y < lg.y + 60) { lgTap(); return; }
     if (busy) return;
     if (['board', 'slideTop', 'ringToss', 'swim'].includes(mode)) { hintNow(); return; }
     const swim = TT.isSwim(S());
@@ -1216,6 +1311,7 @@
     if (key === 'door') { dglow.classList.add('on'); if (Math.random() < .5) think(me, '👙❓'); }
     if (key === 'room-ok') rok.classList.add('glow');
     TT.Act.hint(el, stage, to);
+    if (!key.startsWith('room')) lgHelp(key, el, to);
   }
 
   /* ================= every frame ================= */
@@ -1237,6 +1333,7 @@
     }
     if (tossRing && !(drag && drag.kind === 'ring')) { const e = Math.min(1, dt * 12); tossRing.x += (me.x + 38 * me.face - tossRing.x) * e; tossRing.y += (me.y - 86 - tossRing.y) * e; tossRing.bob = me.bob; tossRing.seed = me.seed; }
     if (mode === 'board' && !air && me.zone === 'board') me.y = boardHips();
+    lgFrame(t);
     actors.forEach(a => { limbs(a, t, dt); a.sx = a.face * (a.q || 1); place(a, t); });
     rings.forEach(r => { if (r._h !== r.hide) { r._h = r.hide; r.el.style.visibility = r.hide ? 'hidden' : ''; } place(r, t); });
     place(ball, t); if (pring._h !== pring.hide) { pring._h = pring.hide; pring.el.style.visibility = pring.hide ? 'hidden' : ''; } place(pring, t);
@@ -1306,7 +1403,7 @@
       bounces = 0; air = false; ballFly = false; pd = null; drag = null; hk = ''; holdRing = null; tossRing = null; hits = 0; squirting = null; ringsGot = 0; slideFriend = null; partner = null;
       tray.querySelectorAll('.pl-tb').forEach(b => b.classList.remove('done', 'glow'));
       [towel, squirt].forEach(t => t.classList.remove('glow', 'pl-hide'));
-      makeFriends(); placeFriends();
+      makeFriends(); placeFriends(); lgReset();
       dryAmt = 0; slideU = 0; ballTok++; board.pull = 0;
       Object.assign(me, { dryLvl: 0, x: -40, y: HD, rot: 0, face: 1, pose: 'stand', zone: 'deck', wet: false, towel: false, hold: null, puff: false, diving: false, bob: 0, expr: null, base: null, flashT: 0, sy: 1, auto: true, stroke: null });
       me.mv++; me.ring = ownRing(); me.el.classList.remove('fade'); me.svg.classList.remove('rub');
@@ -1319,7 +1416,7 @@
       lastAct = now();
       ses.loop(frame);
       run(arrive);
-      ses.later(hintTick, 800); ses.later(friendTick, 3000);
+      ses.later(hintTick, 800); ses.later(friendTick, 3000); ses.later(lgTick, 4000);
     },
     leave() { ses.end(); TT.Act.unhint(); roomOpen = false; room.hidden = true; squirting = null; rdrag = null; pd = null; drag = null; fxL.innerHTML = ''; emL.innerHTML = ''; me.svg.classList.remove('rub'); },
     render() { if (!ses.alive()) return; drawActor(me); if (roomOpen) drawRoom(); },
@@ -1357,6 +1454,10 @@
 .pool .pl-spr > svg.glow { animation: plSway 3s ease-in-out infinite, plGlow 1s ease-in-out infinite; }
 @keyframes plGlow { 50% { scale: 1.3; } }
 .pool .pl-duck { z-index: 2; }
+.pool .pl-wh { transform-box: fill-box; transform-origin: 50% 0%; transition: transform .15s ease-out; }
+.pool .pl-wh.blow { transform: translate(-2px, -66px) scale(1.15); }
+.pool .pl-wh.spin { animation: plWhSpin .9s ease-in-out; }
+@keyframes plWhSpin { 0% { transform: rotate(0deg); } 100% { transform: rotate(720deg); } }
 .pool .pl-duck svg { display: block; width: 100%; height: 100%; overflow: visible; transform-origin: 50% 90%; animation: plDuck 2.4s ease-in-out infinite; }
 @keyframes plDuck { 0%, 100% { rotate: -7deg; translate: 0 0; } 50% { rotate: 7deg; translate: 0 -3px; } }
 .pool .tool > svg { transform-origin: 50% 70%; animation: plTool 2.8s ease-in-out infinite; }
