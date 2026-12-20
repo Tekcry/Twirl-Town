@@ -82,6 +82,19 @@
   const BGS = [['#ffe1f0', '#ffc7e3', '#f4b0d4'], ['#e3ecff', '#c9d8ff', '#a8bdf0'], ['#e6fff4', '#bff3dc', '#93dcbc'], ['#fff4d8', '#ffe3a8', '#f5c770'], ['#f0e6ff', '#dccaff', '#b99af0'], ['#ffe8de', '#ffcdb8', '#f4a88c']];
 
   /* ================= the scene ================= */
+  /* smooth changes: fading sprites and bubbles, the name box fading out, the voice row fading in,
+     and the wand's new wall colours blending over (registered colours can be animated) */
+  TT.css(`
+@property --w1 { syntax: '<color>'; inherits: true; initial-value: #ffe1f0; }
+@property --w2 { syntax: '<color>'; inherits: true; initial-value: #ffc7e3; }
+@property --fl { syntax: '<color>'; inherits: true; initial-value: #f4b0d4; }
+.buddy .stage { transition: --w1 .6s ease, --w2 .6s ease, --fl .6s ease; }
+.buddy .bsprite.bgone svg, .buddy .b-fx .bub.bgone { opacity: 0; transition: opacity .28s ease; }
+.buddy .b-fx .bub.bgone { pointer-events: none; }
+.buddy .b-namebox.nb-out { opacity: 0; transition: opacity .25s ease; pointer-events: none; }
+.buddy.talking .b-voices { animation: bFadeUp .3s ease-out; }
+@keyframes bFadeUp { from { opacity: 0; translate: 0 10px; } }
+`);
   const A = TT.App, S = A.S;
   const sec = A.shell('buddy', '', '');
   const stage = sec.querySelector('.stage');
@@ -161,6 +174,8 @@
     fx.appendChild(d); return d;
   }
   function clearFx() { fx.innerHTML = ''; }
+  // things she is done with fade away rather than vanish
+  function bye(el) { if (!el || !el.isConnected || el.classList.contains('bgone')) return; el.classList.add('bgone'); setTimeout(() => el.remove(), 300); }
 
   /* ---------- needs ---------- */
   function decayOld() {
@@ -246,7 +261,7 @@
     }, 350 + i * 360));
     setTimeout(() => {
       if (my !== token) return;
-      sp.remove(); TT.Voice.setMouth(0);
+      bye(sp); TT.Voice.setMouth(0);
       const kind = f[2];
       const face = { yum: 'happy', love: 'love', veg: 'happy', sour: 'yuck', spicy: 'spicy', cold: 'giggle', party: 'love', drink: 'happy' }[kind];
       say(pick(SAY[kind]), face, kind === 'party' ? 1800 : 0);
@@ -266,7 +281,7 @@
     if (id === 'brush') {
       const sp = sprite(CARES.brush[2](), m.x - 30, m.y - 20, 60, 'scrub'); setExpr('happy');
       for (let i = 0; i < 8; i++) setTimeout(() => { if (my === token) { Sfx.tone(2400 + Math.random() * 600, .04, 'triangle', .02); if (i % 2) particle('○', m.x + Math.random() * 30 - 15, m.y, 'foam', 900); } }, i * 160);
-      setTimeout(() => { sp.remove(); if (my !== token) return; say('🦷✨', 'happy'); TT.sparkle(m.cx, m.cy, 10); Sfx.sparkle(); }, 1400);
+      setTimeout(() => { bye(sp); if (my !== token) return; say('🦷✨', 'happy'); TT.sparkle(m.cx, m.cy, 10); Sfx.sparkle(); }, 1400);
       bump('clean', 10);
     } else if (id === 'soap') {
       setExpr('giggle'); Sfx.whoosh();
@@ -278,16 +293,16 @@
       say('🚿🎵', 'happy');
       tune([7, 9, 7, 4, 5, 4, 2, 0], .2);
       const rain = setInterval(() => { if (my !== token) return clearInterval(rain); for (let i = 0; i < 3; i++) particle('💧', head.x - 60 + Math.random() * 120, head.y - 40, 'rain', 1100); }, 80);
-      setTimeout(() => { clearInterval(rain); sp.remove(); fx.querySelectorAll('.bub').forEach(b => b.remove()); }, 2600);
+      setTimeout(() => { clearInterval(rain); bye(sp); fx.querySelectorAll('.bub').forEach(bye); }, 2600);
       bump('clean', 40);
     } else if (id === 'hairbrush') {
       const sp = sprite(CARES.hairbrush[2](), head.x - 40, head.y - 30, 70, 'brushhair'); setExpr('happy');
       for (let i = 0; i < 5; i++) setTimeout(() => Sfx.tone(1600, .05, 'triangle', .03), i * 220);
-      setTimeout(() => { sp.remove(); if (my !== token) return; say('💇‍♀️✨', 'happy'); TT.sparkle(head.cx, head.cy, 12); Sfx.sparkle(); }, 1300);
+      setTimeout(() => { bye(sp); if (my !== token) return; say('💇‍♀️✨', 'happy'); TT.sparkle(head.cx, head.cy, 12); Sfx.sparkle(); }, 1300);
       bump('clean', 8);
     } else if (id === 'towel') {
       const sp = sprite(CARES.towel[2](), body.x - 50, body.y - 160, 100, 'scrub'); setExpr('happy');
-      setTimeout(() => { sp.remove(); fx.querySelectorAll('.bub').forEach(b => b.remove()); if (my === token) say('🥰', 'happy'); }, 1300);
+      setTimeout(() => { bye(sp); fx.querySelectorAll('.bub').forEach(bye); if (my === token) say('🥰', 'happy'); }, 1300);
       bump('clean', 8);
     } else if (id === 'perfume') {
       Sfx.whoosh(); burst(['💗', '🌸', '✨'], m.x + 30, m.y, 8); say('🌸😍', 'love');
@@ -300,7 +315,7 @@
     const b = document.createElement('button'); b.className = 'bub ' + cls; b.setAttribute('aria-label', 'Pop');
     const s = 26 + Math.random() * 30; b.style.cssText = `left:${x - s / 2}px;top:${y - s / 2}px;width:${s}px;height:${s}px`;
     b.addEventListener('pointerdown', e => { e.stopPropagation(); Sfx.pop(); b.classList.add('popped'); setTimeout(() => b.remove(), 200); bump('fun', 1); });
-    fx.appendChild(b); setTimeout(() => b.remove(), 12000);
+    fx.appendChild(b); setTimeout(() => bye(b), 12000);
   }
   function toy(id) {
     if (sleeping) { say(SAY.sleeping[0], 'sleep'); return false; }
@@ -310,18 +325,18 @@
     if (id === 'ball') {
       const sp = sprite(TOYS.ball[2](), head.x - 30, head.y - 60, 60, 'ballbounce');
       setTimeout(() => { Sfx.tone(260, .12, 'sine', .14, 0, 1.6); anim('squish', 400); }, 600);
-      setTimeout(() => { sp.remove(); if (my === token) say('⚽😂', 'giggle'); }, 1500);
+      setTimeout(() => { bye(sp); if (my === token) say('⚽😂', 'giggle'); }, 1500);
     } else if (id === 'balloon') {
       const sp = sprite(TOYS.balloon[2](), head.x + 50, head.y - 40, 80, 'balloonfloat');
       say('🎈😮', 'happy'); anim('float', 2600); Sfx.tone(500, .6, 'sine', .07, 0, 1.6);
-      setTimeout(() => sp.remove(), 2800);
+      setTimeout(() => bye(sp), 2800);
     } else if (id === 'bubbles') {
       say('🫧👉', 'giggle'); Sfx.whoosh();
       for (let i = 0; i < 18; i++) setTimeout(() => popBubble(Math.random() * r.width, r.height * (.15 + Math.random() * .7)), i * 120);
     } else if (id === 'teddy') {
       const m = fromChar(150, 280); const sp = sprite(TOYS.teddy[2](), m.x - 40, m.y - 40, 80, 'hug');
       say('🧸💖', 'love'); burst(['💖', '💕'], m.x, m.y - 30, 6); anim('wiggle', 900); Sfx.sparkle();
-      setTimeout(() => sp.remove(), 2200);
+      setTimeout(() => bye(sp), 2200);
     } else if (id === 'wand') {
       Sfx.sparkle(); anim('twirl', 900); say('🪄✨', 'happy');
       B().bg = (B().bg + 1) % BGS.length; paintRoom(); A.save();
@@ -488,10 +503,11 @@
   const nameBtn = stage.querySelector('.b-name'), nameBox = stage.querySelector('.b-namebox');
   const showName = () => { nameBtn.querySelector('span').textContent = B().name; };
   nameBox.querySelector('.nb-grid').innerHTML = NAMES.map(n => `<button>${n}</button>`).join('');
-  const setName = n => { n = n.trim().slice(0, 14); if (!n) return; B().name = n; A.save(); showName(); nameBox.classList.remove('show'); Sfx.sparkle(); say('🥰💖', 'love'); };
-  nameBtn.addEventListener('click', () => { Sfx.init(); Sfx.pop(); nameBox.classList.add('show'); });
+  const hideName = () => { if (!nameBox.classList.contains('show')) return; nameBox.classList.add('nb-out'); clearTimeout(nameBox._t); nameBox._t = setTimeout(() => nameBox.classList.remove('show', 'nb-out'), 260); };
+  const setName = n => { n = n.trim().slice(0, 14); if (!n) return; B().name = n; A.save(); showName(); hideName(); Sfx.sparkle(); say('🥰💖', 'love'); };
+  nameBtn.addEventListener('click', () => { Sfx.init(); Sfx.pop(); clearTimeout(nameBox._t); nameBox.classList.remove('nb-out'); nameBox.classList.add('show'); });
   nameBox.addEventListener('click', e => {
-    if (e.target === nameBox) return nameBox.classList.remove('show');
+    if (e.target === nameBox) return hideName();
     const b = e.target.closest('.nb-grid button'); if (b) setName(b.textContent);
     if (e.target.closest('.nb-own button')) setName(nameBox.querySelector('input').value);
   });

@@ -18,6 +18,10 @@
 .games.in-game .g-hud { display: flex; }
 .games.in-game .topbar .spacer { display: none; }
 .games .g-ico { flex: none; font-size: 30px; line-height: 1; }
+.games .g-pickr.show, .games .g-play.g-in { animation: pk_gFade .35s ease-out; }
+@keyframes pk_gFade { from { opacity: 0; } }
+.games .g-score.g-pop { animation: pk_gScore .35s ease-out; }
+@keyframes pk_gScore { 40% { transform: scale(1.18); } }
 .games .g-score { flex: none; background: #fff; border-radius: 20px; padding: 5px 12px; font-weight: 700; font-size: 20px; box-shadow: 0 3px 0 rgba(150, 90, 170, .2); white-space: nowrap; }
 .games .g-time { flex: 1; max-width: 220px; min-width: 36px; height: 18px; border-radius: 10px; background: #fff; box-shadow: 0 3px 0 rgba(150, 90, 170, .2); padding: 4px; box-sizing: border-box; }
 .games .g-time i { display: block; height: 100%; border-radius: 6px; background: linear-gradient(90deg, #ff8fc8, #b48cff); transform-origin: 0 50%; }
@@ -218,7 +222,8 @@
   backBtn.after(hudEl);
   const scoreEl = hudEl.querySelector('.g-score'), timeEl = hudEl.querySelector('.g-time'), barEl = timeEl.firstElementChild;
   let lastScore = '', lastBar = -1;
-  const setScore = t => { if (t !== lastScore) { lastScore = t; scoreEl.textContent = t; } };
+  // a new score gives a little bounce instead of just changing
+  const setScore = t => { if (t !== lastScore) { const bump = lastScore != null && lastScore !== ''; lastScore = t; scoreEl.textContent = t; if (bump) { scoreEl.classList.remove('g-pop'); void scoreEl.offsetWidth; scoreEl.classList.add('g-pop'); } } };
   const setBar = f => { f = Math.round(clamp(f, 0, 1) * 200) / 200; if (f !== lastBar) { lastBar = f; barEl.style.transform = `scaleX(${f})`; } };
 
   const GAMES = [
@@ -340,6 +345,8 @@
     lastBar = -1; setBar(1); timeEl.classList.remove('off');
     if (pickEm) { pickEm.remove(); pickEm = null; }
     play.innerHTML = `<div class="g-area ${cls}"></div>`;
+    // every game (and every replay) fades in rather than cutting in
+    play.classList.remove('g-in'); void play.offsetWidth; play.classList.add('g-in');
     return play.querySelector('.g-area');
   }
   function finish(g, score, line, better) {

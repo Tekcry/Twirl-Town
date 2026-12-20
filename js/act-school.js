@@ -126,7 +126,13 @@
   const starSvg = on => `<svg viewBox="-12 -12 24 24"><path d="${TT.STAR}" transform="scale(10.5)" fill="${on ? '#ffd24a' : '#ffffff'}" stroke="${on ? '#e0a526' : '#d9c6ea'}" stroke-width=".22" stroke-linejoin="round"/></svg>`;
   function refreshCards() {
     const st = S().school.stars;
-    LESSONS.forEach((l, i) => { const n = st[l.id] | 0; cardEls[i].querySelector('.sc-cs').innerHTML = [0, 1, 2].map(k => starSvg(k < n)).join(''); cardEls[i].classList.toggle('won', n > 0); });
+    LESSONS.forEach((l, i) => {
+      const n = st[l.id] | 0, cs = cardEls[i].querySelector('.sc-cs'), was = cs._n;
+      if (was === n) return; cs._n = n;
+      cs.innerHTML = [0, 1, 2].map(k => starSvg(k < n)).join(''); cardEls[i].classList.toggle('won', n > 0);
+      // a newly won star pops in rather than just appearing
+      if (was != null) [...cs.children].forEach((x, k) => { if (k >= was && k < n) x.classList.add('sc-newstar'); });
+    });
   }
   // the lesson to suggest next: the one played least, in order
   function nextLessonIdx() { const st = S().school.stars; let best = 0; LESSONS.forEach((l, i) => { if ((st[l.id] | 0) < (st[LESSONS[best].id] | 0)) best = i; }); return best; }
@@ -307,7 +313,7 @@
   }
   function finishWalk() {
     if (!walking) return; walking = false;
-    walker.style.display = 'none';
+    walker.classList.add('sc-gone'); ses.later(() => { if (!walking) { walker.style.display = 'none'; walker.classList.remove('sc-gone'); } }, 360);
     mySeat.el.classList.remove('empty'); seated = true;
     mySeat.a.setBase(null); mySeat.a.flash('happy', 1200);
     mySeat.el.classList.remove('hop'); void mySeat.el.offsetWidth; mySeat.el.classList.add('hop');
@@ -411,14 +417,14 @@
       if (!R) return;
       const c = rel(card);
       les.style.transformOrigin = `${c.cx}px ${c.cy}px`;
-      les.classList.add('on'); room.classList.add('dim');
+      les.classList.remove('sc-off'); les.classList.add('on'); room.classList.add('dim');
       me.stop(); pal.stop(); tb.stop(); me.base = null; pal.base = null; tb.base = null; me.draw(null); pal.draw(null); tb.draw(null);
       act.steps(Array(5).fill(def.icon));
       ses.later(() => { if (!R) return; thinkFrom(meB.querySelector('svg'), def.icon, { ms: 1500 }); startRound(); }, 380);
     }, 260);
   }
   function clearRound() {
-    TT.Act.unhint(); G.stop();
+    TT.Act.unhint(); G.stop(); clearTimeout(demoT);
     stage.querySelectorAll('.sc-pencil').forEach(x => x.remove());
     if (!R) return;
     R.tools.forEach(t => t.remove()); R.tools = [];
@@ -426,20 +432,35 @@
     R.g = null; R.drag = false;
     play.innerHTML = ''; play.className = 'sc-play';
   }
-  function startRound() {
+  let demoT = 0;
+  // fade the old round's board and pieces away, then build the next one (it fades in)
+  function fadeRound(then) {
+    if (!R || !play.firstChild) { then(); return; }
+    TT.Act.unhint(); G.stop(); R.busy = true;
+    const els = [play, ...R.tools, ...stage.querySelectorAll('.sc-pencil')];
+    els.forEach(x => x.classList.add('sc-fading'));
+    ses.later(() => { els.forEach(x => x.classList.remove('sc-fading')); then(); }, 260);
+  }
+  function startRound(now0) {
+    if (!now0) { fadeRound(() => startRound(true)); return; }
     clearRound(); if (!R) return;
+    play.classList.remove('sc-fadein'); void play.offsetWidth; play.classList.add('sc-fadein');
     R.busy = false; act.step(R.i);
     ROUNDS[R.def.id](R.i, R.plan[R.i]);
     const goal = GOALS[R.def.id](R.plan[R.i]);
     ses.later(() => { if (!R || R.busy) return; tGesture('point', 1800); tThink(goal, 1900); }, 250);
   }
-  function rebuildRound() { if (R && !R.busy) startRound(); }
+  function rebuildRound() { if (R && !R.busy) startRound(true); }
   function closeLesson(won) {
     if (!R) return;
-    clearRound();
+    TT.Act.unhint(); G.stop();
     stage.querySelectorAll('.emote').forEach(x => x.remove());
-    const li = R.li; R = null;
-    les.classList.remove('on'); room.classList.remove('dim');
+    const li = R.li, gone = [...R.tools, ...R.clouds, ...stage.querySelectorAll('.sc-pencil')];
+    // the lesson board fades away over the classroom, then is emptied
+    gone.forEach(x => x.classList.add('sc-fading'));
+    les.classList.add('sc-off'); room.classList.remove('dim');
+    R = null; clearTimeout(demoT); G.stop();
+    ses.later(() => { gone.forEach(x => x.remove()); if (R) return; play.innerHTML = ''; play.className = 'sc-play'; les.classList.remove('on', 'sc-off'); }, 320);
     act.steps([]); me.stop(); pal.stop(); tb.stop(); clearTimeout(tGestT); tchB.classList.remove('point', 'present', 'nod', 'tilt');
     classHintAt = now() + (won ? 5000 : 2500);
     if (won) celebrate(li);
@@ -473,9 +494,11 @@
     act.step(R.i + 1);
     ses.later(() => { if (!R) return; R.i++; if (R.i >= 5) lessonDone(); else startRound(); }, 1300);
   }
-  function lessonDone() {
+  function lessonDone(now0) {
+    if (!now0) { fadeRound(() => { if (R) lessonDone(true); }); return; }
     const id = R.def.id;
     clearRound(); R.busy = true;
+    play.classList.remove('sc-fadein'); void play.offsetWidth; play.classList.add('sc-fadein');
     mk('div', 'sc-bigstar', play, starSvg(true));
     act.finish(); cheer();
     me.setBase('happy'); pal.setBase('happy'); tb.setBase('happy');
@@ -680,7 +703,7 @@
     drawMarks();
     // the pencil floats above the finger on touch; its tip draws
     const pencil = mk('div', 'sc-pencil', stage, `<svg viewBox="0 0 60 60"><g transform="rotate(35 4 56)"><rect x="-2" y="2" width="12" height="40" rx="3" transform="translate(0 0)" fill="${Lt.col}" stroke="${shade(Lt.col, -0.3)}" stroke-width="2"/><rect x="-2" y="2" width="12" height="7" rx="3" fill="#ff9fd0" stroke="#d0569a" stroke-width="2"/><path d="M-2,42 L10,42 L4,56 Z" fill="#ffe3b8" stroke="#c99a5a" stroke-width="2" stroke-linejoin="round"/><path d="M2,51 L6,51 L4,56Z" fill="${Lt.col}"/></g></svg>`);
-    pencil.style.display = 'none';
+    pencil.style.opacity = '0';
     let tracing = false;
     const tipOf = e => { const st = stage.getBoundingClientRect(); return { x: e.clientX - st.left, y: e.clientY - st.top - TT.lift(e) }; };
     function follow(e) {
@@ -710,15 +733,19 @@
       if (!R || R.busy || done) return;
       e.preventDefault(); Sfx.init(); TT.Act.unhint(); G.stop();
       try { svg.setPointerCapture(e.pointerId); } catch (_) { }
-      tracing = true; R.drag = true; pencil.style.display = ''; follow(e); tLook(tipOf(e));
+      tracing = true; R.drag = true; pencil.style.opacity = '1'; follow(e); tLook(tipOf(e));
     });
     svg.addEventListener('pointermove', e => { if (tracing) { follow(e); tLook(tipOf(e)); } });
-    const end = () => { if (!tracing) return; tracing = false; if (R) R.drag = false; pencil.style.display = 'none'; };
+    const end = () => { if (!tracing) return; tracing = false; if (R) R.drag = false; pencil.style.opacity = '0'; };
     svg.addEventListener('pointerup', end); svg.addEventListener('pointercancel', end);
     // a hand shows the stroke, moving along it
     function demo() {
+      const s0 = strokes[si]; if (!s0 || done || !R) return;
+      TT.Act.unhint(); G.stop(); clearTimeout(demoT);
+      demoT = setTimeout(() => { if (strokes[si] === s0 && !tracing) demoNow(); }, 500);
+    }
+    function demoNow() {
       const s = strokes[si]; if (!s || done || !R) return;
-      TT.Act.unhint(); G.stop();
       if (startDot) G.wiggle(startDot);
       const m = svg.getScreenCTM(); if (!m) return;
       const lay = mk('div', 'guide', document.body), hand = mk('div', 'guide-hand', lay, '👆');
@@ -793,42 +820,81 @@
     const nextShape = () => { const t = tools.find(x => x.isConnected); if (!t) return; tools.forEach(x => x.classList.remove('sc-glow')); const h = holes.find(x => x.dataset.k === t.dataset.k); want({ el: t, to: h, think: `<i class="sc-tshape">${shapeArt(t.dataset.k)}</i>` }); };
     ses.later(nextShape, 350);
   }
+  let clipN = 0;
+  /* Paint by colour: pick up the brush from a pot (or grab the pot: its brush comes with it) and rub it
+     over the dashed part. The paint goes on where the brush goes; once most of the part is covered the
+     rest fills in smoothly. The wrong colour leaves no paint and gets a puzzled look. */
   function paintRound(picId) {
-    const pic = PICS[picId];
+    const pic = PICS[picId], cid = 'scClip' + (++clipN);
     play.className = 'sc-play pc-paint';
-    play.innerHTML = `<div class="sc-pots"></div><div class="sc-picbox"><svg class="sc-picsvg" viewBox="0 0 100 100">${pic.fixed}<g class="sc-part" data-p="a">${pic.a}</g><g class="sc-part" data-p="b">${pic.b}</g>${pic.top || ''}<g class="sc-hl"></g></svg></div>`;
+    play.innerHTML = `<div class="sc-pots"></div><div class="sc-picbox"><svg class="sc-picsvg" viewBox="0 0 100 100"><defs><clipPath id="${cid}a">${pic.a}</clipPath><clipPath id="${cid}b">${pic.b}</clipPath></defs>${pic.fixed}<g class="sc-part" data-p="a">${pic.a}</g><g class="sc-part" data-p="b">${pic.b}</g><g class="sc-wet" clip-path="url(#${cid}a)"></g><g class="sc-wet" clip-path="url(#${cid}b)"></g><g class="sc-line">${pic.a}${pic.b}</g>${pic.top || ''}<g class="sc-hl"></g></svg></div>`;
     const pots = play.querySelector('.sc-pots'), svg = play.querySelector('.sc-picsvg'), hl = svg.querySelector('.sc-hl');
     const box = play.querySelector('.sc-picbox');
     const bs = land ? Math.min(play.clientHeight * .8, play.clientWidth * .62) : Math.min(play.clientWidth * .82, play.clientHeight * .6);
     box.style.width = box.style.height = bs + 'px';
-    const parts = ['a', 'b'].map(id => svg.querySelector(`.sc-part[data-p="${id}"]`));
+    const parts = ['a', 'b'].map(id => svg.querySelector(`.sc-part[data-p="${id}"]`)), wets = [...svg.querySelectorAll('.sc-wet')];
+    // sample points inside each part, to know how much is painted
+    const samples = parts.map(pt => {
+      const shapes = [...pt.children], out = [];
+      for (let y = 1.5; y < 100; y += 3) for (let x = 1.5; x < 100; x += 3) { const q = new DOMPoint(x, y); if (shapes.some(e => e.isPointInFill && e.isPointInFill(q))) out.push([x, y, 0]); }
+      return out;
+    });
     const want2 = shuffle(PAINTS).slice(0, 2);
-    let pi = 0, cloud = null;
+    let pi = 0, cloud = null, path = null, last = null, pts = 0, got = 0, frown = false;
     const potEls = PAINTS.map(([col]) => { const b = mk('div', 'sc-pot', pots, `<svg viewBox="0 0 60 70"><path d="M8,20 L12,60 Q30,68 48,60 L52,20 Q30,30 8,20Z" fill="#fff" stroke="#c9a7d8" stroke-width="2.5" stroke-linejoin="round"/><ellipse cx="30" cy="20" rx="22" ry="7" fill="${col}" stroke="${shade(col, -0.3)}" stroke-width="2.5"/><path d="M10,24 Q30,34 50,24 L49,34 Q30,42 11,34Z" fill="${col}"/><path d="M18,40 L19,56" stroke="#f1e3fb" stroke-width="4" stroke-linecap="round"/></svg>`); b.dataset.c = col; return b; });
     // a brush stands in every pot: dip... and paint
     const brushArt = col => `<svg viewBox="0 0 40 100"><rect x="15" y="2" width="10" height="56" rx="5" fill="#ffb3d9" stroke="#d0569a" stroke-width="2.4"/><rect x="12" y="56" width="16" height="13" rx="3" fill="#dfe6f2" stroke="#8f9bb3" stroke-width="2.2"/><path d="M12,68 L28,68 Q31,84 20,97 Q9,84 12,68Z" fill="${col}" stroke="${shade(col, -0.3)}" stroke-width="2.4" stroke-linejoin="round"/></svg>`;
-    const bw = 34, bh = 85;
+    const bw = 34, bh = 85, tipDy = bh * .1;
+    // paint where the brush tip goes: one growing line per stroke, clipped to the part
+    function paintAt(p, col) {
+      if (pi >= parts.length || !TT.Act.over(p, box, 0)) { path = null; return; }
+      if (col !== want2[pi][0]) { path = null; if (!frown) { frown = true; oops(box); } return; }
+      const q = TT.Act.stageToSvg(svg, p.x, p.y + tipDy), x = +q.x.toFixed(1), y = +q.y.toFixed(1);
+      if (last && Math.hypot(x - last[0], y - last[1]) < 1.6) return;
+      if (!path || pts > 120) {
+        path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        path.setAttribute('fill', 'none'); path.setAttribute('stroke', col); path.setAttribute('stroke-width', '13'); path.setAttribute('stroke-linecap', 'round'); path.setAttribute('stroke-linejoin', 'round');
+        path._d = `M${x},${y} L${x + .1},${y}`; wets[pi].appendChild(path); pts = 0; last = null;
+      } else path._d += ` L${x},${y}`;
+      path.setAttribute('d', path._d); pts++;
+      // mark what this bit of the stroke covered
+      const a = last || [x, y], n = Math.max(1, Math.ceil(Math.hypot(x - a[0], y - a[1]) / 3)), S2 = samples[pi];
+      for (let k2 = 0; k2 <= n; k2++) {
+        const cx = a[0] + (x - a[0]) * k2 / n, cy = a[1] + (y - a[1]) * k2 / n;
+        for (const sp of S2) if (!sp[2] && (sp[0] - cx) ** 2 + (sp[1] - cy) ** 2 < 42) { sp[2] = 1; got++; }
+      }
+      last = [x, y];
+      if (now() - (paintAt.t || 0) > 110) { paintAt.t = now(); Sfx.tone(note(Math.min(7, Math.floor(got / S2.length * 8))), .07, 'sine', .04); }
+      if (got >= S2.length * .7) partDone(col);
+    }
+    function partDone(col) {
+      const part = parts[pi];
+      part.style.setProperty('--f', col); part.classList.add('painted');
+      wets[pi].classList.add('sc-dry');
+      good(part, 10); Sfx.tone(700, .16, 'sine', .07, 0, 1.4);
+      brushes.forEach(x => x.classList.remove('sc-glow'));
+      if (cloud) { cloud.remove(); cloud = null; }
+      pi++; got = 0; path = null; last = null; R.g = null; TT.Act.unhint();
+      if (pi >= parts.length) { hl.classList.add('sc-hlgone'); win(); } else ses.later(nextPart, 500);
+    }
     const brushes = potEls.map(pot => {
       const col = pot.dataset.c;
-      const t = piece(brushArt(col), pot, bw, pt => {
-        if (!TT.Act.over(pt, box, 6)) return false;
-        if (!parts[pi]) return false;
-        if (col !== want2[pi][0]) { oops(box); return false; }
-        const part = parts[pi];
-        part.style.setProperty('--f', col); part.classList.add('painted');
-        good(part, 10); Sfx.tone(700, .16, 'sine', .07, 0, 1.4);
-        t.classList.remove('sc-glow');
-        if (cloud) { cloud.remove(); cloud = null; }
-        pi++;
-        if (pi >= parts.length) { hl.innerHTML = ''; win(); } else ses.later(nextPart, 500);
-        return false; // the brush goes back in its pot
-      }, { w: bw, h: bh, dy: -bh * .3, grab: [.5, .85] });
+      const t = piece(brushArt(col), pot, bw, () => { path = null; last = null; frown = false; return false; }, { w: bw, h: bh, dy: -bh * .3, grab: [.5, .85] }); // the brush goes back in its pot
+      // the painting happens while the brush moves
+      t.addEventListener('pointermove', () => { if (t.classList.contains('held') && t._at) paintAt(t._at, col); });
       t.dataset.c = col;
+      // grabbing the pot brings its brush, loaded with that colour
+      pot.addEventListener('pointerdown', e => {
+        if (e.target.closest('.tool') || !R || R.busy) return;
+        e.preventDefault();
+        t.dispatchEvent(new PointerEvent('pointerdown', { pointerId: e.pointerId, pointerType: e.pointerType, clientX: e.clientX, clientY: e.clientY, isPrimary: true, bubbles: true, cancelable: true, button: 0, buttons: 1 }));
+      });
       return t;
     });
     function nextPart() {
       if (!R) return;
       hl.innerHTML = parts[pi].innerHTML;
+      hl.classList.remove('sc-hlin'); void hl.getBoundingClientRect(); hl.classList.add('sc-hlin');
       const [col, em] = want2[pi];
       cloud = thinkFrom(meB.querySelector('svg'), em, { ms: 0 }); R.clouds.push(cloud);
       brushes.forEach(x => x.classList.remove('sc-glow'));
@@ -1133,7 +1199,20 @@
 .act.school .sc-pot { position: relative; width: 56px; height: 66px; margin-top: 40px; flex: none; }
 .act.school .sc-pot svg { width: 100%; height: 100%; pointer-events: none; }
 .act.school .sc-picbox svg { width: 100%; height: 100%; overflow: visible; }
-.act.school .sc-part { fill: var(--f, #ffffff); stroke: #8f74b8; stroke-width: 1.6; stroke-linejoin: round; transition: fill .4s; }
+.act.school .sc-part { fill: var(--f, #ffffff); stroke: none; transition: fill .5s ease; }
+.act.school .sc-line { fill: none; stroke: #8f74b8; stroke-width: 1.6; stroke-linejoin: round; pointer-events: none; }
+.act.school .sc-wet { pointer-events: none; }
+.act.school .sc-hl.sc-hlin { animation: scFadeIn .5s ease-out .2s backwards, scBlink .9s ease-in-out infinite .7s; }
+.act.school .sc-hl.sc-hlgone { opacity: 0; transition: opacity .4s ease; }
+@keyframes scFadeIn { from { opacity: 0; } }
+.act.school .sc-fading { opacity: 0 !important; transition: opacity .25s ease !important; pointer-events: none !important; }
+.act.school .sc-play.sc-fadein { animation: scFadeIn .3s ease-out; }
+.act.school .sc-les.sc-off { opacity: 0; transition: opacity .3s ease; pointer-events: none; }
+.act.school .sc-walker { transition: opacity .35s ease; }
+.act.school .sc-walker.sc-gone { opacity: 0; }
+.act.school .sc-seat .sc-cg, .act.school .sc-seat .sc-ag { animation: scFadeIn .4s ease-out; }
+.act.school .sc-pencil { transition: opacity .2s ease; }
+.act.school .sc-cs svg.sc-newstar { animation: scPop .45s cubic-bezier(.3, 1.6, .6, 1); }
 .act.school .sc-hl { fill: none; stroke: #ff5fa2; stroke-width: 2.6; stroke-dasharray: 3 2.4; animation: scBlink .9s ease-in-out infinite; pointer-events: none; }
 @keyframes scBlink { 50% { opacity: .2; } }
 /* adding */

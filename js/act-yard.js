@@ -109,23 +109,29 @@
 .yd-part.mov { will-change: transform; }
 .yd-part svg { width: 100%; height: 100%; display: block; overflow: visible; }
 .yd-ball { pointer-events: auto; cursor: pointer; }
-.yd-ring { position: absolute; left: 0; top: 0; pointer-events: none; z-index: 600; display: grid; place-items: center; font-size: 30px; line-height: 1; }
-.yd-ring::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: 50%; border: 5px solid #fff; box-shadow: 0 0 0 4px #ff5fa2, 0 0 16px 6px rgba(255, 228, 110, .95); background: rgba(255, 240, 150, .25); animation: ydring .9s ease-in-out infinite; }
-.yd-ring.dim::before { opacity: .25; animation: none; }
-.yd-ring.gone { display: none; }
-@keyframes ydring { 50% { transform: scale(1.2); } }
+/* her hand: a plain hand picture (no circles); the hint leaves a faded copy of it where it has to go */
+.yd-ring { position: absolute; left: 0; top: 0; pointer-events: none; z-index: 600; display: grid; place-items: center; font-size: 40px; line-height: 1; text-shadow: 0 0 2px #fff, 0 0 2px #fff, 0 0 5px #ff5fa2; transition: opacity .3s ease; }
+/* a faded outline of her, her hand, the ball or the castle, sitting where it has to go */
+.yd-ghost { pointer-events: none !important; opacity: 0; transition: opacity .45s ease, transform .35s ease; filter: grayscale(.3) brightness(1.15) drop-shadow(0 0 1.5px #ff5fa2) drop-shadow(0 0 1.5px #ff5fa2); }
+.yd-ghost, .yd-ghost * { animation: none !important; }
+.yd-ghost.in { opacity: .4; }
+.yd-ring.gone { opacity: 0; }
+.yd-hs { opacity: 0; transform: translateY(6px) scale(.7); transform-box: fill-box; transform-origin: 50% 100%; transition: opacity .4s ease, transform .4s cubic-bezier(.3, 1.5, .6, 1); }
+.yd-hs.on { opacity: 1; transform: none; }
+.tool.yd-gone { opacity: 0; transition: opacity .3s ease; pointer-events: none; }
+.yd-badge { transition: opacity .35s ease; }
 .yd-badge { position: absolute; width: 60px; height: 60px; margin: -30px 0 0 -30px; border-radius: 50%; background: #fff; border: 4px solid #ffb3d9; display: grid; place-items: center; font-size: 32px; line-height: 1; z-index: 550; cursor: pointer; box-shadow: 0 4px 10px rgba(120, 60, 140, .22); }
 .yd-badge .yd-ic { width: 42px; height: 42px; }
 .yd-badge.want { border-color: #ff4f8b; animation: ydwant .75s ease-in-out infinite; }
-.yd-badge.gone { display: none; }
+.yd-badge.gone { opacity: 0; pointer-events: none; }
 .yd-badge.door { background: #7cc8ff; border-color: #fff; color: #fff; }
 .yd-badge.door .ic { width: 62%; height: 62%; }
 @keyframes ydwant { 50% { transform: translateY(-10px) scale(1.16); } }
 .yd-ic { width: 1.1em; height: 1.1em; display: inline-block; vertical-align: -.2em; }
 .yd-em { z-index: 700 !important; }
 .yd-em.sm span { font-size: 26px; padding: 4px 10px; }
-.yd-done { position: absolute; right: calc(env(safe-area-inset-right) + 16px); bottom: calc(env(safe-area-inset-bottom) + 18px); width: 78px; height: 78px; border-radius: 50%; border: 5px solid #fff; background: #5fd38a; color: #fff; box-shadow: 0 6px 0 #33a862, 0 8px 18px rgba(40, 120, 70, .3); z-index: 20; display: none; padding: 0; cursor: pointer; }
-.yd-done.on { display: grid; place-items: center; }
+.yd-done { position: absolute; right: calc(env(safe-area-inset-right) + 16px); bottom: calc(env(safe-area-inset-bottom) + 18px); width: 78px; height: 78px; border-radius: 50%; border: 5px solid #fff; background: #5fd38a; color: #fff; box-shadow: 0 6px 0 #33a862, 0 8px 18px rgba(40, 120, 70, .3); z-index: 20; display: grid; place-items: center; padding: 0; cursor: pointer; opacity: 0; visibility: hidden; transform: scale(.6); transition: opacity .3s ease, transform .3s ease, visibility 0s linear .3s; }
+.yd-done.on { opacity: 1; visibility: visible; transform: none; transition: opacity .3s ease, transform .3s cubic-bezier(.3, 1.5, .6, 1); }
 .yd-done .ic { width: 64%; height: 64%; stroke-width: 3.6; }
 .yd-done.glowing { animation: ydwant .8s ease-in-out infinite; }
 .yd-done:active { transform: translateY(4px); box-shadow: 0 2px 0 #33a862; }
@@ -135,7 +141,6 @@
 @keyframes ydpat { 40% { transform: scale(1.08, .9); } }
 .yd-spade.tool { z-index: 30; }
 .yd-ring.grab { z-index: 620; }
-.yd-ring.grab::before { border: 4px dashed #ff5fa2; box-shadow: 0 4px 10px rgba(120, 60, 140, .25); background: rgba(255, 255, 255, .8); animation: none; }
 .yard .steps { gap: 5px; }
 .yard .steps i { width: 36px; height: 36px; font-size: 19px; }
 .yard .steps i.done::after { margin: 20px 0 0 20px; }
@@ -160,7 +165,6 @@
 @keyframes ydblow { to { transform: translateX(2px) scale(1.06); } }
 .lowfx .yd-bi, .lowfx .yd-bell svg, .lowfx .yd-fly i, .lowfx .yd-steam, .lowfx .yd-whistle.on { animation: none; }
 .lowfx .yd-fly { animation-duration: 22s; }
-.lowfx .yd-ring::before { animation: none; }
 .lowfx .yd-badge.want { animation: none; transform: scale(1.12); }
 `);
 
@@ -318,17 +322,43 @@
     const s = o.el.style; s.left = (o.x - o.ox) * k + 'px'; s.top = (o.y - o.oy) * k + 'px';
     s.width = o.w * k + 'px'; s.height = o.h * k + 'px'; s.transformOrigin = `${o.ox * k}px ${o.oy * k}px`;
   }
-  // a glowing ring that shows the next thing to touch
+  // a hand marker (✋) that shows the next thing to touch; it fades away rather than vanishing
   function ring(wx, wy, size = 70, cls = '') {
     const d = document.createElement('div'); d.className = 'yd-ring ' + cls; world.appendChild(d);
     const o = {
       el: d, x: wx, y: wy, size,
       at(x, y) { o.x = x; o.y = y; const sz = f1(Math.max(58, o.size * Math.min(1.1, k))), tf = `translate3d(${f1(x * k - sz / 2)}px,${f1(y * k - sz / 2)}px,0)`; if (sz !== o.sz) { o.sz = sz; d.style.width = d.style.height = sz + 'px'; } if (tf !== o.tf) { o.tf = tf; d.style.transform = tf; } return o; },
       show(on) { d.classList.toggle('gone', !on); },
-      kill() { d.remove(); rings.delete(o); },
+      kill() { rings.delete(o); clearTimeout(o.t); d.classList.add('gone'); setTimeout(() => d.remove(), 350); },
     };
     rings.add(o); return o.at(wx, wy);
   }
+  // a faded hand that waits where her hand has to go (fades in after half a second)
+  function handGhost(wx, wy) { const o = ring(wx, wy, 56, 'grab yd-ghost'); o.el.textContent = '✋'; o.t = setTimeout(() => o.el.classList.add('in'), 500); o.follow = T => o.at(T.x, T.y); return o; }
+  /* A faded copy of something (her, the ball) where it has to go. src() gives the element to copy,
+     place() gives { tf, z } in px. It is copied again after a resize so it keeps her size. */
+  const ghosts = new Set();
+  function ghost(src, place) {
+    const o = {
+      el: null, tf: '',
+      make() {
+        const d = src().cloneNode(true); d.classList.add('yd-ghost'); d.classList.remove('want', 'gone', 'mov');
+        d.querySelectorAll('.yd-hit, .yd-tag').forEach(n => n.remove()); delete d.dataset.eq; delete d.dataset.kid;
+        if (o.el) { if (o.el.classList.contains('in')) d.classList.add('in'); o.el.replaceWith(d); } else world.appendChild(d);
+        o.el = d; o.tf = ''; return o.at();
+      },
+      at() { const p = place(); if (p.tf !== o.tf) { o.tf = p.tf; o.el.style.transform = p.tf; } if (p.z) o.el.style.zIndex = p.z; return o; },
+      follow() { o.at(); },
+      show(on) { clearTimeout(o.t); o.el.classList.toggle('in', !!on); },
+      kill() { clearTimeout(o.t); ghosts.delete(o); const d = o.el; d.classList.remove('in'); setTimeout(() => d.remove(), 450); },
+    };
+    o.make(); ghosts.add(o); o.t = setTimeout(() => o.el.classList.add('in'), 500);
+    return o;
+  }
+  // her transform as if she stood (or sat, ay 345) at x, y
+  const kidTfAt = (kd, x, y, rot = 0, ay = 556) => `translate3d(${f1(x * k)}px,${f1(y * k)}px,0)` + (rot ? ` rotate(${f1(rot)}deg)` : '') + (ay !== 556 ? ` translateY(${f1((556 - ay) * K * k * (kd.sc || 1))}px)` : '');
+  const ghostKid = (kd, at) => ghost(() => kd.el, () => { const p = at(); return { tf: kidTfAt(kd, p.x, p.y, p.rot || 0, p.ay || 556), z: String(100 + Math.round(p.y / 2)) }; });
+  const ghostBall = at => ghost(() => BALL.part.el, () => { const p = at(); return { tf: `translate3d(${f1(p.x * k)}px,${f1(p.y * k)}px,0)`, z: '640' }; });
   const FLIES = [[640, 560, '#ff9fd0'], [1900, 520, '#a98bff'], [3150, 540, '#ffc94a'], [3650, 560, '#7cc8ff']];
   const flySvg = c => `<svg viewBox="-20 -20 40 40"><path d="M0,0 C-6,-18 -20,-16 -16,-4 C-14,4 -6,4 0,0 C-8,6 -14,16 -6,16 C-2,16 0,8 0,0 Z" fill="${c}" stroke="${O(c)}" stroke-width="1.6"/><path d="M0,0 C6,-18 20,-16 16,-4 C14,4 6,4 0,0 C8,6 14,16 6,16 C2,16 0,8 0,0 Z" fill="${c}" stroke="${O(c)}" stroke-width="1.6"/><path d="M0,-6 L0,10" stroke="#6b4a7a" stroke-width="3" stroke-linecap="round"/></svg>`;
   function placeBadge(b) { b.style.left = b._x * k + 'px'; b.style.top = b._y * k + 'px'; }
@@ -370,6 +400,7 @@
     world.style.width = W * k + 'px'; world.style.height = H * k + 'px';
     bgSvg.style.top = -SKY * k + 'px'; bgSvg.style.height = (H + SKY) * k + 'px';
     parts.forEach(placePart); rings.forEach(o => o.at(o.x, o.y));
+    ghosts.forEach(o => o.make());
     for (const id in EQ) placeBadge(EQ[id].el);
     FLIES.forEach(f => { f.el.style.left = f[0] * k + 'px'; f.el.style.top = f[1] * k + 'px'; f.el.style.width = f.el.style.height = Math.max(24, 34 * k) + 'px'; });
     allKids().forEach(kidLayout);
@@ -928,6 +959,7 @@
     const g = game; if (!g) return;
     game = null;
     g.rings.forEach(o => o.kill());
+    ghosts.forEach(o => o.kill());
     if (g.tool) { g.tool.remove(); g.tool = null; }
     EQ[g.eq].el.classList.remove('gone');
     doneBtn.classList.remove('on', 'glowing');
@@ -962,8 +994,10 @@
   /* Drag a hand (or her) from `from` towards `target` (both give world points). A dashed hand marker starts at her hand
      and follows the finger (floating above it on touch); she leans along as it goes. Done once it is ~80% of the way.
      A quick swipe the right way counts too, so nobody gets stuck. */
-  function* dragTo(g, from, target, onProg) {
-    const T0 = target(), tr = g.ring(T0.x, T0.y, 62), gr = g.ring(0, 0, 56, 'grab');
+  function* dragTo(g, from, target, onProg, ghostFn) {
+    const T0 = target(), gr = g.ring(0, 0, 56, 'grab');
+    // a faded copy of the result waits at the goal: her hand by default (or her, or the ball)
+    const tr = ghostFn ? ghostFn() : handGhost(T0.x, T0.y);
     gr.el.textContent = '✋';
     const F0 = from(); gr.at(F0.x, F0.y);
     const to = () => { const t = target(); return toStage(t.x, t.y); };
@@ -974,7 +1008,8 @@
     try {
       for (;;) {
         if (g.quit) return false;
-        const T = target();
+        const T = g.dragT = target();
+        tr.follow(T);
         if (g.inp.isDown && g.inp.cur) {
           const c = g.inp.cur;
           if (!st) { F = from(); st = { x: c.wx, y: c.wy, grab: Math.hypot((c.wx - F.x) * k, (c.wy - F.y) * k) < 70 }; TT.Act.unhint(); }
@@ -996,7 +1031,7 @@
         yield;
       }
       return ok;
-    } finally { TT.Act.unhint(); gr.kill(); tr.kill(); }
+    } finally { TT.Act.unhint(); gr.kill(); tr.kill(); g.dragT = null; }
   }
   // let the camera arrive before pointing at things
   function* settle() { for (let i = 0; i < 80 && Math.abs(camWant() - cam) > 3; i++) yield; }
@@ -1032,11 +1067,12 @@
         yield* settle();
         // a dashed hand rides on her seat: hold it, pull her back (up behind), let go
         const gr = g.ring(0, 0, 60, 'grab'); gr.el.textContent = '✋';
-        const tr = g.ring(0, 0, 62);
         const cap = () => Math.min(46, st.A + 10);
+        // a faded copy of her, swung back as high as this pull can go: the next height to reach
+        const tr = ghostKid(me, () => { const p = seatPos(st, cap()); return { x: p.x, y: p.y - 4, rot: cap(), ay: 345 }; });
         const backPt = () => { const p = seatPos(st, cap()); return { x: p.x, y: p.y - 24 }; };
         const seatPt = () => { const p = seatPos(st); return { x: p.x, y: p.y - 24 }; };
-        const hintIt = () => { if (done) return; const b = backPt(); tr.at(b.x, b.y); TT.Act.hint(gr.el, stage, () => toStage(b.x, b.y)); };
+        const hintIt = () => { if (done) return; const b = backPt(); tr.at(); TT.Act.hint(gr.el, stage, () => toStage(b.x, b.y)); };
         let idle = 0, laugh = 0, done = false, lvl = 0, held = false, lim = 0, tcap = 10;
         hintIt();
         for (;;) {
@@ -1044,7 +1080,7 @@
           const inp = g.inp;
           if (inp.isDown && inp.cur) {
             const c = inp.cur, s = seatPt();
-            if (!held && Math.hypot((c.rx - s.x) * k, (c.ry - s.y) * k) < 140) { held = true; lim = cap(); st.hold = st.r; TT.Act.unhint(); tr.show(false); Sfx.pop(); setExpr(me, 'happy'); }
+            if (!held && Math.hypot((c.rx - s.x) * k, (c.ry - s.y) * k) < 140) { held = true; lim = cap(); st.hold = st.r; TT.Act.unhint(); Sfx.pop(); setExpr(me, 'happy'); }
             if (held) {
               const want = clamp(Math.atan2(st.px - c.rx, Math.max(40, c.ry - st.py)) * 180 / Math.PI, -lim, lim);
               st.hold += (want - st.hold) * Math.min(1, DT * .02);
@@ -1052,7 +1088,7 @@
             }
           } else if (held) {
             // let go: she swings from where she was let go
-            held = false; const a = st.hold; st.hold = null; tr.show(true);
+            held = false; const a = st.hold; st.hold = null;
             if (Math.abs(a) > 5) {
               st.A = Math.max(st.A * .6, Math.abs(a)); st.ph = Math.sign(a) * Math.PI / 2;
               Sfx.whoosh(); Sfx.tone(380 + st.A * 15, .18, 'sine', .1, 0, 1.4);
@@ -1063,13 +1099,14 @@
             } else idle = 3500;
           }
           inp.taps.length = 0;
+          g.dragT = done ? null : backPt();
           if (!held) { const s = seatPt(); gr.at(s.x, s.y); } else { const p = seatPos(st, st.hold); gr.at(p.x, p.y - 24); }
           if (!held) st.A *= Math.pow(.99994, DT);
           if (st.A > 24) { laugh += DT; if (laugh > 2300) { laugh = 0; setExpr(me, 'giggle', 1100); giggle(); bubble(me, pick(['😆', '🤩', '😄']), false, 1100); } }
           if (lvl >= 5 && !done) { tReact('⭐', 'cheer'); later(1800, () => tReact('👏')); done = true; gr.show(false); tr.show(false); TT.Act.unhint(); TT.Needs.bump('fun', 6); g.won = true; if (g.partner) addPal(g.partner); Sfx.sparkle(); bubble(me, '🤩', false, 1500); doneBtn.classList.add('glowing'); TT.Act.hint(doneBtn, stage); }
           if (!held) idle += DT;
           if (!done && !held && idle > 6000) { idle = 0; hintIt(); tHelp(st.px, '✋↖️'); }
-          if (!done && !held && Math.abs(cap() - tcap) > 1) { tcap = cap(); const b = backPt(); tr.at(b.x, b.y); }
+          if (!done && !held && Math.abs(cap() - tcap) > 1) { tcap = cap(); tr.at(); }
           if (!held && idle > (done ? 6000 : 15000) && st.A < 9) break;   // slowed right down: time to hop off
           yield;
         }
@@ -1236,7 +1273,7 @@
         for (let n = 0; n < 5; n++) {
           // push off: drag her up, her end rises and the friend goes down
           const lo = ssSeat(-1, -SS.max), hi = ssSeat(-1, SS.max);
-          const ok = yield* dragTo(g, () => ({ x: lo.x, y: lo.y - 40 }), () => ({ x: hi.x, y: hi.y - 40 }), p => { SS.a = lerp(-SS.max, SS.max, p * .45); });
+          const ok = yield* dragTo(g, () => ({ x: lo.x, y: lo.y - 40 }), () => ({ x: hi.x, y: hi.y - 40 }), p => { SS.a = lerp(-SS.max, SS.max, p * .45); }, () => ghostKid(me, () => { const q = ssSeat(-1, SS.max); return { x: q.x, y: q.y, rot: SS.max * .3, ay: 345 }; }));
           if (!ok) return;
           boing(true); setExpr(me, 'happy', 1200);
           const a1 = SS.a; yield* tween(520, e => { SS.a = lerp(a1, SS.max, ease(e)); me.jy = Math.sin(e * Math.PI) * 12; });
@@ -1261,7 +1298,7 @@
         progress(['🌀', '🌀', '🌀']);
         RD.riders.push(rd); me.attach = rideAt(rd);
         yield* settle();
-        const rg = g.ring(RD.x + RD.r - 10, RD.y + 6, 64);
+        const rg = g.ring(RD.x + RD.r - 10, RD.y + 6, 60, 'grab'); rg.el.textContent = '✋';
         const hintTo = () => toStage(RD.x - RD.r + 20, RD.y + 20);
         TT.Act.hint(rg.el, stage, hintTo);
         let spun = 0, last = null, idle = 0, laugh = 0, wasSpin = false;
@@ -1298,7 +1335,11 @@
         progress(['⭐', '⭐', '⭐', '⭐', '⭐', '🏰']);
         yield* settle();
         let dig = 0, crumb = 0, patting = false, inHeap = false, pats = 0;
-        HEAP.el.innerHTML = `<svg viewBox="-75 -122 150 130">${heapSvg(0)}</svg>`; HEAP.set('scale(.12)');
+        // the castle is drawn once: each pat brings in its next piece. A faded full-size heap shows how big it will grow.
+        const hs = [0, 1, 2, 3].map(i => i ? heapSvg(i).slice(heapSvg(i - 1).length) : heapSvg(0));
+        HEAP.el.innerHTML = `<svg viewBox="-75 -122 150 130">${hs[0]}${hs.slice(1).map(m => `<g class="yd-hs">${m}</g>`).join('')}</svg>`; HEAP.set('scale(.12)');
+        const heapPart = () => { const d = document.createElement('div'); d.className = 'yd-part'; d.style.cssText = HEAP.el.style.cssText; d.innerHTML = `<svg viewBox="-75 -122 150 130">${heapSvg(0)}</svg>`; return d; };
+        let hg = ghost(heapPart, () => ({ tf: 'none', z: String(+HEAP.el.style.zIndex - 1) }));
         g.toolAt = [SD.x - 120, 548];
         const h0 = toStage(g.toolAt[0], g.toolAt[1]), scrub = TT.Act.scrubber();
         const opt = g.toolOpt = {
@@ -1331,12 +1372,14 @@
           idle += DT; if (idle > 6000) { idle = 0; TT.Act.hint(tool, stage, heapTo); tHelp(SD.x, '🏰'); }
           yield;
         }
-        HEAP.set('scale(1)'); setPose(me, null);
+        HEAP.set('scale(1)'); setPose(me, null); hg.kill();
         Sfx.pop(); bubble(me, '😃', false, 1000);
         // now pat it with the spade: bring it down on the heap, lift, and again
         while (tool.classList.contains('held')) { if (g.quit) return; yield; }   // let go of the spade first
         patting = true; tool.reset();
-        const rg = g.ring(SD.hx, SD.hy - 40, 76);
+        // now a faded finished castle waits on the heap
+        const castlePart = () => { const d = heapPart(); d.querySelector('svg').innerHTML = heapSvg(3); return d; };
+        hg = ghost(castlePart, () => ({ tf: 'none', z: String(+HEAP.el.style.zIndex + 1) }));
         const patTo = () => toStage(SD.hx, SD.hy - 40);
         TT.Act.hint(tool, stage, patTo);
         let done = 0; idle = 0;
@@ -1345,7 +1388,7 @@
           if (pats > done) {
             done++; idle = 0;
             tempPose(me, 'catch', 300); Sfx.tone(240, .08, 'triangle', .09); Sfx.tone(320 + done * 80, .12, 'sine', .07, .08);
-            HEAP.el.innerHTML = `<svg viewBox="-75 -122 150 130">${heapSvg(done)}</svg>`; act.step(3 + done);
+            const pc = HEAP.el.querySelectorAll('.yd-hs')[done - 1]; if (pc) pc.classList.add('on'); act.step(3 + done);
             HEAP.el.classList.remove('pat'); void HEAP.el.offsetWidth; HEAP.el.classList.add('pat');
             for (let j = 0; j < 3; j++) floaty('●', SD.hx + rand(-50, 50), SD.hy - rand(10, 40), 'crumb');
             if (done === 3) burst(SD.hx, SD.hy - 60, 12);
@@ -1354,7 +1397,7 @@
           idle += DT; if (idle > 6000) { idle = 0; TT.Act.hint(tool, stage, patTo); tHelp(SD.hx, '🏰'); }
           yield;
         }
-        rg.kill(); tool.remove(); g.tool = null; TT.Act.unhint();
+        hg.kill(); tool.classList.add('yd-gone'); setTimeout(() => tool.remove(), 320); g.tool = null; TT.Act.unhint();
         yield* cheer(g, '🏰');
       } finally { setPose(me, null); resetKid(me); }
     },
@@ -1371,7 +1414,7 @@
           const h = HOPS[i];
           // drag her onto the next glowing square, then she hops there
           const x0 = me.x;
-          const ok = yield* dragTo(g, () => ({ x: me.x, y: HOP_Y - 30 }), () => ({ x: h.x, y: HOP_Y - 30 }), p => { me.x = x0 + (h.x - x0) * p * .25; me.jy = p * 6; });
+          const ok = yield* dragTo(g, () => ({ x: me.x, y: HOP_Y - 30 }), () => ({ x: h.x, y: HOP_Y - 30 }), p => { me.x = x0 + (h.x - x0) * p * .25; me.jy = p * 6; }, () => ghostKid(me, () => ({ x: h.x, y: HOP_Y })));
           me.jy = 0; if (!ok) return;
           hopS(i);
           yield* jump(me, h.x, HOP_Y, 380, 34);
@@ -1412,7 +1455,7 @@
           if (g.quit) return;
           // pick it up: drag the ball up into her hands
           const b0 = { x: BALL.x, y: BALL.y };
-          const okc = yield* dragTo(g, () => b0, () => handsAt(me), q => { const h = handsAt(me); BALL.x = lerp(b0.x, h.x, q); BALL.y = lerp(b0.y, h.y, q); });
+          const okc = yield* dragTo(g, () => b0, () => handsAt(me), q => { const h = handsAt(me); BALL.x = lerp(b0.x, h.x, q); BALL.y = lerp(b0.y, h.y, q); }, () => ghostBall(() => handsAt(me)));
           if (!okc) return;
           BALL.held = me; bubble(me, '🙌', false, 1000); setExpr(me, 'happy', 900); giggle(); Sfx.pop();
           yield* wait(300);
@@ -1420,7 +1463,7 @@
           const okt = yield* dragTo(g, () => handsAt(me), () => { const a = handsAt(me), b = handsAt(P.kid); return { x: lerp(a.x, b.x, .4), y: lerp(a.y, b.y, .4) - 30 }; }, q => {
             if (!q) { BALL.held = me; return; }
             const a = handsAt(me), b = handsAt(P.kid); BALL.held = null; BALL.x = lerp(a.x, b.x, q * .3); BALL.y = lerp(a.y, b.y, q * .3) - q * 10;
-          });
+          }, () => ghostBall(() => handsAt(P.kid)));
           if (!okt) return;
           setPose(me, 'cheer'); Sfx.whoosh();
           yield* throwBall(null, P.kid, 800, 90);
@@ -1709,5 +1752,5 @@
   };
 
   // for tests and grown-ups poking at the console
-  TT.Yard = { toClient, game: () => game, me: () => me, teacher: () => teacher, whistle: () => blowWhistle(), friends: () => friends, start: startGame, EQ, SW, SS, RD, SD, BALL: () => BALL, k: () => k, cam: () => cam };
+  TT.Yard = { target: () => game && game.dragT ? toClient(game.dragT.x, game.dragT.y) : null, toClient, game: () => game, me: () => me, teacher: () => teacher, whistle: () => blowWhistle(), friends: () => friends, start: startGame, EQ, SW, SS, RD, SD, BALL: () => BALL, k: () => k, cam: () => cam };
 })(window.TT);

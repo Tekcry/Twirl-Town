@@ -241,12 +241,13 @@
   function castleArt(c) {
     if (!c) return '';
     const tw = c.towers.slice().sort((a, b) => a - b);
+    // every piece has a key so a new one can grow in while the rest stay put; water is set by opacity alone
     let s = '';
-    c.moat.forEach((m, i) => { if (m) s += L(moatSeg(i), '#c99a5a', 64) + L(moatSeg(i), '#b88a4a', 50); });
-    c.water.forEach((w, i) => { if (w > 0) s += L(moatSeg(i), '#5ab8f0', 44, `opacity="${Math.min(1, w).toFixed(2)}"`) + (w >= 1 ? L(moatSeg(i), '#bfeaff', 6, 'opacity=".8" stroke-dasharray="14 22"') : ''); });
-    for (let i = 0; i < tw.length - 1; i++) if (c.walls.has(tw[i] + '-' + tw[i + 1])) s += wallArt(tw[i], tw[i + 1]);
-    tw.forEach(i => { s += towerArt(SLOT_X[i]); });
-    c.decor.forEach(d => { s += `<g transform="translate(${d.x.toFixed(0)} ${d.y.toFixed(0)}) scale(${d.s || 1})">${DECOR[d.k](d.c)}</g>`; });
+    c.moat.forEach((m, i) => { if (m) s += `<g data-k="m${i}">${L(moatSeg(i), '#c99a5a', 64) + L(moatSeg(i), '#b88a4a', 50)}</g>`; });
+    c.moat.forEach((m, i) => { if (m) s += L(moatSeg(i), '#5ab8f0', 44, `class="bh-w" data-i="${i}" opacity="${Math.min(1, c.water[i]).toFixed(2)}"`) + L(moatSeg(i), '#bfeaff', 6, `class="bh-wr" data-i="${i}" stroke-dasharray="14 22" opacity="${c.water[i] >= 1 ? .8 : 0}"`); });
+    for (let i = 0; i < tw.length - 1; i++) if (c.walls.has(tw[i] + '-' + tw[i + 1])) s += `<g data-k="w${tw[i]}-${tw[i + 1]}">${wallArt(tw[i], tw[i + 1])}</g>`;
+    tw.forEach(i => { s += `<g data-k="t${i}">${towerArt(SLOT_X[i])}</g>`; });
+    c.decor.forEach(d => { s += `<g data-k="d${d.k}${d.x.toFixed(0)},${d.y.toFixed(0)}"><g transform="translate(${d.x.toFixed(0)} ${d.y.toFixed(0)}) scale(${d.s || 1})">${DECOR[d.k](d.c)}</g></g>`; });
     return s;
   }
 
@@ -266,12 +267,13 @@
     `<path d="M2300,700 L2360,670 M2620,760 L2700,720 M2980,700 L3060,660 M3300,780 L3380,740 M2800,650 L2840,632" stroke="#fff" stroke-width="7" stroke-linecap="round" opacity=".22"/></svg>` +
     `<div class="bh-surf"><svg class="bh-wv a" viewBox="0 0 3200 16" preserveAspectRatio="none"><path d="${wave(50, 64, 5)}" fill="none" stroke="#fff" stroke-width="3" opacity=".9"/></svg><svg class="bh-wv b" viewBox="0 0 3200 16" preserveAspectRatio="none"><path d="${wave(70, 46, 3)}" fill="none" stroke="#bfe8ff" stroke-width="2.5" transform="translate(0 3)"/></svg></div>` +
     `<div class="bh-front"></div>` +
-    `<div class="bh-flag f0"><div class="bh-fin">${flagArt}</div></div><div class="bh-flag f1"><div class="bh-fin">${flagArt}</div></div><div class="bh-flag f2"><div class="bh-fin">${flagArt}</div></div>` + `<div class="bh-signs"></div><div class="bh-cue"></div><div class="bh-fxl"></div><div class="bh-eml"></div></div>` +
+    `<div class="bh-flag f0"><div class="bh-fin">${flagArt}</div></div><div class="bh-flag f1"><div class="bh-fin">${flagArt}</div></div><div class="bh-flag f2"><div class="bh-fin">${flagArt}</div></div>` + `<div class="bh-signs"></div><div class="bh-swbar"><i></i><b>🛟</b></div><div class="bh-meter"><svg viewBox="-20 -20 40 40"><circle r="15" fill="rgba(255,255,255,.9)" stroke="#ffd6ec" stroke-width="6"/><circle class="bh-mfill" r="15" fill="none" stroke="#ff6fb5" stroke-width="6" stroke-linecap="round" pathLength="100" stroke-dasharray="100" stroke-dashoffset="100" transform="rotate(-90)"/></svg><b></b></div><div class="bh-cue"></div><div class="bh-fxl"></div><div class="bh-eml"></div></div>` +
     `<button class="bh-edge" aria-label="Go"><span class="bh-eic"></span><b></b></button>` +
     `<div class="bh-panel" hidden><div class="bh-pbody"></div></div>`;
   const $ = s => stage.querySelector(s);
   const cam = $('.bh-cam'), bgSvg = $('.bh-bg'), skyEl = $('.bh-sky'), foamEl = $('.bh-foam'), hglow = $('.bh-hglow'), doorEl = $('.bh-door');
   const siteEl = $('.bh-site'), castleEl = $('.bh-castle'), sprL = $('.bh-sprites'), waterEl = $('.bh-water'), surfEl = $('.bh-surf'), frontL = $('.bh-front');
+  const swbar = $('.bh-swbar'), swfill = swbar.querySelector('i'), meter = $('.bh-meter'), mfill = meter.querySelector('.bh-mfill');
   const signsL = $('.bh-signs'), cue = $('.bh-cue'), fxL = $('.bh-fxl'), emL = $('.bh-eml'), edgeBtn = $('.bh-edge'), panel = $('.bh-panel'), pbody = $('.bh-pbody');
 
   /* ---------- camera: world units to screen ---------- */
@@ -279,6 +281,23 @@
   const toStage = (x, y) => ({ x: camTx + (x - X0) * k, y: camTy + (y - Y0) * k });
   function toWorld(cx, cy) { const r = stage.getBoundingClientRect(); return { x: (cx - r.left - camTx) / k + X0, y: (cy - r.top - camTy) / k + Y0 }; }
   function pw(el, x, y, w, h) { el.style.left = ((x - X0) * k) + 'px'; el.style.top = ((y - Y0) * k) + 'px'; if (w != null) { el.style.width = (w * k) + 'px'; el.style.height = (h * k) + 'px'; } }
+  // a small ring that fills as she jumps waves or paddles, so progress always shows
+  let meterAt = null, meterT = 0;
+  function showMeter(p, emo, x, y, ms) {
+    if (x != null) { meterAt = [x, y]; pw(meter, x - 26, y - 26, 52, 52); }
+    if (emo != null && meter.lastChild.textContent !== emo) meter.lastChild.textContent = emo;
+    mfill.setAttribute('stroke-dashoffset', (100 - Math.max(0, Math.min(1, p)) * 100).toFixed(1));
+    meter.classList.add('on'); clearTimeout(meterT); if (ms) meterT = setTimeout(hideMeter, ms);
+  }
+  function hideMeter() { clearTimeout(meterT); meter.classList.remove('on'); }
+  // swimming out to the buoy: a bar over the water fills towards the ring at the buoy
+  let swP = '';
+  function swimBar() {
+    const on = zone === 'sea' && mode === 'swim' && swimDir > 0 && !seaDone.has('swim');
+    swbar.classList.toggle('on', on); if (!on) return;
+    const p = Math.max(0, Math.min(1, (me.x - SEA_MIN) / (BUOY_X - 70 - SEA_MIN))).toFixed(3);
+    if (p !== swP) { swP = p; swfill.style.transform = `scaleX(${p})`; }
+  }
   const onScreen = (x, pad = 30) => { const p = toStage(x, 0).x; return p > pad && p < stW - pad; };
 
   /* ---------- sprites: little SVG layers moved by transform ---------- */
@@ -631,7 +650,7 @@
     hglow.classList.toggle('on', !swim && wantSwim && !cur);
     if (!wantSwim || swim) hglow.classList.remove('on');
     signs.sea.classList.toggle('dim', !swim);
-    cam.classList.toggle('insea', zone === 'sea');
+    cam.classList.toggle('insea', zone === 'sea'); swimBar();
     if (!busy && ballState === 'mine') ball.el.classList.add('glow'); else ball.el.classList.remove('glow');
   }
 
@@ -699,6 +718,7 @@
     me.face = swimDir; moveTo(me, { x: nx, y: SWIMY, keepFace: true }, 460, 'swim', EZ.out).then(() => { if (me.pose === 'swim' && !dragMe) { me.pose = 'tread'; me.bob = 3; } });
     snd.stroke(); ripple(me.x + 30 * swimDir, .8);
     drop(me.x + 24 * swimDir, SURF - 6, 30 * swimDir, 24, 6, 450);
+    if (swimDir > 0 && !seaDone.has('swim')) { swP = Math.max(0, Math.min(1, (nx - SEA_MIN) / (BUOY_X - 70 - SEA_MIN))).toFixed(3); swfill.style.transform = `scaleX(${swP})`; }
     if (nx === goal) reachedEnd();
   }
   function reachedEnd() {
@@ -726,7 +746,7 @@
     ses.anim(ms, u => { me.y = y0 - h * 4 * u * (1 - u); }, EZ.lin).then(() => {
       jumping = false; me.y = SWIMY; me.pose = 'tread'; me.bob = 3; splash(me.x, good ? 4 : 1);
       if (good) bubble(me, '🤩'); else if (near) flash(me, 'giggle', 700);
-      if (near) { guardSay('👏', 'cheer', 1000); waveJumps++; if (waveJumps >= 3 && !seaDone.has('waves')) seaPlayed('waves'); }
+      if (near) { guardSay('👏', 'cheer', 1000); waveJumps++; if (!seaDone.has('waves')) showMeter(Math.min(1, waveJumps / 3), '🌊', me.x + 80, SWIMY - 190, 1800); if (waveJumps >= 3 && !seaDone.has('waves')) seaPlayed('waves'); }
       if (mode === 'swim' && !seaDone.has('swim')) showCue('lr', me.x, me.y - 160);
     });
     return true;
@@ -755,10 +775,12 @@
       me.x = clamp(me.x + 26 * Math.sign(dx), SEA_MIN + 20, SEA_MAX - 20);
       drop(me.x - 30 * me.face, SURF - 4, -30 * me.face, 26, 6, 460); snd.stroke();
       if (floatFlips % 2 === 0) { flash(me, 'giggle', 700); snd.giggle(); }
+      if (floatFlips <= 8) showMeter(floatFlips / 8, '🛟', me.x, FLOATY - 200, floatFlips >= 8 ? 1200 : 0);
       if (floatFlips === 8) { hideCue(); setExpr(me, null); seaPlayed('float'); bubble(me, '😌💖'); ses.later(() => { if (mode === 'float') me.pose = 'float'; }, 600); ses.later(() => { if (mode === 'float' && !busy && !cur) { leaveRing(); splash(me.x, 1); lastAct = now() - 3000; } }, 2200); }
     }
   }
   function leaveRing() {
+    hideMeter();
     if (me.ring === SEARING) { me.ring = null; ring.hide = false; ring.x = clamp(me.x + 70, SEA_MIN + 40, SEA_MAX); ring.y = SURF - 6; }
     setExpr(me, null); me.pose = 'tread'; drawActor(me); if (zone === 'sea') me.y = SWIMY;
     mode = 'swim';
@@ -912,16 +934,20 @@
     mv(e);
   }
   const GAMES = {};
+  let closeT = 0;
   function openGame(id) {
     const g = GAMES[id]; cur = g; g.over = false; TT.Act.unhint(); hideEdge(); hideCue();
-    panel.hidden = false; panel.className = 'bh-panel bh-g-' + id; pbody.innerHTML = '';
+    clearTimeout(closeT); panel.classList.remove('bh-out'); panel.hidden = false; panel.className = 'bh-panel bh-g-' + id; pbody.innerHTML = '';
     g.open(); geo(); g.layout(); requestAnimationFrame(() => { if (cur === g) { geo(); g.layout(); } });
     lastAct = now() - 2600; updateUI();
   }
   function closeGame() {
     if (!cur) return; const g = cur; cur = null; TT.Act.unhint();
     if (g.close) g.close();
-    pbody.innerHTML = ''; panel.hidden = true; updateUI();
+    // the close-up fades away over the beach instead of vanishing
+    panel.classList.add('bh-out'); clearTimeout(closeT);
+    closeT = setTimeout(() => { if (cur) return; pbody.innerHTML = ''; panel.hidden = true; panel.classList.remove('bh-out'); }, 320);
+    updateUI();
     if (g.after) g.after(); lastAct = now() - 2500;
   }
   function gameWon(g, ms = 2000) {
@@ -966,23 +992,38 @@
       const o = S().outfit;
       rrow.querySelectorAll('.bh-ri').forEach(el => el.classList.toggle('on', Object.values(o).includes(el.dataset.id)));
     }
+    /* A faded copy of her wearing the item sits right on her: before she has a swimsuit it shows the first one,
+       while an item is dragged it shows that one, stronger once it is over her. Same body, so only the item shows. */
+    let rprev = null, prevId = null;
+    function preview(id, cls) {
+      if (!rprev) return;
+      if (id !== prevId) {
+        prevId = id;
+        if (id) { const st = JSON.parse(JSON.stringify(myLook())), it = TT.ITEMS[id], o = st.outfit; if (it.cat === 'swim') { o.dress = id; o.top = null; o.bottom = null; } else o[it.slot] = id; rprev.innerHTML = TT.renderCharacter(st, { expr: happy ? 'happy' : null }); }
+      }
+      rprev.classList.remove('on', 'drag', 'near'); if (id && cls) rprev.classList.add(cls);
+    }
+    function restPreview() { if (cur === g && !TT.isSwim(S())) { const f = rrow.querySelector('.bh-ri.suit'); preview(f && f.dataset.id, 'on'); } else preview(prevId, null); }
+    function xfade() { const old = rchar.cloneNode(true); old.classList.remove('twirl'); old.classList.add('bh-xold'); old.style.translate = ''; rchar.after(old); setTimeout(() => old.remove(), 380); }
     function wear(id) {
       const it = TT.ITEMS[id], o = S().outfit;
       if (it.cat === 'swim') { o.dress = id; o.top = null; o.bottom = null; }
       else o[it.slot] = o[it.slot] === id ? null : id;
-      A.save(); happy = true; draw(); drawActor(me);
-      if (it.cat === 'swim') { rchar.classList.remove('twirl'); void rchar.getBoundingClientRect(); rchar.classList.add('twirl'); Sfx.sparkle(); Noise.burst(1800, .4, .03, .6); }
-      else Sfx.pop();
+      A.save(); happy = true; drawActor(me); preview(prevId, null);
+      // a swimsuit: she twirls and it is on by the time she turns side-on; anything else cross-fades
+      if (it.cat === 'swim') { rchar.classList.remove('twirl'); void rchar.getBoundingClientRect(); rchar.classList.add('twirl'); ses.later(() => { if (cur === g) draw(); }, 170); Sfx.sparkle(); Noise.burst(1800, .4, .03, .6); }
+      else { xfade(); draw(); Sfx.pop(); ses.later(restPreview, 450); }
       const r = rchar.getBoundingClientRect(); TT.sparkle(r.left + r.width / 2, r.top + r.height * .4, 14);
       if (it.cat === 'swim') armLeave();
       lastAct = now() - 2500;
     }
     g.open = () => {
-      pbody.innerHTML = `<div class="bh-rcurt l"></div><div class="bh-rcurt r"></div><div class="bh-rmirror"></div><svg class="bh-rchar" viewBox="40 16 220 566" preserveAspectRatio="xMidYMid meet"></svg>` +
+      pbody.innerHTML = `<div class="bh-rcurt l"></div><div class="bh-rcurt r"></div><div class="bh-rmirror"></div><svg class="bh-rchar" viewBox="40 16 220 566" preserveAspectRatio="xMidYMid meet"></svg><svg class="bh-rprev" viewBox="40 16 220 566" preserveAspectRatio="xMidYMid meet"></svg>` +
         `<div class="bh-rrow"></div><div class="bh-ghost" hidden></div>`;
+      rprev = pbody.querySelector('.bh-rprev'); prevId = null;
       rchar = pbody.querySelector('.bh-rchar'); rrow = pbody.querySelector('.bh-rrow'); ghost = pbody.querySelector('.bh-ghost');
       rrow.innerHTML = items().map(id => `<div class="bh-ri${TT.ITEMS[id].cat === 'swim' ? ' suit' : ' acc'}" data-id="${id}"><div class="bh-rpic">${TT.thumb(TT.drawItemFlat(TT.ITEMS[id]))}</div></div>`).join('');
-      happy = false; draw(); requestAnimationFrame(() => TT.fitThumbs(rrow));
+      happy = false; draw(); requestAnimationFrame(() => TT.fitThumbs(rrow)); restPreview();
       leaving = false; clearTimeout(leaveT);
       // dressed: drag her out through the curtain (or she goes on her own in a moment)
       rchar.addEventListener('pointerdown', e => {
@@ -1005,7 +1046,9 @@
         rdrag = { it, id: it.dataset.id, x: e.clientX, y: e.clientY, pid: e.pointerId, on: false, touch: e.pointerType === 'touch' };
         if (!rdrag.touch) e.preventDefault();
       });
-      const moveGhost = e => { const rr = pbody.getBoundingClientRect(), w = ghost.offsetWidth, h = ghost.offsetHeight; ghost.style.transform = `translate3d(${e.clientX - rr.left - w / 2}px,${e.clientY - rr.top - h / 2 - TT.lift(e)}px,0)`; rdrag.cx = e.clientX; rdrag.cy = e.clientY - TT.lift(e); };
+      const moveGhost = e => { const rr = pbody.getBoundingClientRect(), w = ghost.offsetWidth, h = ghost.offsetHeight; ghost.style.transform = `translate3d(${e.clientX - rr.left - w / 2}px,${e.clientY - rr.top - h / 2 - TT.lift(e)}px,0)`; rdrag.cx = e.clientX; rdrag.cy = e.clientY - TT.lift(e);
+        const r = rchar.getBoundingClientRect(), near = rdrag.cx > r.left + r.width * .12 && rdrag.cx < r.right - r.width * .12 && rdrag.cy > r.top && rdrag.cy < r.bottom;
+        if (near !== rdrag.near) { rdrag.near = near; rprev.classList.toggle('near', near); } };
       rrow.addEventListener('pointermove', e => {
         const d = rdrag; if (!d || e.pointerId !== d.pid) return;
         const dx = e.clientX - d.x, dy = e.clientY - d.y;
@@ -1013,7 +1056,7 @@
           if (d.touch ? (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) : Math.hypot(dx, dy) > 6) {
             d.on = true; const pc = d.it.querySelector('.bh-rpic'), r = pc.getBoundingClientRect();
             ghost.innerHTML = pc.innerHTML; ghost.style.width = r.width * 1.25 + 'px'; ghost.style.height = r.height * 1.25 + 'px'; ghost.hidden = false;
-            pc.classList.add('lifted'); Sfx.pop(); try { d.it.setPointerCapture(d.pid); } catch (_) { }
+            pc.classList.add('lifted'); Sfx.pop(); preview(d.id, 'drag'); try { d.it.setPointerCapture(d.pid); } catch (_) { }
           } else return;
         }
         e.preventDefault(); moveGhost(e);
@@ -1021,10 +1064,10 @@
       const end = (e, cancel) => {
         const d = rdrag; if (!d || e.pointerId !== d.pid) return; rdrag = null;
         d.it.querySelector('.bh-rpic').classList.remove('lifted'); ghost.hidden = true;
-        if (cancel) return;
+        if (cancel) { restPreview(); return; }
         if (!d.on) { if (Math.hypot(e.clientX - d.x, e.clientY - d.y) < 12) wear(d.id); return; }
         const r = rchar.getBoundingClientRect();
-        if (d.cx > r.left + r.width * .12 && d.cx < r.right - r.width * .12 && d.cy > r.top && d.cy < r.bottom) wear(d.id); else Sfx.whoosh();
+        if (d.cx > r.left + r.width * .12 && d.cx < r.right - r.width * .12 && d.cy > r.top && d.cy < r.bottom) wear(d.id); else { Sfx.whoosh(); restPreview(); }
       };
       rrow.addEventListener('pointerup', e => end(e, false));
       rrow.addEventListener('pointercancel', e => end(e, true));
@@ -1326,10 +1369,37 @@
     const neededWalls = () => { const t = sorted(), o = []; for (let i = 0; i < t.length - 1; i++) o.push(t[i] + '-' + t[i + 1]); return o; };
     const canFill = () => (c.phase === 'towers' || c.phase === 'walls') && c.walls.size === 0 && c.towers.length < 5;
     const freeSlots = () => SLOT_X.map((x, i) => i).filter(i => !c.towers.includes(i) && i !== c.downAt);
-    function redraw() {
+    // only on real changes (a tower, a wall, a dug bit, a decoration): new pieces grow in, old ones stay as they were
+    function redraw(quiet) {
+      const had = new Set([...layer.querySelectorAll('[data-k]')].map(e => e.dataset.k));
       layer.innerHTML = castleArt(c) + sorted().map(i => `<g class="bh-twr" data-t="${i}"><rect x="${SLOT_X[i] - 60}" y="${BASE_Y - 150}" width="120" height="150" fill="transparent"/></g>`).join('');
-      bsvg.querySelector('.bh-slots').innerHTML = (c.phase === 'towers' || (c.phase === 'walls' && canFill())) ? freeSlots().map(i => E(SLOT_X[i], BASE_Y - 4, 62, 20, 'rgba(255,255,255,.35)', '#ffffff', `stroke-width="5" stroke-dasharray="14 10" class="${c.bucket === 'flat' ? 'bh-slot on' : 'bh-slot'}"`)).join('') : '';
-      const pile = bsvg.querySelector('.bh-pile'); pile.style.display = canFill() ? '' : 'none';
+      if (had.size) layer.querySelectorAll('[data-k]').forEach(e => { if (!had.has(e.dataset.k) && !(quiet && quiet.has(e.dataset.k))) e.classList.add('bh-grow'); });
+      wEls = [...layer.querySelectorAll('.bh-w')]; wrEls = [...layer.querySelectorAll('.bh-wr')];
+      plan();
+      bsvg.querySelector('.bh-pile').classList.toggle('bh-pgone', !canFill());
+    }
+    let wEls = [], wrEls = [];
+    // pouring: only the water's opacity changes, bit by bit
+    function waterShow() {
+      wEls.forEach(el => { const o = Math.min(1, c.water[+el.dataset.i]).toFixed(2); if (el._o !== o) { el._o = o; el.setAttribute('opacity', o); } });
+      wrEls.forEach(el => { const o = c.water[+el.dataset.i] >= 1 ? '.8' : '0'; if (el._o !== o) { el._o = o; el.setAttribute('opacity', o); } });
+    }
+    /* Faded outlines of what comes next, drawn on the sand under the castle: towers on the free spots,
+       the walls between towers, the moat still to dig. They fade in after half a second and fade out once built. */
+    function plan() {
+      const slots = bsvg.querySelector('.bh-slots'), want = [];
+      if (c.phase === 'towers' || (c.phase === 'walls' && canFill())) freeSlots().forEach(i => want.push(['t' + i, towerArt(SLOT_X[i])]));
+      if (c.phase === 'walls' && c.towers.length >= 3) neededWalls().filter(w => !c.walls.has(w)).forEach(w => { const [a, b] = w.split('-').map(Number); want.push(['w' + w, wallArt(a, b)]); });
+      if (c.phase === 'moat') c.moat.forEach((m, i) => { if (!m) want.push(['m' + i, L(moatSeg(i), '#c99a5a', 64)]); });
+      if (c.phase === 'water') c.moat.forEach((m, i) => want.push(['v' + i, L(moatSeg(i), '#5ab8f0', 44)]));
+      const have = new Map([...slots.children].map(e => [e.dataset.k, e]));
+      want.forEach(([key, m]) => {
+        const e = have.get(key);
+        if (e) { have.delete(key); if (e.classList.contains('bye')) { clearTimeout(e._t); e.classList.remove('bye'); } return; }
+        const g2 = document.createElementNS(NS, 'g'); g2.setAttribute('class', 'bh-plan'); g2.dataset.k = key; g2.innerHTML = m; slots.appendChild(g2);
+      });
+      have.forEach(e => { if (e.classList.contains('bye')) return; e.classList.add('bye'); e._t = setTimeout(() => e.remove(), 400); });
+      slots.classList.toggle('ready', c.bucket === 'flat');
     }
     function setBucket() {
       bucket.innerHTML = bucketArt(c);
@@ -1349,25 +1419,30 @@
     function flipAt(s) {
       c.bucket = 'down'; c.downAt = s; snd.whoosh(); setBucket(); redraw();
       const x = SLOT_X[s];
-      downG.innerHTML = `<g class="bh-flip" style="transform-origin:${x}px ${BASE_Y - 75}px"><g class="bh-lift"><path d="M${x - 66},${BASE_Y} L${x + 66},${BASE_Y} L${x + 54},${BASE_Y - 150} L${x - 54},${BASE_Y - 150}Z" fill="#ff8fc7" stroke="#d0569a" stroke-width="6"/><rect x="${x - 72}" y="${BASE_Y - 14}" width="144" height="16" rx="8" fill="#ffb3d9" stroke="#d0569a" stroke-width="5"/>${L(`M${x - 50},${BASE_Y - 100} L${x + 50},${BASE_Y - 100} M${x - 46},${BASE_Y - 60} L${x + 46},${BASE_Y - 60}`, '#fff', 7, 'opacity=".55"')}<rect x="${x - 80}" y="${BASE_Y - 170}" width="160" height="190" fill="transparent"/></g></g>`;
+      downG.innerHTML = `<g class="bh-under" opacity="0">${towerArt(x)}</g><g class="bh-flip" style="transform-origin:${x}px ${BASE_Y - 75}px"><g class="bh-lift"><path d="M${x - 66},${BASE_Y} L${x + 66},${BASE_Y} L${x + 54},${BASE_Y - 150} L${x - 54},${BASE_Y - 150}Z" fill="#ff8fc7" stroke="#d0569a" stroke-width="6"/><rect x="${x - 72}" y="${BASE_Y - 14}" width="144" height="16" rx="8" fill="#ffb3d9" stroke="#d0569a" stroke-width="5"/>${L(`M${x - 50},${BASE_Y - 100} L${x + 50},${BASE_Y - 100} M${x - 46},${BASE_Y - 60} L${x + 46},${BASE_Y - 60}`, '#fff', 7, 'opacity=".55"')}<rect x="${x - 80}" y="${BASE_Y - 170}" width="160" height="190" fill="transparent"/></g></g>`;
       ses.later(() => { snd.pat(); const p = bp(x, BASE_Y); sand(p, 8); miniFace(me2, 'surprised', 600); }, 420);
     }
     // drag the upside-down bucket up off the sand: a tower!
     function liftDrag(e) {
       e.preventDefault(); TT.Act.unhint(); lastAct = now();
-      const r = pbody.getBoundingClientRect(), y0 = e.clientY, id = e.pointerId, lg = downG.querySelector('.bh-lift');
+      const r = pbody.getBoundingClientRect(), y0 = e.clientY, id = e.pointerId, lg = downG.querySelector('.bh-lift'), under = downG.querySelector('.bh-under');
       let up = 0;
-      const mv = ev => { if (ev.pointerId !== id) return; up = Math.max(0, y0 - ev.clientY); lg.style.transform = `translateY(${(-up * 1000 / G.B).toFixed(0)}px)`; lastAct = now(); void r; };
+      // the tower shows under the bucket as it comes up
+      const mv = ev => { if (ev.pointerId !== id) return; up = Math.max(0, y0 - ev.clientY); lg.style.transform = `translateY(${(-up * 1000 / G.B).toFixed(0)}px)`; if (under) under.setAttribute('opacity', Math.min(1, up / (G.B * .1)).toFixed(2)); lastAct = now(); void r; };
       const end = ev => {
         if (ev.pointerId !== id) return; window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', end); window.removeEventListener('pointercancel', end);
         if (up > G.B * .1) {
-          const s = c.downAt; c.towers.push(s); c.downAt = -1; c.bucket = 'empty'; c.fill = 0; c.pats = 0; downG.innerHTML = '';
+          const s = c.downAt; c.towers.push(s); c.downAt = -1; c.bucket = 'empty'; c.fill = 0; c.pats = 0;
+          // the bucket floats up and fades away, leaving the tower
+          if (under) under.remove();
+          lg.style.transition = 'transform .35s ease-out, opacity .35s ease-out'; lg.style.opacity = '0'; lg.style.transform = `translateY(${(-up * 1000 / G.B - 120).toFixed(0)}px)`;
+          const dg = downG.firstElementChild; setTimeout(() => { if (dg && dg.parentNode === downG && c.downAt < 0) dg.remove(); }, 380);
           snd.whoosh(); Sfx.sparkle(); const p = bp(SLOT_X[s], BASE_Y - 80); pop(p.x, p.y, 14);
           miniFace(me2, 'happy', 1200); miniHop(me2); miniSay(me2, c.towers.length >= 3 ? '🤩' : '😍');
           bucket.reset(); if (c.towers.length >= 3 && c.phase === 'towers') c.phase = 'walls';
-          redraw(); setBucket(); setSpade(); const t = layer.querySelector(`.bh-twr[data-t="${s}"]`); if (t) { t.classList.add('bh-popin'); }
+          redraw(new Set(['t' + s])); setBucket(); setSpade();
           lastAct = now() - 2500;
-        } else { lg.style.transition = 'transform .25s'; lg.style.transform = ''; setTimeout(() => { lg.style.transition = ''; }, 260); }
+        } else { lg.style.transition = 'transform .25s'; lg.style.transform = ''; if (under) under.setAttribute('opacity', '0'); setTimeout(() => { lg.style.transition = ''; }, 260); }
       };
       window.addEventListener('pointermove', mv); window.addEventListener('pointerup', end); window.addEventListener('pointercancel', end);
     }
@@ -1379,7 +1454,7 @@
       const mv = ev => {
         if (ev.pointerId !== id) return; lastAct = now();
         const b = pb({ x: ev.clientX - r.left, y: ev.clientY - r.top });
-        trail.setAttribute('d', `M${SLOT_X[wall.at]},${BASE_Y - 50} L${b.x.toFixed(0)},${b.y.toFixed(0)}`); trail.style.display = '';
+        trail.setAttribute('d', `M${SLOT_X[wall.at]},${BASE_Y - 50} L${b.x.toFixed(0)},${b.y.toFixed(0)}`); trail.style.opacity = '';
         const t = sorted(), k2 = t.indexOf(wall.at);
         [t[k2 - 1], t[k2 + 1]].forEach(n => {
           if (n == null || Math.abs(b.x - SLOT_X[n]) > 70 || Math.abs(b.y - (BASE_Y - 60)) > 140) return;
@@ -1391,7 +1466,7 @@
       };
       const endW = ev => {
         if (ev.pointerId !== id) return; window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', endW); window.removeEventListener('pointercancel', endW);
-        trail.style.display = 'none'; wall = null;
+        trail.style.opacity = '0'; wall = null;
         if (c.phase === 'walls' && c.walls.size && neededWalls().every(w => c.walls.has(w))) { miniSay(me2, '🏰'); Sfx.sparkle(); setPhase('moat'); spade.classList.add('glow'); }
       };
       window.addEventListener('pointermove', mv); window.addEventListener('pointerup', endW); window.addEventListener('pointercancel', endW);
@@ -1412,7 +1487,7 @@
         `<rect width="1000" height="200" fill="#bfe6ff"/><rect y="120" width="1000" height="90" fill="#5ab8f0"/><path d="M0,200 Q120,180 250,205 T500,200 T750,205 T1000,198 L1000,1000 L0,1000Z" fill="#fbe0a6"/>` +
         `<rect y="200" width="1000" height="800" fill="url(#bhDots)" opacity=".9"/><path class="bh-sfoam" d="M0,205 Q60,186 125,205 T250,205 T375,205 T500,205 T625,205 T750,205 T875,205 T1000,205" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round"/>` +
         `<g class="bh-slots"></g><g class="bh-pile">${P(`M${PILE.x - 150},${PILE.y + 70} Q${PILE.x - 110},${PILE.y - 70} ${PILE.x},${PILE.y - 80} Q${PILE.x + 110},${PILE.y - 70} ${PILE.x + 150},${PILE.y + 70}Z`, '#f2cc88', SANDD, 'stroke-width="5"')}${C(PILE.x - 40, PILE.y - 20, 5, '#e3bb72')}${C(PILE.x + 30, PILE.y, 5, '#e3bb72')}${C(PILE.x, PILE.y - 50, 4, '#fff6d8')}</g>` +
-        `<g class="bh-layer"></g><g class="bh-down"></g><path class="bh-trail" d="" fill="none" stroke="${SAND}" stroke-width="40" stroke-linecap="round" opacity=".8" style="display:none"/>` +
+        `<g class="bh-layer"></g><g class="bh-down"></g><path class="bh-trail" d="" fill="none" stroke="${SAND}" stroke-width="40" stroke-linecap="round" opacity=".8" style="opacity:0"/>` +
         `</svg></div>`;
       board = pbody.querySelector('.bh-board'); bsvg = board.querySelector('svg'); layer = bsvg.querySelector('.bh-layer'); downG = bsvg.querySelector('.bh-down'); trail = bsvg.querySelector('.bh-trail');
       me2 = mini();
@@ -1466,7 +1541,7 @@
         }
         wbucket.classList.toggle('tilt', hit);
         if (hit) {
-          redraw(); if (now() - pourT > 300) { pourT = now(); snd.pour(); }
+          waterShow(); if (now() - pourT > 300) { pourT = now(); snd.pour(); }
           if (Math.random() < .35) TT.floaty(pbody, '💧', p.x + rnd(-14, 14), p.y + 30, 'rain', 700);
           if (c.water.every(w => w >= 1)) { wbucket.classList.remove('tilt'); Sfx.sparkle(); miniFace(me2, 'happy', 1000); miniSay(me2, '🐚⭐', true, 2000); setPhase('decor'); }
         }
@@ -1899,6 +1974,7 @@
     }
     me.lift = jumping || zone !== 'sea' ? 0 : waveH(me.x);
     ring.lift = ring.hide || ring.drag ? 0 : waveH(ring.x); diveB.lift = waveH(diveB.x); buoy.lift = waveH(buoy.x);
+    swimBar();
     if (cue.classList.contains('on') && zone === 'sea') { const y = me.y - me.lift - (cue.classList.contains('up') ? 190 : 160); if (Math.abs(cue._x - me.x) > 2 || Math.abs(cue._y - y) > 2) { cue._x = me.x; cue._y = y; pw(cue, me.x - 45, y - 30, 90, 60); } }
     // swimming where her finger leads
     if (dragMe && zone === 'sea' && mode === 'swim' && !busy && !jumping) {
@@ -1941,6 +2017,7 @@
     STEP_IDS.forEach(id => { const [x, y] = SIGN[id]; signs[id].style.left = ((x - X0) * k) + 'px'; signs[id].style.top = ((y - Y0) * k) + 'px'; });
     actors.forEach(size); [ball, ring, buoy, diveB, maskSp, waveSp].forEach(size);
     if (cue.classList.contains('on')) pw(cue, cue._x - 45, cue._y - 30, 90, 60);
+    pw(swbar, SEA_MIN, SURF - 250, BUOY_X - 70 - SEA_MIN, 18); if (meterAt) pw(meter, meterAt[0] - 26, meterAt[1] - 26, 52, 52);
     camCur = null; cam._ty = null; frame(0, now());
     if (cur) layoutGame();
   }
@@ -1989,6 +2066,8 @@
   };
 
 
+  // for tests
+  TT.beachDebug = { busy: () => busy, go: id => goSpot(id), game: () => cur && cur.id, castle: () => castle, done: () => [...done], zone: () => zone, mode: () => mode, me: () => ({ x: me.x, y: me.y }), sea: () => [...seaDone], waveSoon: () => { nextWave = now(); }, wave: () => theWave, ring: () => ({ x: ring.x, y: ring.y }), mask: () => ({ x: maskSp.x, y: maskSp.y }), ball: () => ({ x: ball.x, y: ball.y }) };
   TT.css(`
 .act.beach .stage { background: #bfe6ff; }
 .beach .bh-sky { position: absolute; left: 0; right: 0; top: 0; z-index: 0; overflow: hidden; pointer-events: none; background: linear-gradient(#78c4ff, #bfe6ff 70%, #e8f7ff); }
@@ -2050,11 +2129,11 @@
 .beach .bh-sign.glow::after { animation: bhRing 1s ease-in-out infinite; }
 .beach .bh-ok { display: none; position: absolute; right: -6px; top: -6px; width: 26px; height: 26px; border-radius: 50%; background: #33b86b; color: #fff; box-shadow: 0 0 0 3px #fff; place-items: center; }
 .beach .bh-ok .ic { width: 70%; height: 70%; stroke-width: 4; }
-.beach .bh-sign.done .bh-ok { display: grid; }
+.beach .bh-sign.done .bh-ok { display: grid; animation: bhIn .35s ease-out; }
 @keyframes bhRing { 0%, 100% { opacity: .25; transform: scale(.92); } 50% { opacity: 1; transform: scale(1.08); } }
 @keyframes bhBob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
-.beach .bh-cue { z-index: 9; display: none; align-items: center; justify-content: center; color: #fff; background: rgba(217, 75, 151, .88); border-radius: 30px; box-shadow: 0 4px 0 rgba(150, 40, 100, .3); }
-.beach .bh-cue.on { display: flex; }
+.beach .bh-cue { z-index: 9; display: flex; opacity: 0; visibility: hidden; transition: opacity .3s ease, visibility 0s linear .3s; align-items: center; justify-content: center; color: #fff; background: rgba(217, 75, 151, .88); border-radius: 30px; box-shadow: 0 4px 0 rgba(150, 40, 100, .3); }
+.beach .bh-cue.on { opacity: 1; visibility: visible; transition: opacity .35s ease .5s, visibility 0s linear 0s; }
 .beach .bh-cue .ic { width: 42%; height: 70%; margin: 0; }
 .beach .bh-cue.lr .ic { animation: bhLR 1s ease-in-out infinite; }
 .beach .bh-cue.up { width: 60px !important; margin-left: 15px; }
@@ -2068,8 +2147,8 @@
 .beach .bh-fx.drop { width: 9px; height: 13px; background: #8fd6ff; border-radius: 50% 50% 50% 50% / 62% 62% 38% 38%; box-shadow: inset -2px -2px 0 rgba(255, 255, 255, .6); }
 .beach .bh-fx.sand { width: 8px; height: 8px; border-radius: 50%; background: #e8bf7a; }
 .beach .bh-fx.rip { width: 70px; height: 16px; border-radius: 50%; border: 3px solid rgba(255, 255, 255, .9); }
-.beach .bh-edge { position: absolute; top: 48%; right: 8px; z-index: 14; display: none; align-items: center; gap: 2px; height: 66px; padding: 0 12px 0 8px; border: none; border-radius: 33px; background: #ff6fb5; color: #fff; box-shadow: 0 5px 0 #d0569a, 0 8px 16px rgba(150, 40, 100, .25); font-size: 32px; }
-.beach .bh-edge.on { display: flex; }
+.beach .bh-edge { position: absolute; top: 48%; right: 8px; z-index: 14; display: flex; opacity: 0; visibility: hidden; transform: scale(.8); transition: opacity .3s ease, transform .3s ease, visibility 0s linear .3s; align-items: center; gap: 2px; height: 66px; padding: 0 12px 0 8px; border: none; border-radius: 33px; background: #ff6fb5; color: #fff; box-shadow: 0 5px 0 #d0569a, 0 8px 16px rgba(150, 40, 100, .25); font-size: 32px; }
+.beach .bh-edge.on { opacity: 1; visibility: visible; transform: none; transition: opacity .3s ease, transform .3s ease; }
 .beach .bh-edge.l { right: auto; left: 8px; }
 .beach .bh-edge .bh-eic { display: grid; animation: bhLR 1s ease-in-out infinite; }
 .beach .bh-edge .ic { width: 30px; height: 30px; stroke-width: 3.6; }
@@ -2077,6 +2156,16 @@
 /* close-ups */
 .beach .bh-panel { position: absolute; inset: 0; z-index: 30; background: linear-gradient(#fff4fa, #ffe6f3); overflow: hidden; touch-action: none; animation: bhIn .3s ease; }
 .beach .bh-panel[hidden] { display: none; }
+.beach .bh-panel.bh-out { opacity: 0; transition: opacity .3s ease; pointer-events: none; }
+.beach .bh-swbar { z-index: 8; border-radius: 9px; background: rgba(255, 255, 255, .75); box-shadow: 0 0 0 3px rgba(255, 255, 255, .5), inset 0 0 0 2px #bfe3fb; opacity: 0; transition: opacity .4s ease; pointer-events: none; }
+.beach .bh-swbar.on { opacity: 1; transition-delay: .3s; }
+.beach .bh-swbar i { position: absolute; inset: 3px; border-radius: 6px; background: linear-gradient(90deg, #ffb3d9, #ff6fb5); transform-origin: 0 50%; transform: scaleX(0); transition: transform .45s ease-out; }
+.beach .bh-swbar b { position: absolute; left: 100%; top: 50%; translate: -50% -50%; font-size: 28px; line-height: 1; font-weight: 400; }
+.beach .bh-meter { z-index: 11; opacity: 0; transform: scale(.7); transition: opacity .3s ease, transform .3s ease; pointer-events: none; }
+.beach .bh-meter.on { opacity: 1; transform: none; }
+.beach .bh-meter svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.beach .bh-mfill { transition: stroke-dashoffset .3s ease-out; }
+.beach .bh-meter b { position: absolute; inset: 0; display: grid; place-items: center; font-size: 20px; font-weight: 400; line-height: 1; }
 @keyframes bhIn { from { opacity: 0; transform: scale(.97); } }
 .beach .bh-pbody { position: absolute; inset: 0; }
 .beach .bh-board { position: absolute; border-radius: 26px; overflow: hidden; border: 4px solid #fff; box-shadow: 0 6px 18px rgba(120, 60, 140, .2); }
@@ -2087,7 +2176,9 @@
 .beach .bh-panel .tool:nth-of-type(2n) > svg { animation-delay: -1.3s; }
 .beach .bh-panel .tool.held > svg, .beach .bh-panel .tool.off > svg { animation: none; }
 .beach .bh-panel .tool > svg.wob, .beach .bh-panel .tool > svg.squeeze { animation: bhWob .35s ease; }
-.beach .tool.bh-gone { display: none !important; }
+.beach .tool { transition: opacity .3s ease; }
+.beach .tool.back { transition: transform .28s ease, opacity .3s ease; }
+.beach .tool.bh-gone { opacity: 0 !important; visibility: hidden; pointer-events: none !important; transition: opacity .3s ease, visibility 0s linear .3s; }
 .beach .tool.bh-fixed { pointer-events: none; }
 .beach .bh-shaker.tip > svg { animation: none; transform: rotate(150deg); }
 .beach .bh-wbucket > svg { transition: transform .2s; }
@@ -2109,7 +2200,8 @@
 /* ice cream */
 .beach .bh-icechar { position: absolute; left: 50%; top: 31%; width: 50%; height: 69%; overflow: visible; }
 .beach .bh-icb { position: absolute; z-index: 9; touch-action: none; will-change: transform; }
-.beach .bh-icb.bh-gone { display: none; }
+.beach .bh-icb { transition: opacity .3s ease; }
+.beach .bh-icb.bh-gone { opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .3s ease, visibility 0s linear .3s; }
 .beach .bh-icb .bh-in.wob { animation: bhWob .35s ease; }
 .beach .bh-icb.grab { cursor: grab; }
 .beach .bh-icb.glow:not(.bh-held) .bh-in { animation: bhBob 1s ease-in-out infinite; }
@@ -2122,6 +2214,17 @@
 .beach .bh-tub .bh-mound.dip { animation: bhWob .35s ease; }
 @keyframes bhWig { 0%, 100% { transform: scale(1, 1); } 50% { transform: scale(1.05, 1.09); } }
 /* sandcastle */
+.beach .bh-grow { transform-box: fill-box; transform-origin: 50% 100%; animation: bhGrow .4s ease-out; }
+.beach .bh-grow[data-k^="m"] { animation-name: bhFadeIn; }
+@keyframes bhGrow { from { opacity: 0; transform: scale(.85); } }
+@keyframes bhFadeIn { from { opacity: 0; } }
+.beach .bh-plan { opacity: .3; transition: opacity .4s ease; animation: bhPlanIn .45s ease-out .5s backwards; pointer-events: none; }
+.beach .bh-slots.ready .bh-plan { opacity: .45; }
+.beach .bh-plan.bye { opacity: 0 !important; }
+@keyframes bhPlanIn { from { opacity: 0; } }
+.beach .bh-pile { transition: opacity .4s ease; }
+.beach .bh-pile.bh-pgone { opacity: 0; pointer-events: none; }
+.beach .bh-trail { transition: opacity .25s ease; }
 .beach .bh-pile, .beach .bh-twr { transform-box: fill-box; transform-origin: 50% 100%; }
 .beach .bh-pile.wob { animation: bhWob .35s ease; }
 .beach .bh-slot { opacity: .6; }
@@ -2184,6 +2287,12 @@
 .beach .bh-rmirror { position: absolute; left: 50%; top: 4%; width: min(56%, 360px); height: 64%; transform: translateX(-50%); border-radius: 50% 50% 46% 46% / 40% 40% 30% 30%; background: linear-gradient(160deg, #ffffff, #e3f4ff); border: 10px solid #ffd24a; box-shadow: 0 0 0 5px #e0a526; }
 .beach .bh-rchar { position: absolute; left: 50%; top: 5%; width: min(60%, 380px); height: 63%; transform: translateX(-50%); overflow: visible; }
 .beach .bh-rchar.twirl { animation: bhTwirl .7s ease-in-out; }
+.beach .bh-rprev { position: absolute; left: 50%; top: 5%; width: min(60%, 380px); height: 63%; transform: translateX(-50%); overflow: visible; pointer-events: none; opacity: 0; transition: opacity .35s ease; }
+.beach .bh-rprev.on { opacity: .38; transition-delay: .5s; }
+.beach .bh-rprev.drag { opacity: .45; transition-delay: 0s; }
+.beach .bh-rprev.near { opacity: .7; transition-delay: 0s; }
+.beach .bh-xold { pointer-events: none; animation: bhXOut .35s ease forwards !important; }
+@keyframes bhXOut { to { opacity: 0; } }
 .beach .bh-rchar { touch-action: none; cursor: grab; }
 @keyframes bhTwirl { 0% { transform: translateX(-50%) scaleX(1); } 25% { transform: translateX(-50%) scaleX(.05); } 50% { transform: translateX(-50%) scaleX(-1); } 75% { transform: translateX(-50%) scaleX(.05); } 100% { transform: translateX(-50%) scaleX(1); } }
 .beach .bh-rrow { position: absolute; left: 0; right: 0; bottom: 0; height: 27%; display: flex; gap: 10px; align-items: center; padding: 0 14px; overflow-x: auto; overflow-y: hidden; touch-action: pan-x; background: rgba(255, 255, 255, .55); border-top: 4px solid #fff; scrollbar-width: none; }
@@ -2198,7 +2307,7 @@
 .beach .bh-ghost { position: absolute; left: 0; top: 0; z-index: 40; pointer-events: none; filter: drop-shadow(0 10px 8px rgba(90, 40, 110, .3)); will-change: transform; }
 .beach .bh-ghost[hidden] { display: none; }
 .beach .bh-ghost svg { width: 100%; height: 100%; overflow: visible; }
-.beach.land .bh-rchar, .beach.land .bh-rmirror { left: 40%; }
+.beach.land .bh-rchar, .beach.land .bh-rmirror, .beach.land .bh-rprev { left: 40%; }
 @media (max-width: 430px) { .act.beach .steps { gap: 3px; margin-left: 0; } .act.beach .steps i { width: 32px; height: 32px; font-size: 17px; } .act.beach .steps i.done::after { margin: 20px 0 0 20px; font-size: 11px; } }
 .lowfx .beach .bh-sun i, .lowfx .beach .bh-cloud, .lowfx .beach .bh-wv, .lowfx .beach .bh-foam svg, .lowfx .beach .bh-sign span, .lowfx .beach .bh-panel .tool > svg,
 .lowfx .beach .bh-mini .bh-in:not(.hop), .lowfx .beach .bh-shell .bh-in, .lowfx .beach .bh-tub.on .bh-mound, .lowfx .beach .bh-hide .h-a, .lowfx .beach .bh-sway, .lowfx .beach .bh-sfoam, .lowfx .beach .bh-rpic, .lowfx .beach .bh-gull svg { animation: none !important; }
