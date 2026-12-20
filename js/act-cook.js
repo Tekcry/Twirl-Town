@@ -264,6 +264,7 @@
     pin: () => `<svg viewBox="0 0 240 60">${orr(4, 22, 36, 16, 8, '#ff8fc7', 'stroke-width="3"')}${orr(200, 22, 36, 16, 8, '#ff8fc7', 'stroke-width="3"')}${orr(36, 6, 168, 48, 24, '#f2d2a6', 'stroke-width="3"')}${L('M52,16 L188,16', '#ffffff', 5, 'opacity=".6"')}</svg>`,
     ladle: col => `<svg viewBox="0 0 70 160">${orr(29, 2, 12, 100, 6, '#c9a7ff', 'stroke-width="3"')}${P('M8,110 Q8,150 35,152 Q62,150 62,110 Z', '#dfe5f1', '#9aa4bc', 'stroke-width="3"')}${col ? E(35, 112, 25, 6, col) : ''}${E(35, 110, 27, 7, 'none', '#9aa4bc', 'stroke-width="3"')}</svg>`,
     shaker: () => `<svg viewBox="0 0 70 100">${o('M14,30 L56,30 L58,92 Q35,98 12,92 Z', '#fff7d0')}${[[24, 50], [40, 62], [30, 76], [46, 82], [22, 64]].map(([x, y]) => R(x, y, 8, 4, 2, '#ffd24a')).join('')}${o('M12,14 Q35,4 58,14 L58,32 L12,32 Z', '#ffcf4a')}${[22, 30, 38, 46].map(x => C(x, 20, 2.2, '#b9850a')).join('')}${L('M18,38 L18,86', '#ffffff', 3, 'opacity=".7"')}</svg>`,
+    log: () => `<svg viewBox="0 0 130 64">${orr(14, 12, 104, 40, 20, '#c98a5a', 'stroke-width="3"')}${L('M30,24 Q60,20 92,26 M28,38 Q62,42 96,36', '#a8693f', 3)}${E(108, 32, 14, 19, '#f2c58e', '#a8693f', 'stroke-width="3"')}${E(108, 32, 7, 10, 'none', '#c98a5a', 'stroke-width="2.5"')}${P('M46,12 Q50,2 58,4 Q54,10 56,13Z', '#8be07a', '#5aa05a', 'stroke-width="2"')}</svg>`,
     peel: () => `<svg viewBox="0 0 160 240">${orr(68, 120, 24, 116, 10, '#d9a066', 'stroke-width="3"')}${o('M10,70 Q10,8 80,8 Q150,8 150,70 Q150,128 96,132 L64,132 Q10,128 10,70Z', '#f0c58e')}${L('M30,40 Q80,26 130,40', '#ffffff', 4, 'opacity=".45"')}</svg>`,
     whisk: () => `<svg viewBox="0 0 60 150">${orr(21, 2, 18, 62, 9, '#ff9fd0')}${orr(19, 58, 22, 9, 4, '#d9dfeb')}${['18', '11', '4'].map(rx => `<ellipse cx="30" cy="104" rx="${rx}" ry="42" fill="none" stroke="#aab4c8" stroke-width="3.4"/>`).join('')}${L('M26,10 L26,56', '#ffffff', 3, 'opacity=".5"')}</svg>`,
     spoon: () => `<svg viewBox="0 0 50 160">${orr(19, 2, 12, 110, 6, '#e8b070', 'stroke-width="3"')}${oe(25, 132, 17, 25, '#f0c58e')}${E(21, 126, 5, 10, '#ffffff', '', 'opacity=".4"')}</svg>`,
@@ -1060,7 +1061,7 @@
       const m = D.toStage(150, 192), last = it.bites >= N;
       if (E0.drink) { it.t.querySelector('.ck-ti').innerHTML = art(1 - it.bites / N); K.gulp(); TT.floaty(st, '💧', m.x + 20, m.y, 'pop', 600); D.mouth(.3); T.after(260, () => D.mouth(0)); }
       else { biteMark(it.t, it.bites); K.crunch(); crumbs(st, m.x, m.y + 8, E0.col, 6); D.mouth(1); }
-      if (last) { it.t.remove(); R0.tools = R0.tools.filter(t => t !== it.t); it.t = null; left--; sparkAt(st, m, 8); }
+      if (last) { R0.hold = false; it.t.remove(); R0.tools = R0.tools.filter(t => t !== it.t); it.t = null; left--; sparkAt(st, m, 8); }
       const after = () => {
         if (left <= 0) return celebrate();
         D.yum(last); T.after(700, () => { D.busy = false; guide(); });
@@ -1249,7 +1250,10 @@
     const ov = el(pizzaOvenSvg()), fire = np(fireSvg()), inov = np(''), ring = np(timerSvg(0, [.55, .8])), plate = el(plateSvg());
     fire.style.zIndex = 4; inov.style.zIndex = 5; ring.style.zIndex = 5; ov.style.zIndex = 2;
     inov.style.transformOrigin = '50% 100%'; inov.style.transform = 'scaleY(.36)';
-    let mouthB = null, state = 'ready', t0 = 0, f = 0, n = 0, said = {};
+    let mouthB = null, fireB = null, state = 'ready', f = 0, n = 0, heat = 0, said = {};
+    // the fire is only embers until she feeds it logs; the pizza bakes only while it is hot
+    const flames = () => { const sv = fire.firstElementChild; if (!sv) return; const k = clamp(heat / 2.2, 0, 1); sv.style.transition = 'transform .4s, opacity .4s'; sv.style.transformOrigin = '50% 100%'; sv.style.transform = `scale(${(.5 + .45 * k).toFixed(2)})`; sv.style.opacity = (.55 + .45 * k).toFixed(2); };
+    const fireTo = () => ({ x: fireB.x + fireB.w / 2, y: fireB.y + fireB.h * .4 });
     const peelHtml = withPizza => `<div class="ck-ti"><svg viewBox="0 0 160 240">${inner(ART.peel())}${withPizza ? `<g transform="translate(80 70) scale(.62) translate(-100 -100)">${pizzaG(z)}</g>` : ''}</svg></div>`;
     const pad = p => ({ x: p.x, y: p.y - peel.offsetHeight * .56 });
     const peelTo = () => ({ x: mouthB.x + mouthB.w / 2, y: mouthB.y + mouthB.h * .55 + peel.offsetHeight * .56 });
@@ -1258,25 +1262,43 @@
       move(p) { if (state === 'baking' && f >= .25 && inB(pad(p), mouthB, 14)) take(); },
       up(p) { if (state === 'ready' && inB(pad(p), mouthB, 30)) putIn(); return false; },
     });
+    const logT = tool({
+      html: `<div class="ck-ti">${ART.log()}</div>`, w: 130, h: 64, grab: [.5, .5], big: 1.1, cls: 'off',
+      up(p) { if (state === 'baking' && (inB(p, fireB, 40) || inB(p, mouthB, 20))) addLog(); return false; },
+    });
+    function addLog() {
+      heat = Math.min(heat + 3.4, 6); flames(); K.fire(); Sfx.whoosh();
+      const c = fireTo(); sparkAt(st, c, 10);
+      for (let i = 0; i < 3; i++) T.after(i * 120, () => puff(layer, c.x + rnd(-24, 24), c.y - 10, 'rgba(255,190,120,.8)', 22, 70));
+      fire.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.18,1.3)' }, { transform: 'scale(1)' }], { duration: 520, easing: 'ease-out' });
+      if (!said.l1) { said.l1 = 1; chef.happy('🔥😊'); }
+    }
     function putIn() {
-      state = 'baking'; peel.innerHTML = peelHtml(false); inov.innerHTML = pizzaSvg(z); Sfx.whoosh(); K.fire();
-      want(null); peel.classList.add('off');
-      chef.think('🍕⏳', 2400);
-      t0 = Date.now();
+      state = 'baking'; peel.innerHTML = peelHtml(false); inov.innerHTML = pizzaSvg(z); Sfx.whoosh();
+      chef.think('🪵🔥', 2400);
+      want(logT, fireTo);
+      let cold = 0;
       const iv = T.every(100, () => {
         if (state !== 'baking') { T.stop(iv); return; }
-        f = clamp((Date.now() - t0) / 9000, 0, 1); z.bake = f * 1.35;
-        ring.innerHTML = timerSvg(f, [.55, .8]);
-        if (n++ % 4 === 0) inov.innerHTML = pizzaSvg(z);
-        if (Math.random() < .07) K.fire();
-        if (Math.random() < .12) puff(layer, mouthB.x + mouthB.w * rnd(.3, .7), mouthB.y + 10, 'rgba(255,255,255,.7)', 26, 60);
-        if (f >= .25 && !said.a) { said.a = 1; peel.classList.remove('off'); chef.think('🔥❓', 2000); }
+        if (heat > 0) {
+          heat = Math.max(0, heat - .1); cold = 0;
+          f = clamp(f + .1 / 9, 0, 1); z.bake = f * 1.35;
+          ring.innerHTML = timerSvg(f, [.55, .8]);
+          if (n++ % 4 === 0) inov.innerHTML = pizzaSvg(z);
+          if (Math.random() < .07) K.fire();
+          if (Math.random() < .12) puff(layer, mouthB.x + mouthB.w * rnd(.3, .7), mouthB.y + 10, 'rgba(255,255,255,.7)', 26, 60);
+          if (n % 3 === 0) flames();
+        } else if (cold++ === 0) {
+          flames();
+          // fire went low before the pizza is ready: ask for another log
+          if (f < .55) { chef.think('🪵❓', 1800); want(logT, fireTo); }
+        }
         if (f >= .55 && !said.g) { said.g = 1; K.ding(); chef.think('🍕✨', 1800); want(peel, peelTo); }
         if (f >= .9 && !said.l) { said.l = 1; chef.giggle(); }
       });
     }
     function take() {
-      state = 'out'; inov.innerHTML = ''; peel.innerHTML = peelHtml(true); K.clunk();
+      state = 'out'; heat = 0; flames(); logT.classList.add('off'); inov.innerHTML = ''; peel.innerHTML = peelHtml(true); K.clunk();
       for (let i = 0; i < 5; i++) T.after(i * 150, () => puff(layer, mouthB.x + mouthB.w / 2 + rnd(-30, 30), mouthB.y + mouthB.h * .5, 'rgba(255,255,255,.85)', 34, 80));
       if (f < .55) { chef.happy('😊'); }
       else if (f <= .8) { chef.setExpr('love', 1600); chef.fx('bighop', 900); chef.say('🤩'); K.ding(); sparkAt(st, mid(mouthB), 18); }
@@ -1287,11 +1309,12 @@
       const w = G.work, ob = fitIn(sub(w, 0, 0, 1, .74), 300 / 260, .98, 0), vm = vmap(ob, 300, 260);
       box(ov, ob);
       const a = vm(92, 120), b = vm(208, 228); mouthB = { x: a.x, y: a.y, w: b.x - a.x, h: b.y - a.y };
-      const fa = vm(100, 150), fb2 = vm(200, 228); box(fire, { x: fa.x, y: fa.y, w: fb2.x - fa.x, h: fb2.y - fa.y });
+      const fa = vm(100, 150), fb2 = vm(200, 228); fireB = { x: fa.x, y: fa.y, w: fb2.x - fa.x, h: fb2.y - fa.y }; box(fire, fireB);
       const pw = mouthB.w * .8; box(inov, { x: mouthB.x + (mouthB.w - pw) / 2, y: mouthB.y + mouthB.h - pw - 4, w: pw, h: pw });
       box(ring, sq(vm(150, 76), ob.w * .2));
       box(plate, fitIn(sub(w, .15, .76, .7, .24), 200 / 88, .95));
-      shelf([peel]);
+      shelf([peel, logT]);
+      flames();
     };
     want(peel, peelTo);
     T.after(600, () => chef.think('🍕🔥', 2000));
@@ -2074,7 +2097,7 @@
       const sr = st.getBoundingClientRect(), c = e => { const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; };
       let to = cur && cur.to; if (typeof to === 'function') to = to();
       if (to instanceof Element) to = c(to); else if (to && typeof to.x === 'number') to = { x: to.x + sr.left, y: to.y + sr.top };
-      return { rec: R0.rec && R0.rec.emo, ph: R0.ph, done: !!R0.done, hold: R0.hold, cur: cur && cur.el.isConnected ? { eat: R0.station === 'table', at: c(cur.el), to: to || null, tool: cur.el.classList.contains('tool'), cls: cur.el.className } : null };
+      return { rec: R0.rec && R0.rec.emo, n: R0.rec ? R0.rec.phases.length : 0, ph: R0.ph, done: !!R0.done, hold: R0.hold, cur: cur && cur.el.isConnected ? { eat: R0.station === 'table', at: c(cur.el), to: to || null, tool: cur.el.classList.contains('tool'), cls: cur.el.className } : null };
     },
   };
 })(window.TT);
