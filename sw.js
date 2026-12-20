@@ -1,8 +1,8 @@
 /* Twirl Town service worker: caches the whole game so it plays offline. */
-const CACHE = 'twirltown-v3';
+const CACHE = 'twirltown-v4';
 const ASSETS = [
   './', 'index.html', 'manifest.webmanifest', 'css/style.css', 'fonts/Fredoka.woff2',
-  'js/util.js', 'js/wardrobe.js', 'js/character.js', 'js/house.js', 'js/houses.js', 'js/phone.js', 'js/ui.js', 'js/app.js', 'js/voice.js', 'js/buddy.js', 'js/games.js',
+  'js/util.js', 'js/wardrobe.js', 'js/character.js', 'js/house.js', 'js/houses.js', 'js/phone.js', 'js/ui.js', 'js/app.js', 'js/activity.js', 'js/town.js', 'js/act-bath.js', 'js/act-kitchen.js', 'js/act-bed.js', 'js/act-hair.js', 'js/act-beauty.js', 'js/voice.js', 'js/buddy.js', 'js/games.js',
   'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png', 'icons/apple-touch-icon.png',
 ];
 

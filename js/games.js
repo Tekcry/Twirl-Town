@@ -3,7 +3,7 @@
 (function (TT) {
   const Sfx = TT.Sfx, A = TT.App, S = A.S;
   const pick = a => a[Math.floor(Math.random() * a.length)];
-  const sec = A.shell('games', 'Games', '');
+  const sec = A.shell('games', '', '');
   sec.querySelector('.drawer').remove();
   const stage = sec.querySelector('.stage');
   stage.innerHTML = `<div class="g-pickr"></div><div class="g-play"></div>
@@ -14,10 +14,10 @@
   const name = () => S().buddy.name;
 
   const GAMES = [
-    { id: 'bubbles', icon: '🫧', name: 'Bubble Pop', col: 'b7', tip: 'Pop the bubbles!', best: v => v ? `Best: ${v} ⭐` : 'Tap to play!' },
-    { id: 'memory', icon: '🃏', name: 'Memory Match', col: 'b2', tip: 'Find the pairs!', best: v => v ? `Best: ${v} tries` : 'Tap to play!' },
-    { id: 'stars', icon: '🌟', name: 'Star Catcher', col: 'b6', tip: 'Catch the stars!', best: v => v ? `Best: ${v} ⭐` : 'Tap to play!' },
-    { id: 'copy', icon: '🎹', name: 'Copy Me', col: 'b3', tip: 'Copy the music!', best: v => v ? `Best: ${v} in a row` : 'Tap to play!' },
+    { id: 'bubbles', icon: '🫧', name: 'Bubble Pop', col: 'b7', tip: '🫧👉', best: v => v ? `Best: ${v} ⭐` : 'Tap to play!' },
+    { id: 'memory', icon: '🃏', name: 'Memory Match', col: 'b2', tip: '🃏🃏', best: v => v ? `Best: ${v} tries` : 'Tap to play!' },
+    { id: 'stars', icon: '🌟', name: 'Star Catcher', col: 'b6', tip: '⭐🙌', best: v => v ? `Best: ${v} ⭐` : 'Tap to play!' },
+    { id: 'copy', icon: '🎹', name: 'Copy Me', col: 'b3', tip: '🎹👂', best: v => v ? `Best: ${v} in a row` : 'Tap to play!' },
   ];
   function showPicker() {
     stop(); play.innerHTML = ''; play.classList.remove('show'); pickr.classList.add('show');
@@ -31,10 +31,10 @@
   function face(expr) { buddySvg.innerHTML = TT.renderCharacter(S(), { expr }); }
   function cheer(text, expr = 'happy', voice = true) {
     sayEl.textContent = text; sayEl.classList.add('show'); face(expr);
-    if (voice) TT.Voice.speak(text);
+    
     clearTimeout(sayT); sayT = setTimeout(() => { sayEl.classList.remove('show'); face(null); }, 2200);
   }
-  const PRAISE = ['Wow!', 'Amazing!', 'You\'re a star!', 'Super!', 'Yay!', 'Brilliant!', 'Go go go!'];
+  const PRAISE = ['🤩', '🌟', '👏', '🥳', '💖', '🙌', '😍'];
 
   /* ---------- shared game frame ---------- */
   let cur = null, raf = 0, timers = [];
@@ -55,13 +55,13 @@
     TT.buddyBump && TT.buddyBump('fun', 20);
     const area = play.querySelector('.g-area');
     const ov = document.createElement('div'); ov.className = 'g-end';
-    ov.innerHTML = `<div class="g-endbox"><div class="g-big">${isBest ? '🏆' : '🌟'}</div><h3>${line}</h3>${isBest ? '<p>New best!</p>' : ''}<div class="g-btns"><button class="hbtn b7 again">🔁 Again</button><button class="hbtn b2 other">🎮 Games</button></div></div>`;
+    ov.innerHTML = `<div class="g-endbox"><div class="g-big">${isBest ? '🏆' : '🌟'}</div><h3>${line}</h3><div class="g-btns"><button class="hbtn b7 again" aria-label="Again">🔁</button><button class="hbtn b2 other" aria-label="Games">🎮</button></div></div>`;
     area.appendChild(ov);
     ov.querySelector('.again').addEventListener('click', () => { Sfx.pop(); start(g.id); });
     ov.querySelector('.other').addEventListener('click', () => { Sfx.pop(); showPicker(); });
     Sfx.sparkle(); const r = area.getBoundingClientRect();
     for (let i = 0; i < 5; i++) later(() => TT.sparkle(r.left + Math.random() * r.width, r.top + Math.random() * r.height * .6, 12), i * 200);
-    cheer(isBest ? 'A new best! You\'re amazing!' : pick(['Great job!', 'Well done!', 'That was fun!']), 'love');
+    cheer(isBest ? '🏆🤩' : pick(['🥳', '👏😊', '🌟']), 'love');
   }
   function countdown(area, then) {
     const c = document.createElement('div'); c.className = 'g-count'; area.appendChild(c);
@@ -102,7 +102,7 @@
       list.forEach(o => { o.y -= o.v * dt; o.w += dt * 2; o.el.style.transform = `translate(${o.x + Math.sin(o.w) * 14}px, ${o.y}px)`; });
       list = list.filter(o => { if (o.y < -o.s - 10) { o.el.remove(); return false; } return true; });
       hud(`⭐ ${score} · ⏱️ ${Math.max(0, Math.ceil(left))}`);
-      if (left <= 0) { running = false; return finish(g, score, `You popped ${score} stars' worth!`, (a, b) => a > (b || 0)); }
+      if (left <= 0) { running = false; return finish(g, score, `⭐ ${score}`, (a, b) => a > (b || 0)); }
       raf = requestAnimationFrame(loop);
     }
     countdown(area, () => { running = true; raf = requestAnimationFrame(loop); });
@@ -126,7 +126,7 @@
       if (deck[a.dataset.i] === deck[b.dataset.i]) {
         found++; later(() => { a.classList.add('done'); b.classList.add('done'); Sfx.sparkle(); const r = b.getBoundingClientRect(); TT.sparkle(r.left + r.width / 2, r.top + r.height / 2, 10); }, 250);
         if (found < pairs) cheer(pick(PRAISE), 'happy', found % 2 === 0);
-        else later(() => finish(g, tries, `All pairs found in ${tries} tries!`, (x, y) => !y || x < y), 900);
+        else later(() => finish(g, tries, `🃏 ${tries}`, (x, y) => !y || x < y), 900);
       } else {
         lock = true; later(() => { a.classList.remove('up'); b.classList.remove('up'); lock = false; Sfx.tone(300, .1, 'triangle', .05); }, 900);
       }
@@ -163,14 +163,14 @@
         if (it.y > catchY && it.y < catchY + 60 && Math.abs(it.x * W() - x * W()) < mw * .55) {
           const r = it.el.getBoundingClientRect(); it.el.remove();
           if (it.k[1]) { score += it.k[1]; Sfx.tone(700 + it.k[1] * 200, .1, 'sine', .12, 0, 1.6); TT.sparkle(r.left + 20, r.top + 20, 6 + it.k[1] * 3); if (score % 15 < it.k[1]) cheer(pick(PRAISE), 'happy', false); }
-          else { slow = 1.2; Sfx.tone(200, .2, 'triangle', .07, 0, .6); cheer('Oops, rain! Brrr!', 'surprised', false); }
+          else { slow = 1.2; Sfx.tone(200, .2, 'triangle', .07, 0, .6); cheer('🌧️😮', 'surprised', false); }
           return false;
         }
         if (it.y > H() + 40) { it.el.remove(); return false; }
         return true;
       });
       hud(`⭐ ${score} · ⏱️ ${Math.max(0, Math.ceil(left))}`);
-      if (left <= 0) { running = false; return finish(g, score, `You caught ${score} stars!`, (a, b) => a > (b || 0)); }
+      if (left <= 0) { running = false; return finish(g, score, `⭐ ${score}`, (a, b) => a > (b || 0)); }
       raf = requestAnimationFrame(loop);
     }
     countdown(area, () => { running = true; raf = requestAnimationFrame(loop); });
@@ -186,15 +186,15 @@
     const flash = i => { const p = pads[i]; p.classList.add('lit'); Sfx.tone(PADS[i][2], .32, 'triangle', .14); later(() => p.classList.remove('lit'), 330); };
     function round() {
       seq.push(Math.floor(Math.random() * 4)); pos = 0; input = false;
-      hud(`Round ${seq.length}`); msg.textContent = '👀 Watch and listen...';
+      hud(`Round ${seq.length}`); msg.textContent = '👀👂';
       const gap = Math.max(380, 700 - seq.length * 25);
       seq.forEach((s, i) => later(() => flash(s), 700 + i * gap));
-      later(() => { input = true; msg.textContent = '👆 Your turn!'; }, 700 + seq.length * gap);
+      later(() => { input = true; msg.textContent = '👆😊'; }, 700 + seq.length * gap);
     }
     area.querySelector('.cm').addEventListener('pointerdown', e => {
       const p = e.target.closest('.cm-p'); if (!p || !input) return;
       const i = +p.dataset.p; flash(i);
-      if (i !== seq[pos]) { input = false; const n = seq.length - 1; later(() => finish(g, n, n ? `You remembered ${n} in a row!` : 'Good try! Have another go!', (a, b) => a > (b || 0)), 500); return; }
+      if (i !== seq[pos]) { input = false; const n = seq.length - 1; later(() => finish(g, n, n ? `🎹 ${n}` : '😊👍', (a, b) => a > (b || 0)), 500); return; }
       pos++;
       if (pos === seq.length) { input = false; msg.textContent = pick(['🎉 Yes!', '✨ Perfect!', '🌟 Great!']); if (seq.length % 3 === 0) cheer(pick(PRAISE), 'happy', false); later(round, 900); }
     });
@@ -202,7 +202,7 @@
   }
 
   A.SCENES.games = {
-    enter() { showPicker(); later(() => cheer(`Pick a game, let's play!`, 'happy'), 300); },
+    enter() { showPicker(); later(() => cheer('🎮😊', 'happy'), 300); },
     leave() { stop(); TT.Voice.stop(); },
     render() { face(null); },
   };

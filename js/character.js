@@ -191,34 +191,47 @@
   }
 
   /* ---------------- whole character ---------------- */
-  TT.renderCharacter = function (S, opt = {}) {
+  const PANTS = { jeans: 1, leggings: 1, shorts: 1, flares: 1, joggers: 1, overalls: 1 };
+  function parts(S, opt) {
     const sk = S.skin, d = shade(sk, -0.22), o = S.outfit;
     const get = slot => TT.drawItem(o[slot] && TT.ITEMS[o[slot]]);
     const dress = get('dress');
-    let s = '';
-    s += get('back')[0];
-    s += TT.hairBack(S.hair.style, S.hair.color);
-    // legs + feet
-    s += SYM(P('M114,332 L148,332 L146,440 L143,541 L125,541 L121,440 Z', sk, d) + E(131, 547, 15, 8, sk, d));
-    // neck + torso
-    s += P('M138,186 L162,186 L163,222 Q150,228 137,222 Z', sk, d);
-    s += P('M112,226 Q150,212 188,226 L183,300 L190,340 L110,340 L117,300 Z', sk, d);
-    // base leotard so nobody is ever without clothes
-    s += P('M116,240 L120,218 L128,218 Q150,238 172,218 L180,218 L184,240 L183,300 L189,338 Q170,336 150,352 Q130,336 111,338 L117,300 Z', '#fde3f1', '#e7b6cf');
-    s += get('socks')[0] + get('shoes')[0];
-    s += get('bottom')[0];
-    s += dress[0];
-    // arms
-    s += SYM(`<path d="M115,232 Q99,290 90,340" fill="none" stroke="${d}" stroke-width="22.4" stroke-linecap="round"/><path d="M115,232 Q99,290 90,340" fill="none" stroke="${sk}" stroke-width="18"/>`);
-    s += get('top')[0] + dress[1] + get('jacket')[0];
-    s += smallHands(S);
-    s += get('neck')[0] + get('hand')[0];
-    s += TT.face(S, opt.expr);
-    s += TT.hairFront(S.hair.style, S.hair.color);
-    s += get('hairacc')[0];
-    s += get('hat')[0];
-    s += get('eyewear')[0];
-    return `<g class="char">${s}</g>`;
+    const bi = o.bottom && TT.ITEMS[o.bottom];
+    const p = {};
+    p.pre = get('back')[0] + TT.hairBack(S.hair.style, S.hair.color);
+    p.legs = SYM(P('M114,332 L148,332 L146,440 L143,541 L125,541 L121,440 Z', sk, d) + E(131, 547, 15, 8, sk, d));
+    p.torso = P('M138,186 L162,186 L163,222 Q150,228 137,222 Z', sk, d) + P('M112,226 Q150,212 188,226 L183,300 L190,340 L110,340 L117,300 Z', sk, d) +
+      // base leotard so nobody is ever without clothes
+      P('M116,240 L120,218 L128,218 Q150,238 172,218 L180,218 L184,240 L183,300 L189,338 Q170,336 150,352 Q130,336 111,338 L117,300 Z', '#fde3f1', '#e7b6cf');
+    p.feet = get('socks')[0] + get('shoes')[0];
+    p.bottom = get('bottom')[0];
+    p.pants = !!(bi && PANTS[bi.shape]);
+    p.post = dress[0] +
+      SYM(`<path d="M115,232 Q99,290 90,340" fill="none" stroke="${d}" stroke-width="22.4" stroke-linecap="round"/><path d="M115,232 Q99,290 90,340" fill="none" stroke="${sk}" stroke-width="18"/>`) +
+      get('top')[0] + dress[1] + get('jacket')[0] + smallHands(S) + get('neck')[0] + get('hand')[0] +
+      TT.face(S, opt.expr) + TT.hairFront(S.hair.style, S.hair.color) + get('hairacc')[0] + get('hat')[0] + get('eyewear')[0];
+    return p;
+  }
+  TT.renderCharacter = function (S, opt = {}) {
+    const p = parts(S, opt);
+    return `<g class="char">${p.pre + p.legs + p.torso + p.feet + p.bottom + p.post}</g>`;
+  };
+  // the same character with legs that can step: pose it with TT.poseRig
+  TT.renderRig = function (S, opt = {}, uid = 'rig') {
+    const p = parts(S, opt);
+    const clips = `<clipPath id="${uid}U"><rect x="-200" y="-300" width="700" height="645"/></clipPath><clipPath id="${uid}L"><rect x="-200" y="345" width="350" height="500"/></clipPath><clipPath id="${uid}R"><rect x="150" y="345" width="350" height="500"/></clipPath>`;
+    const swing = p.legs + p.feet + (p.pants ? p.bottom : '');
+    return `<g class="char rig">${clips}${p.pre}<g clip-path="url(#${uid}U)">${p.legs + p.feet}</g>${p.torso}` +
+      `<g class="legL"><g clip-path="url(#${uid}L)">${swing}</g></g><g class="legR"><g clip-path="url(#${uid}R)">${swing}</g></g>` +
+      (p.pants ? `<g clip-path="url(#${uid}U)">${p.bottom}</g>` : p.bottom) + p.post + `</g>`;
+  };
+  // phase: walking cycle in radians; amount 0 = standing still
+  TT.poseRig = function (root, phase, amount = 1) {
+    if (!root) return;
+    const a = Math.sin(phase) * 13 * amount;
+    const l = root.querySelector('.legL'), r = root.querySelector('.legR');
+    if (l) l.setAttribute('transform', `rotate(${a.toFixed(1)} 131 345)`);
+    if (r) r.setAttribute('transform', `rotate(${(-a).toFixed(1)} 169 345)`);
   };
 
   // head only (for salon thumbnails etc.)

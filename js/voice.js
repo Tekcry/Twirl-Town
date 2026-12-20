@@ -46,27 +46,10 @@
     setMouth,
     get busy() { return !!(TT.Voice.talkBack && TT.Voice.talkBack.playing); },
     // say something out loud; calls done() when finished
+    // she doesn't talk out loud: her mouth just moves for a moment
     speak(text, done) {
-      const id = ++speakId; TT.Voice.speaking = true;
-      const finish = () => { if (id !== speakId) return; TT.Voice.speaking = false; flap(false); done && done(); };
-      const plain = text.replace(/[\u{1F000}-\u{1FFFF}\u2600-\u27BF\uFE0F\u200D]/gu, '').trim();
-      if (!Sfx.on || !plain) { setTimeout(finish, 900 + text.length * 30); return; }
-      if (voice && 'speechSynthesis' in window) {
-        try {
-          speechSynthesis.cancel();
-          const u = new SpeechSynthesisUtterance(plain);
-          u.voice = voice; u.pitch = 1.75; u.rate = 1.04; u.volume = 1;
-          let started = false;
-          u.onstart = () => { started = true; flap(true); };
-          u.onend = u.onerror = finish;
-          speechSynthesis.speak(u);
-          // some devices never start: fall back to babble
-          setTimeout(() => { if (!started && id === speakId) { speechSynthesis.cancel(); flap(true); setTimeout(finish, babble(plain)); } }, 1200);
-          setTimeout(finish, 2500 + plain.length * 110);
-          return;
-        } catch (e) { /* fall through to babble */ }
-      }
-      flap(true); setTimeout(finish, babble(plain));
+      const id = ++speakId; TT.Voice.speaking = false;
+      flap(true); setTimeout(() => { if (id !== speakId) return; flap(false); done && done(); }, 650);
     },
     stop() { speakId++; TT.Voice.speaking = false; flap(false); try { 'speechSynthesis' in window && speechSynthesis.cancel(); } catch (e) { } },
   };

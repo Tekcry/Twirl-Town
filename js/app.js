@@ -14,7 +14,8 @@
       makeup: { shadow: null, blush: null, lips: null, lashes: 'natural', sticker: null },
       nails: { shape: 'round', list: [0, 1, 2, 3, 4].map(() => ({ c: '#ff8fc7', art: null, gem: null })) },
       outfit: { top: 'top_tee_0', bottom: 'bottom_skater_0', dress: null, jacket: null, shoes: 'shoes_sneaker_0', socks: 'socks_ankle_0', hat: null, neck: null, hand: null, eyewear: null, back: null, hairacc: 'hairacc_bow_0' },
-      buddy: { name: 'Bella', needs: { food: 70, clean: 80, energy: 85, fun: 60 }, t: 0, bg: 0, voice: 'squeaky', met: 0 },
+      buddy: { name: 'Bella', t: 0, bg: 0, voice: 'squeaky', met: 0 },
+      needs: { food: 55, clean: 50, teeth: 35, energy: 80, fun: 60, t: 0 },
       games: { bubbles: 0, memory: 0, stars: 0, copy: 0 },
       houseId: 'family',
       houses: Object.fromEntries(TT.HOUSE_ORDER.map(id => [id, TT.HOUSES[id].make()])),
@@ -33,6 +34,7 @@
         const saved = JSON.parse(raw);
         // saves from before there were several houses: the old house becomes the Family Home
         if (saved.house && !saved.houses) { saved.houses = { family: saved.house }; delete saved.house; }
+        if (saved.buddy && saved.buddy.needs && !saved.needs) saved.needs = Object.assign({ teeth: 40 }, saved.buddy.needs);
         S = merge(defaults(), saved);
       }
     } catch (e) { /* storage blocked or broken: play without saving */ }
@@ -54,14 +56,15 @@
 
   /* ================= scene shell ================= */
   const SCENES = {};
+  const BACK = { wardrobe: 'house', makeup: 'house', buddy: 'house', hair: 'town', nails: 'town', phone: 'town', games: 'town', house: 'home', town: 'house' };
   function shell(id, title, extraBtns = '') {
     const sec = document.createElement('section');
     sec.className = 'scene play ' + id; sec.id = 's-' + id;
-    sec.innerHTML = `<header class="topbar"><button class="btn-round home-btn" aria-label="Home">🏠</button><h2 class="title">${title}</h2><div class="spacer"></div>${extraBtns}<button class="btn-round snd" aria-label="Sound"></button></header>
+    sec.innerHTML = `<header class="topbar"><button class="btn-round home-btn" aria-label="Leave">🚪</button><h2 class="title">${title}</h2><div class="spacer"></div>${extraBtns}<button class="btn-round snd" aria-label="Sound"></button></header>
       <div class="stage"></div>
       <div class="drawer"><div class="tabs"></div><div class="carousel"></div><div class="hint">👆 Swipe to look &middot; hold &amp; drag onto me!</div></div>`;
     $('#app').appendChild(sec);
-    sec.querySelector('.home-btn').addEventListener('click', () => { Sfx.tap(); go('home'); });
+    sec.querySelector('.home-btn').addEventListener('click', () => { Sfx.tap(); go(BACK[id] || 'house'); });
     return sec;
   }
   function updateSoundBtns() { document.querySelectorAll('.snd').forEach(b => b.textContent = TT.state.sound ? '🔊' : '🔇'); }
@@ -76,9 +79,10 @@
     document.querySelectorAll('.scene').forEach(s => s.classList.toggle('active', s.id === 's-' + name));
     TT.Toolbar.hide(); document.getElementById('toast').classList.remove('show');
     if (current && SCENES[current].leave) SCENES[current].leave();
+    const from = current;
     current = name;
     const sc = SCENES[name];
-    if (sc.enter) sc.enter();
+    if (sc.enter) sc.enter(from);
     renderAll();
   }
   TT.go = go;
@@ -328,40 +332,89 @@
     SCENES.phone = { drawer, enter() { drawer.show(drawer.cur); }, leave() { setPaint(false); }, render() { svg.innerHTML = TT.renderCase(Ph()); drawMini(sec); } };
   })();
 
-  /* ================= HOUSE (four houses) ================= */
+  /* ================= HOUSE: walk around, tap a spot to do things there ================= */
   (function () {
-    const sec = shell('house', 'My House', '<button class="btn-round houses-btn" aria-label="Choose a house">🏘️</button><button class="btn-round deco-btn" aria-label="Show or hide the furniture drawer">🪄</button>');
+    const sec = shell('house', '', '<button class="btn-round deco-btn" aria-label="Decorate">🪄</button>');
+    sec.classList.add('drawer-closed');
+    const homeBtn = sec.querySelector('.home-btn'); homeBtn.textContent = '⏸️'; homeBtn.setAttribute('aria-label', 'Pause');
     const stage = sec.querySelector('.stage');
     stage.innerHTML = `<svg class="house-svg" data-drop="house" preserveAspectRatio="xMidYMid slice"></svg>
       <button class="walk-btn left" aria-label="Walk left">◀</button><button class="walk-btn right" aria-label="Walk right">▶</button>
-      <div class="trash" aria-label="Bin">🗑️</div><div class="room-name"></div>
-      <div class="house-picker"><div class="hp-box"><h3>Which house?</h3><div class="hp-grid"></div></div></div>`;
-    sec.querySelector('.hint').innerHTML = '👆 Swipe to look &middot; hold &amp; drag into a room!';
+      <div class="trash" aria-label="Bin">🗑️</div><div class="room-name"></div>`;
+    sec.querySelector('.hint').innerHTML = '👆 Hold &amp; drag into a room!';
     const svg = stage.querySelector('.house-svg');
     const trash = stage.querySelector('.trash');
-    const picker = stage.querySelector('.house-picker');
-    const HH = 640, RW = TT.ROOM_W;
+    const HH = 640, RW = TT.ROOM_W, CHAR_Y = 612, K = 0.6;
     const Hs = () => S().houses[S().houseId];
     const Hdef = () => TT.HOUSES[S().houseId];
     const NR = () => Hs().rooms.length, WORLD = () => RW * NR();
     const cam = { x: 0, vw: 800 };
-    const me = { x: Hs().x, target: Hs().x, face: 1, walking: false };
-    let panning = false, vel = 0, holdDir = 0, raf = 0, lastT = 0;
+    const me = { x: Hs().x, target: Hs().x, face: 1, walking: false, phase: 0, amt: 0, expr: null, pending: null };
+    let panning = false, vel = 0, holdDir = 0, raf = 0, lastT = 0, lastTouch = 0, idleAt = 0, exprT = 0, thinking = null;
+
+    /* ---------- spots where things happen ---------- */
+    const shade = TT.shade;
+    TT.defFurn('door', 'fixture', 130, 262, 'floor', [['#ff8fc7', '#ffffff'], ['#7cc8ff', '#ffffff']], (a, b, open) =>
+      `<rect x="0" y="0" width="130" height="262" rx="10" fill="#fff4fa" stroke="#d8c0d8" stroke-width="3"/>` +
+      (open ? `<rect x="12" y="12" width="106" height="250" fill="#bfe6ff"/><rect x="12" y="200" width="106" height="62" fill="#9be08a"/><path d="M12,12 L44,24 L44,262 L12,262Z" fill="${a}" stroke="${shade(a, -0.3)}" stroke-width="2.4"/>`
+        : `<rect x="12" y="12" width="106" height="250" rx="6" fill="${a}" stroke="${shade(a, -0.3)}" stroke-width="2.4"/><rect x="26" y="28" width="78" height="80" rx="8" fill="${shade(a, .2)}" stroke="${shade(a, -0.3)}" stroke-width="2"/><rect x="26" y="124" width="78" height="112" rx="8" fill="${shade(a, .2)}" stroke="${shade(a, -0.3)}" stroke-width="2"/><path d="${TT.HEART}" transform="translate(65 68) scale(20)" fill="${b}"/><circle cx="100" cy="150" r="7" fill="#ffd24a" stroke="#c99a1e" stroke-width="2"/>`));
+    // [emoji, scene, furniture that counts, furniture to add, x in room, y]
+    const FX = {
+      door: ['🚪', 'town', ['door'], 'door', 130, 452],
+      chat: ['💬', 'buddy', ['sofa', 'modernsofa', 'heartsofa'], 'sofa', 560, 600],
+      sleep: ['😴', 'sleep', ['bed', 'canopy', 'bunk', 'heartbed', 'cloudbed', 'daybed'], 'bed', 260, 600],
+      dress: ['👗', 'wardrobe', ['wardrobe'], 'wardrobe', 820, 560],
+      makeup: ['💄', 'makeup', ['vanity'], 'vanity', 560, 570],
+      eat: ['🍓', 'eat', ['fridge'], 'fridge', 200, 570],
+      bake: ['🧁', 'bake', ['stove'], 'stove', 430, 580],
+      teeth: ['🪥', 'teeth', ['basin'], 'basin', 230, 580],
+      bath: ['🛁', 'bath', ['bathtub'], 'bathtub', 640, 610],
+    };
+    TT.FIXTURES = FX;
+    const NEED_FX = { food: 'eat', clean: 'bath', teeth: 'teeth', energy: 'sleep', fun: 'chat' };
+    function roomKinds(h) {
+      const names = h.rooms.map((r, i) => (Hdef().rooms[i] || {}).name || '');
+      const hasDressing = names.some(n => /dress/i.test(n));
+      return names.map(n => /dress/i.test(n) ? ['dress', 'makeup'] : /bed/i.test(n) ? (hasDressing ? ['sleep'] : ['sleep', 'makeup', 'dress']) :
+        /kitchen/i.test(n) ? ['eat', 'bake'] : /bath/i.test(n) ? ['teeth', 'bath'] : /living|lounge/i.test(n) ? ['door', 'chat'] : []);
+    }
+    function ensureFixtures(h) {
+      if (h.fxv === 1) return;
+      roomKinds(h).forEach((list, ri) => list.forEach(fx => {
+        if (h.items.some(i => i.fx === fx)) return;
+        const [, , ids, add, ox, oy] = FX[fx];
+        const found = h.items.find(i => !i.fx && ids.includes(i.id) && Math.floor(i.x / RW) === ri);
+        if (found) { found.fx = fx; if (fx === 'door') found.y = oy; }
+        else h.items.push({ u: h.uid++, id: add, x: ri * RW + ox, y: oy, w: 0, s: 1, f: 0, fx });
+      }));
+      h.fxv = 1;
+    }
 
     const toWorld = (x, y) => { const p = svg.createSVGPoint(); p.x = x; p.y = y; const m = svg.getScreenCTM(); return m ? p.matrixTransform(m.inverse()) : { x: 0, y: 0 }; };
+    const toScreen = (x, y) => { const p = svg.createSVGPoint(); p.x = x; p.y = y; const m = svg.getScreenCTM(); const r = stage.getBoundingClientRect(); const q = m ? p.matrixTransform(m) : { x: 0, y: 0 }; return { x: q.x - r.left, y: q.y - r.top }; };
     const clampCam = () => { cam.x = Math.max(-30, Math.min(WORLD() - cam.vw + 30, cam.x)); if (cam.vw > WORLD()) cam.x = (WORLD() - cam.vw) / 2; };
     const setView = () => svg.setAttribute('viewBox', `${cam.x.toFixed(1)} 0 ${cam.vw.toFixed(1)} ${HH}`);
     function measure() { const r = svg.getBoundingClientRect(); if (r.height > 0) cam.vw = HH * r.width / r.height; clampCam(); setView(); }
 
-    function furnMarkup(it) {
+    function furnMarkup(it, open) {
       const d = TT.FURN[it.id]; const fx = it.f ? -1 : 1;
-      return `<g class="furn" data-u="${it.u}" transform="translate(${it.x} ${it.y}) scale(${(it.s * fx).toFixed(2)} ${it.s.toFixed(2)}) translate(${-d.w / 2} ${-d.h})">${TT.drawFurn(it.id, it.w)}<rect x="-6" y="-6" width="${d.w + 12}" height="${d.h + 12}" fill="transparent"/></g>`;
+      let s = `<g class="furn${it.fx ? ' fixture' : ''}" data-u="${it.u}" transform="translate(${it.x} ${it.y}) scale(${(it.s * fx).toFixed(2)} ${it.s.toFixed(2)}) translate(${-d.w / 2} ${-d.h})">${TT.drawFurn(it.id, it.w, open)}<rect x="-6" y="-6" width="${d.w + 12}" height="${d.h + 12}" fill="transparent"/></g>`;
+      if (it.fx) s += `<g class="fx-badge" data-fx="${it.fx}" data-u="${it.u}" transform="translate(${it.x} ${it.y - d.h * it.s - 34})"><g class="fxb"><circle r="27" fill="#fff" stroke="#ffb3d9" stroke-width="4"/><text y="10" text-anchor="middle" font-size="30">${FX[it.fx][0]}</text></g></g>`;
+      return s;
     }
-    function charMarkup() { return `<g id="hchar"><g class="hflip"><g class="walkbob"><g transform="translate(-150 -556)">${TT.renderCharacter(S())}</g></g></g></g>`; }
-    const CHAR_Y = 612;
+    function charMarkup() {
+      return `<g id="hchar"><g class="hflip"><g class="walkbob"><g transform="translate(-150 -556)">${TT.renderRig(S(), { expr: me.expr }, 'hr')}</g></g></g></g><g id="hthink"></g>`;
+    }
+    function drawChar() {
+      const g = svg.querySelector('#hchar'); if (!g) return;
+      g.querySelector('.walkbob').innerHTML = `<g transform="translate(-150 -556)">${TT.renderRig(S(), { expr: me.expr }, 'hr')}</g>`;
+      placeMe();
+    }
+    function setExpr(e, ms = 1400) { me.expr = e; drawChar(); clearTimeout(exprT); if (e && ms) exprT = setTimeout(() => { me.expr = null; drawChar(); }, ms); }
 
     function render() {
-      const h = Hs(), [pil, pilD] = Hdef().trim, n = NR();
+      const h = Hs(); ensureFixtures(h);
+      const [pil, pilD] = Hdef().trim, n = NR();
       let s = '';
       h.rooms.forEach((r, i) => {
         const x0 = i * RW;
@@ -376,65 +429,134 @@
       const items = h.items.slice();
       const rugs = items.filter(i => TT.FURN[i.id].mount === 'rug').sort((a, b) => a.y - b.y);
       const rest = items.filter(i => TT.FURN[i.id].mount !== 'rug').sort((a, b) => a.y - b.y);
-      s += rugs.map(furnMarkup).join('');
+      s += rugs.map(i => furnMarkup(i)).join('');
       let placed = false;
-      rest.forEach(i => { if (!placed && i.y > CHAR_Y) { s += charMarkup(); placed = true; } s += furnMarkup(i); });
+      rest.forEach(i => { if (!placed && i.y > CHAR_Y) { s += charMarkup(); placed = true; } s += furnMarkup(i, me.doorOpen === i.u); });
       if (!placed) s += charMarkup();
       svg.innerHTML = s;
-      placeMe();
-      sec.querySelector('.title').textContent = Hdef().name;
+      placeMe(); showWant();
     }
     function placeMe() {
       const g = svg.querySelector('#hchar'); if (!g) return;
       g.setAttribute('transform', `translate(${me.x.toFixed(1)} ${CHAR_Y})`);
-      g.firstElementChild.setAttribute('transform', `scale(${(0.6 * me.face).toFixed(2)} .6)`);
+      g.firstElementChild.setAttribute('transform', `scale(${(K * me.face).toFixed(2)} ${K})`);
       g.classList.toggle('walking', me.walking);
+      TT.poseRig(g, me.phase, me.amt);
+      const t = svg.querySelector('#hthink'); if (t) t.setAttribute('transform', `translate(${(me.x + 62).toFixed(1)} ${CHAR_Y - 600 * K - 6})`);
     }
+    function roomIndex() { return Math.max(0, Math.min(NR() - 1, Math.floor((cam.x + cam.vw / 2) / RW))); }
     function roomName() {
-      const i = Math.max(0, Math.min(NR() - 1, Math.floor((cam.x + cam.vw / 2) / RW)));
+      const i = roomIndex();
       const el = stage.querySelector('.room-name'); const r = Hdef().rooms[i] || { icon: '🏠', name: 'Room' };
       const t = `${r.icon} ${r.name}`; if (el.textContent !== t) el.textContent = t;
     }
 
+    /* ---------- what she's thinking ---------- */
+    function think(emoji, ms = 3500) {
+      const t = svg.querySelector('#hthink'); if (!t) return;
+      t.innerHTML = emoji ? `<g class="thought"><circle cx="-34" cy="70" r="7" fill="#fff" stroke="#e6cfe8" stroke-width="2.5"/><circle cx="-18" cy="50" r="11" fill="#fff" stroke="#e6cfe8" stroke-width="2.5"/><ellipse cx="18" cy="0" rx="48" ry="40" fill="#fff" stroke="#e6cfe8" stroke-width="3"/><text x="18" y="16" text-anchor="middle" font-size="44">${emoji}</text></g>` : '';
+      thinking = emoji; clearTimeout(think.t);
+      if (emoji && ms) think.t = setTimeout(() => think(null), ms);
+    }
+    function showWant() {
+      const want = TT.Needs.want();
+      svg.querySelectorAll('.fx-badge').forEach(b => b.classList.toggle('want', !!want && b.dataset.fx === NEED_FX[want]));
+      return want;
+    }
+    function react(kind, lx, ly) {
+      const sp = toScreen(me.x, CHAR_Y - 380);
+      lastTouch = performance.now();
+      if (kind === 'tickle') {
+        setExpr('giggle', 1600); for (let i = 0; i < 7; i++) Sfx.tone(700 + Math.random() * 500, .08, 'triangle', .05, i * .1, 1.3);
+        bounce('giggle'); ['😂', '🤭', '😆'].forEach((e, i) => setTimeout(() => TT.floaty(stage, e, sp.x + (i - 1) * 40, sp.y + 60, 'up'), i * 180));
+        TT.Needs.bump('fun', 4);
+      } else if (kind === 'pat') { setExpr('happy'); Sfx.sparkle(); bounce('wiggle'); ['💕', '💖', '✨'].forEach((e, i) => setTimeout(() => TT.floaty(stage, e, sp.x + (i - 1) * 30, sp.y - 20, 'up'), i * 150)); }
+      else if (kind === 'boop') { setExpr('wink', 900); Sfx.pop(); think('😝', 1200); }
+      else if (kind === 'hand') { setExpr('happy'); Sfx.tone(900, .06, 'square', .06); Sfx.tone(1200, .08, 'square', .05, .06); bounce('jump'); think('✋', 1200); }
+      else if (kind === 'feet') { setExpr('surprised', 900); Sfx.tone(300, .25, 'sine', .12, 0, 2.6); bounce('jump'); }
+      else { setExpr(Math.random() < .5 ? 'happy' : 'wink', 1200); Sfx.pop(); think(['😊', '👋', '💖', '🥰'][Math.floor(Math.random() * 4)], 1400); bounce('jump'); }
+    }
+    function bounce(cls) {
+      const g = svg.querySelector('#hchar .walkbob'); if (!g) return;
+      g.classList.remove('jump', 'giggle', 'wiggle'); void g.getBoundingClientRect(); g.classList.add(cls);
+    }
+
+    /* ---------- going to a spot ---------- */
+    function goTo(it) {
+      me.pending = it; me.target = Math.max(60, Math.min(WORLD() - 60, it.x + (it.fx === 'door' ? 0 : -40)));
+      Sfx.tap(); think(FX[it.fx][0], 0);
+    }
+    function arrive(it) {
+      me.pending = null;
+      const sc = FX[it.fx][1];
+      if (!SCENES[sc]) { think('🚧', 1500); return; }
+      me.face = it.x >= me.x ? 1 : -1;
+      if (it.fx === 'door') {
+        me.doorOpen = it.u; render(); Sfx.whoosh();
+        setTimeout(() => { me.doorOpen = null; Hs().x = Math.round(me.x); save(); go('town'); }, 650);
+      } else {
+        bounce('jump'); Sfx.sparkle(); think(FX[it.fx][0], 0);
+        setTimeout(() => { Hs().x = Math.round(me.x); save(); go(sc); }, 520);
+      }
+    }
+
+    /* ---------- life ---------- */
+    function idle(t) {
+      if (me.walking || me.pending || panning || act || t - lastTouch < 5000 || t < idleAt) return;
+      idleAt = t + 4500 + Math.random() * 4000;
+      const want = showWant();
+      const r = Math.random();
+      if (want && r < .45) { think(TT.Needs.ICONS[want], 3500); setExpr('surprised', 900); return; }
+      if (r < .7) { // wander around this room
+        const ri = Math.floor(me.x / RW); me.target = ri * RW + 120 + Math.random() * (RW - 240);
+      } else if (r < .85) { setExpr('happy', 1500); think(['🎵', '💖', '🌈', '😊', '✨'][Math.floor(Math.random() * 5)], 2200); bounce('wiggle'); }
+      else { bounce('jump'); setExpr('wink', 800); }
+    }
     function tick(t) {
       const dt = Math.min(50, t - (lastT || t)); lastT = t;
       const W = WORLD();
       if (holdDir) me.target = Math.max(60, Math.min(W - 60, me.x + holdDir * 200));
-      if (!panning && Math.abs(vel) > 0.02) { cam.x += vel * dt; vel *= Math.pow(0.9, dt / 16); clampCam(); me.target = cam.x + cam.vw / 2; }
+      if (!panning && Math.abs(vel) > 0.02) { cam.x += vel * dt; vel *= Math.pow(0.9, dt / 16); clampCam(); me.target = cam.x + cam.vw / 2; me.pending = null; }
       else if (!panning) { vel = 0; const want = me.x - cam.vw / 2; cam.x += (want - cam.x) * Math.min(1, dt * 0.004); clampCam(); }
       me.target = Math.max(60, Math.min(W - 60, me.target));
       const dx = me.target - me.x;
-      const wasWalking = me.walking;
-      if (Math.abs(dx) > 3) { me.x += Math.sign(dx) * Math.min(Math.abs(dx), 0.32 * dt); me.face = Math.sign(dx); me.walking = true; }
-      else me.walking = false;
-      setView(); placeMe(); roomName();
-      if (wasWalking && !me.walking) { Hs().x = Math.round(me.x); save(); }
+      if (Math.abs(dx) > 3) { me.x += Math.sign(dx) * Math.min(Math.abs(dx), 0.3 * dt); me.face = Math.sign(dx); me.walking = true; }
+      else if (me.walking) { me.walking = false; Hs().x = Math.round(me.x); save(); if (me.pending) arrive(me.pending); }
+      else if (me.pending) arrive(me.pending);
+      me.amt += ((me.walking ? 1 : 0) - me.amt) * Math.min(1, dt * .012);
+      if (me.walking) me.phase += dt * .011; else me.phase *= .9;
+      setView(); placeMe(); roomName(); idle(t);
       raf = requestAnimationFrame(tick);
     }
 
-    // touch: pan the house, walk, move furniture
+    /* ---------- touch: pan the house, tap her, tap a spot, move furniture ---------- */
     let act = null;
+    const decorating = () => !sec.classList.contains('drawer-closed');
     svg.addEventListener('pointerdown', e => {
-      Sfx.init(); TT.Toolbar.hide();
+      Sfx.init(); TT.Toolbar.hide(); lastTouch = performance.now();
       try { svg.setPointerCapture(e.pointerId); } catch (_) { }
-      const f = e.target.closest('.furn');
+      const badge = e.target.closest('.fx-badge');
+      const f = badge ? svg.querySelector(`.furn[data-u="${badge.dataset.u}"]`) : e.target.closest('.furn');
       const p = toWorld(e.clientX, e.clientY);
-      if (f) {
-        const it = Hs().items.find(i => i.u === +f.dataset.u);
+      const it = f && Hs().items.find(i => i.u === +f.dataset.u);
+      if (it && !it.fx && decorating()) {
         act = { mode: 'item', it, el: f, ox: p.x - it.x, oy: p.y - it.y, x0: e.clientX, y0: e.clientY, moved: false, cx: e.clientX, cy: e.clientY };
       } else {
-        act = { mode: e.target.closest('#hchar') ? 'me' : 'pan', x0: e.clientX, y0: e.clientY, camx0: cam.x, moved: false, lx: e.clientX, lt: performance.now() };
+        act = { mode: e.target.closest('#hchar') ? 'me' : 'pan', fx: it && it.fx ? it : null, item: it && !it.fx ? it : null, x0: e.clientX, y0: e.clientY, camx0: cam.x, moved: false, lx: e.clientX, lt: performance.now(), p };
         vel = 0;
       }
     });
     svg.addEventListener('pointermove', e => {
       if (!act) return;
-      if (!act.moved && Math.hypot(e.clientX - act.x0, e.clientY - act.y0) > 7) { act.moved = true; if (act.mode === 'item') { trash.classList.add('show'); act.el.classList.add('dragging'); Sfx.pop(); } }
+      if (!act.moved && Math.hypot(e.clientX - act.x0, e.clientY - act.y0) > 8) { act.moved = true; if (act.mode === 'item') { trash.classList.add('show'); act.el.classList.add('dragging'); Sfx.pop(); } }
       if (!act.moved) return;
       const k = cam.vw / svg.getBoundingClientRect().width;
       if (act.mode === 'item') { act.cx = e.clientX; act.cy = e.clientY; moveItem(); }
-      else {
-        panning = true;
+      else if (act.mode === 'me' && act.p.y > CHAR_Y - 600 * K * .75 && act.p.y < CHAR_Y - 600 * K * .45) {
+        // rubbing her tummy tickles
+        if (!act.tickled) { act.tickled = true; react('tickle'); }
+      } else {
+        panning = true; me.pending = null;
         cam.x = act.camx0 - (e.clientX - act.x0) * k; clampCam();
         const now = performance.now(); const dt = Math.max(1, now - act.lt);
         vel = Math.max(-1.6, Math.min(1.6, 0.7 * (-(e.clientX - act.lx) * k / dt) + 0.3 * vel)); act.lx = e.clientX; act.lt = now;
@@ -451,7 +573,6 @@
       const r = trash.getBoundingClientRect();
       trash.classList.toggle('hot', act.cx > r.left - 10 && act.cx < r.right + 10 && act.cy > r.top - 10 && act.cy < r.bottom + 10);
     }
-    // gently scroll while dragging furniture near the sides
     setInterval(() => {
       if (!act || act.mode !== 'item' || !act.moved) return;
       const r = svg.getBoundingClientRect(); const edge = 56;
@@ -469,12 +590,16 @@
           else Sfx.tap();
           trash.classList.remove('hot'); save(); render();
         } else showItemTools(a.it, a.el);
-      } else if (a.mode === 'me' && !a.moved) {
-        Sfx.sparkle(); const g = svg.querySelector('#hchar .walkbob'); g.classList.remove('jump'); void g.getBoundingClientRect(); g.classList.add('jump');
-        const r = g.getBoundingClientRect(); TT.sparkle(r.left + r.width / 2, r.top + 20, 10);
-      } else if (!a.moved && e.type === 'pointerup') {
-        me.target = toWorld(e.clientX, e.clientY).x; Sfx.tap();
+        return;
       }
+      if (a.moved || e.type !== 'pointerup') return;
+      if (a.mode === 'me') {
+        const lx = (a.p.x - me.x) / (K * me.face) + 150, ly = (a.p.y - CHAR_Y) / K + 556;
+        const kind = ly < 95 ? 'pat' : (Math.abs(lx - 150) < 14 && ly > 150 && ly < 178) ? 'boop' : ly < 215 ? 'face' : (ly > 236 && ly < 336 && lx > 106 && lx < 194) ? 'tickle' : (ly >= 320 && ly < 385) ? 'hand' : ly > 420 ? 'feet' : 'face';
+        react(kind, lx, ly);
+      } else if (a.fx) goTo(a.fx);
+      else if (a.item) { me.target = a.item.x; me.pending = null; Sfx.tap(); }
+      else { me.target = a.p.x; me.pending = null; Sfx.tap(); }
     };
     svg.addEventListener('pointerup', up); svg.addEventListener('pointercancel', up);
 
@@ -490,32 +615,15 @@
       ]);
     }
 
-    // walk buttons
     stage.querySelectorAll('.walk-btn').forEach(b => {
       const dir = b.classList.contains('left') ? -1 : 1;
-      b.addEventListener('pointerdown', e => { e.preventDefault(); Sfx.init(); holdDir = dir; vel = 0; try { b.setPointerCapture(e.pointerId); } catch (_) { } });
+      b.addEventListener('pointerdown', e => { e.preventDefault(); Sfx.init(); holdDir = dir; vel = 0; me.pending = null; lastTouch = performance.now(); try { b.setPointerCapture(e.pointerId); } catch (_) { } });
       ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => b.addEventListener(ev, () => { if (holdDir === dir) { holdDir = 0; me.target = me.x; } }));
     });
-    sec.querySelector('.deco-btn').addEventListener('click', () => { Sfx.tap(); sec.classList.toggle('drawer-closed'); setTimeout(measure, 280); });
+    sec.querySelector('.deco-btn').addEventListener('click', () => { Sfx.tap(); sec.classList.toggle('drawer-closed'); if (decorating()) drawer.show(drawer.cur); setTimeout(measure, 280); });
 
-    // choosing a house
-    function openPicker() {
-      picker.querySelector('.hp-grid').innerHTML = TT.HOUSE_ORDER.map(id => `<button class="hp-card${id === S().houseId ? ' on' : ''}" data-h="${id}">${TT.houseCard(id)}<span>${TT.HOUSES[id].icon} ${TT.HOUSES[id].name}</span></button>`).join('');
-      picker.classList.add('show');
-    }
-    sec.querySelector('.houses-btn').addEventListener('click', () => { Sfx.init(); Sfx.pop(); picker.classList.contains('show') ? picker.classList.remove('show') : openPicker(); });
-    picker.addEventListener('click', e => {
-      const c = e.target.closest('.hp-card');
-      if (!c) { if (e.target === picker) picker.classList.remove('show'); return; }
-      Hs().x = Math.round(me.x);
-      S().houseId = c.dataset.h; picker.classList.remove('show');
-      me.x = me.target = Hs().x; vel = 0; measure(); cam.x = me.x - cam.vw / 2; clampCam();
-      Sfx.sparkle(); save(); render(); drawer.refresh(true);
-      TT.toast(`${Hdef().icon} Welcome to the ${Hdef().name}!`);
-    });
-
-    // drawer: furniture, walls, floors
-    const roomAtCam = () => Math.max(0, Math.min(NR() - 1, Math.floor((cam.x + cam.vw / 2) / RW)));
+    // drawer (decorating): furniture, walls, floors
+    const roomAtCam = () => roomIndex();
     const furnTab = (cat, icon, label) => ({
       icon, label, zone: ['house'], items: () => {
         const out = [];
@@ -525,14 +633,14 @@
             const df = TT.FURN[id]; let x, y;
             if (d) { const p = toWorld(d.x, d.y - 25); x = p.x; y = p.y + df.h / 2; }
             else { x = cam.x + cam.vw / 2 + (Math.random() * 160 - 80); y = { floor: 592, wall: 300, ceiling: df.h, rug: 612 }[df.mount]; }
-            const h = Hs(); h.items.push({ u: h.uid++, id, x: Math.round(Math.max(20, Math.min(WORLD() - 20, x))), y: Math.round(Math.max(40, Math.min(HH + 30, y))), w: wi, s: 1, f: 0, on: 1 });
-            if (h.items.length > 260) h.items.shift();
+            const h = Hs(); h.items.push({ u: h.uid++, id, x: Math.round(Math.max(20, Math.min(WORLD() - 20, x))), y: Math.round(Math.max(40, Math.min(HH + 30, y))), w: wi, s: 1, f: 0 });
+            if (h.items.length > 260) { const k = h.items.findIndex(i => !i.fx); if (k >= 0) h.items.splice(k, 1); }
           }
         })));
         return out;
       }
     });
-    const tabs = [
+    const drawer = new TT.Drawer(sec, [
       furnTab('beds', '🛏️', 'Beds'), furnTab('seats', '🛋️', 'Seats'), furnTab('tables', '🗄️', 'Tables'), furnTab('decor', '🖼️', 'Decor'),
       furnTab('pets', '🐱', 'Pets'), furnTab('kitchen', '🛁', 'Kitchen & Bath'), furnTab('garden', '🌳', 'Garden'),
       furnTab('beach', '🏖️', 'Beach'), furnTab('luxury', '🌆', 'Penthouse'), furnTab('pink', '💖', 'Pink Palace'),
@@ -550,19 +658,27 @@
           apply: d => { const r = d ? Math.floor(toWorld(d.x, d.y).x / RW) : roomAtCam(); if (r < 0 || r >= NR()) return false; Hs().rooms[r].floor = i; }
         }))
       },
-    ];
-    const drawer = new TT.Drawer(sec, tabs, () => { save(); render(); drawer.refresh(); });
+    ], () => { save(); render(); drawer.refresh(); });
     const ro = new ResizeObserver(() => measure()); ro.observe(stage);
-    TT.House = { reset() { me.x = me.target = Hs().x; } };
+    TT.House = {
+      reset() { me.x = me.target = Hs().x; },
+      // move to another home (used by the town)
+      enterHouse(id) { if (!TT.HOUSES[id]) return; S().houseId = id; const door = (ensureFixtures(Hs()), Hs().items.find(i => i.fx === 'door')); if (door) Hs().x = door.x; save(); },
+    };
     SCENES.house = {
       drawer,
-      enter() { drawer.show(drawer.cur); me.x = me.target = Hs().x; measure(); cam.x = me.x - cam.vw / 2; clampCam(); lastT = 0; cancelAnimationFrame(raf); raf = requestAnimationFrame(tick); },
-      leave() { cancelAnimationFrame(raf); picker.classList.remove('show'); Hs().x = Math.round(me.x); save(); },
+      enter(from) {
+        TT.Needs.decay();
+        me.x = me.target = Hs().x; me.pending = null; me.expr = null; measure(); cam.x = me.x - cam.vw / 2; clampCam(); lastT = 0; lastTouch = performance.now(); idleAt = 0;
+        cancelAnimationFrame(raf); raf = requestAnimationFrame(tick);
+        setTimeout(() => { if (from && from !== 'home' && from !== 'town') { setExpr('happy', 1600); think(['💖', '😊', '✨'][Math.floor(Math.random() * 3)], 1800); } }, 300);
+      },
+      leave() { cancelAnimationFrame(raf); Hs().x = Math.round(me.x); save(); TT.Toolbar.hide(); },
       render() { measure(); render(); },
     };
   })();
 
-  TT.App = { shell, SCENES, renderAll, save, charSvg, miniMe, drawMini, go, S };
+  TT.App = { shell, SCENES, renderAll, save, charSvg, miniMe, drawMini, go, S, BACK };
 
   /* ================= start ================= */
   updateSoundBtns();

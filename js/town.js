@@ -1,0 +1,151 @@
+/* Twirl Town - the street outside: walk to a building and go in. */
+'use strict';
+(function (TT) {
+  const Sfx = TT.Sfx, A = TT.App, S = A.S, { shade, HEART, STAR } = TT;
+  const CW = 340, GROUND = 520, H = 640;
+  // [id, scene, sign emoji, name, draw]
+  const PLACES = [
+    ['family', 'house', '🏡', 'Home', 'home'],
+    ['hair', 'hair', '💇‍♀️', 'Hair Salon', 'shop'],
+    ['nails', 'nails', '💅', 'Nail Spa', 'shop'],
+    ['phone', 'phone', '📱', 'Phone Shop', 'shop'],
+    ['park', 'games', '🎡', 'Playground', 'park'],
+    ['beach', 'house', '🏖️', 'Beach House', 'beach'],
+    ['penthouse', 'house', '🌆', 'Penthouse', 'tower'],
+    ['pink', 'house', '💖', 'Pink Palace', 'palace'],
+  ];
+  const COLS = { hair: ['#c9a7ff', '#8a63f5'], nails: ['#ffc4a8', '#ff7f73'], phone: ['#a6f0e0', '#26b5a8'] };
+  const W = PLACES.length * CW;
+  const txt = (x, y, t, size, fill = '#fff', stroke = '#d94b97') => `<text x="${x}" y="${y}" text-anchor="middle" font-family="Fredoka, sans-serif" font-weight="700" font-size="${size}" fill="${fill}" stroke="${stroke}" stroke-width="${size / 5}" paint-order="stroke">${t}</text>`;
+  const door = (cx, c, open) => open
+    ? `<rect x="${cx - 32}" y="${GROUND - 110}" width="64" height="110" rx="6" fill="#3a2f4a"/><path d="M${cx - 32},${GROUND - 110} L${cx - 10},${GROUND - 100} L${cx - 10},${GROUND} L${cx - 32},${GROUND}Z" fill="${c}"/>`
+    : `<rect x="${cx - 32}" y="${GROUND - 110}" width="64" height="110" rx="6" fill="${c}" stroke="${shade(c, -0.3)}" stroke-width="3"/><circle cx="${cx + 20}" cy="${GROUND - 52}" r="5" fill="#ffd24a"/>`;
+
+  function building(p, i, openId) {
+    const [id, , icon, name, kind] = p, x = i * CW, cx = x + CW / 2, open = openId === id;
+    let s = `<g class="bld" data-p="${id}">`;
+    if (kind === 'shop') {
+      const [a, b] = COLS[id];
+      s += `<rect x="${x + 24}" y="190" width="${CW - 48}" height="${GROUND - 190}" rx="12" fill="${a}" stroke="${b}" stroke-width="4"/>`;
+      s += `<rect x="${x + 14}" y="172" width="${CW - 28}" height="30" rx="8" fill="${b}"/>`;
+      s += [0, 1, 2, 3, 4, 5, 6].map(k => `<path d="M${x + 24 + k * 42},262 l42,0 l0,18 q-21,18 -42,0z" fill="${k % 2 ? '#fff' : b}"/>`).join('');
+      s += `<rect x="${x + 44}" y="300" width="96" height="110" rx="10" fill="#e8f6ff" stroke="${b}" stroke-width="4"/><rect x="${x + CW - 140}" y="300" width="96" height="110" rx="10" fill="#e8f6ff" stroke="${b}" stroke-width="4"/>`;
+      s += `<text x="${x + 92}" y="374" text-anchor="middle" font-size="50">${icon}</text><text x="${x + CW - 92}" y="374" text-anchor="middle" font-size="50">✨</text>`;
+      s += `<rect x="${x + 70}" y="208" width="${CW - 140}" height="46" rx="22" fill="#fff" stroke="${b}" stroke-width="4"/>` + txt(cx, 242, name, 26, b, '#fff');
+      s += door(cx, b, open);
+    } else if (kind === 'home') {
+      s += `<path d="M${x + 30},250 L${cx},120 L${x + CW - 30},250Z" fill="#ff6fb5" stroke="#d94b97" stroke-width="4"/><rect x="${x + 50}" y="248" width="${CW - 100}" height="${GROUND - 248}" fill="#ffe1f0" stroke="#e7b6cf" stroke-width="4"/>`;
+      s += `<path d="${HEART}" transform="translate(${cx} 200) scale(26)" fill="#fff"/>`;
+      s += `<rect x="${x + 72}" y="290" width="64" height="64" rx="8" fill="#bfe6ff" stroke="#e7b6cf" stroke-width="4"/><rect x="${x + CW - 136}" y="290" width="64" height="64" rx="8" fill="#bfe6ff" stroke="#e7b6cf" stroke-width="4"/>`;
+      s += door(cx, '#ff8fc7', open);
+    } else if (kind === 'beach') {
+      s += `<path d="M${x + 30},280 L${cx},170 L${x + CW - 30},280Z" fill="#7cc8ff" stroke="#4a96f0" stroke-width="4"/><rect x="${x + 50}" y="278" width="${CW - 100}" height="${GROUND - 300}" fill="#eaf6ff" stroke="#9ccbe8" stroke-width="4"/>`;
+      s += `<rect x="${x + 50}" y="${GROUND - 22}" width="12" height="22" fill="#c98a4a"/><rect x="${x + CW - 62}" y="${GROUND - 22}" width="12" height="22" fill="#c98a4a"/>`;
+      s += `<rect x="${x + 70}" y="314" width="60" height="50" rx="8" fill="#ffe066" stroke="#c9a14a" stroke-width="3"/><rect x="${x + CW - 130}" y="314" width="60" height="50" rx="8" fill="#ffe066" stroke="#c9a14a" stroke-width="3"/>`;
+      s += `<text x="${x + CW - 30}" y="${GROUND - 4}" text-anchor="middle" font-size="90">🌴</text>`;
+      s += door(cx, '#7cc8ff', open);
+    } else if (kind === 'tower') {
+      s += `<rect x="${x + 70}" y="40" width="${CW - 140}" height="${GROUND - 40}" rx="8" fill="#3a3f55" stroke="#22263a" stroke-width="4"/><rect x="${x + 60}" y="24" width="${CW - 120}" height="30" rx="8" fill="#ffd24a"/>`;
+      for (let r = 0; r < 8; r++) for (let c = 0; c < 4; c++) s += `<rect x="${x + 92 + c * 42}" y="${74 + r * 44}" width="28" height="28" rx="4" fill="${(r + c) % 3 ? '#bfe6ff' : '#ffe9a8'}"/>`;
+      s += `<path d="${STAR}" transform="translate(${cx} 14) scale(14)" fill="#ffd24a"/>`;
+      s += door(cx, '#ffd24a', open);
+    } else if (kind === 'palace') {
+      s += `<rect x="${x + 50}" y="220" width="${CW - 100}" height="${GROUND - 220}" fill="#ffb3d9" stroke="#e0559c" stroke-width="4"/>`;
+      s += [x + 30, x + CW - 90].map(tx => `<rect x="${tx}" y="170" width="60" height="${GROUND - 170}" fill="#ff8fc7" stroke="#e0559c" stroke-width="4"/><path d="M${tx - 6},172 L${tx + 30},110 L${tx + 66},172Z" fill="#ff4fa3" stroke="#e0559c" stroke-width="4"/>`).join('');
+      s += `<path d="M${x + 50},222 Q${cx},150 ${x + CW - 50},222Z" fill="#ff6fb5" stroke="#e0559c" stroke-width="4"/><path d="${HEART}" transform="translate(${cx} 300) scale(30)" fill="#fff"/>`;
+      s += door(cx, '#ff4fa3', open);
+    } else if (kind === 'park') {
+      s += `<path d="M${x + 40},${GROUND} L${x + 70},320 L${x + 130},320 L${x + 160},${GROUND}" fill="none" stroke="#ff8a3d" stroke-width="10"/><path d="M${x + 70},320 L${x + 130},320" stroke="#ff8a3d" stroke-width="10"/><path d="M${x + 88},320 L${x + 88},440 M${x + 112},320 L${x + 112},440" stroke="#8a7a9a" stroke-width="3"/><rect x="${x + 80}" y="438" width="40" height="10" rx="4" fill="#7cc8ff"/>`;
+      s += `<path d="M${x + 200},${GROUND} L${x + 220},330 L${x + 250},330 L${x + 250},${GROUND}" fill="none" stroke="#9b6bff" stroke-width="10"/><path d="M${x + 250},340 Q${x + 290},420 ${x + 320},${GROUND - 8}" fill="none" stroke="#ffd24a" stroke-width="18" stroke-linecap="round"/>`;
+      s += `<rect x="${x + 90}" y="200" width="${CW - 180}" height="52" rx="24" fill="#fff" stroke="#33b86b" stroke-width="4"/>` + txt(cx, 236, name, 26, '#33b86b', '#fff');
+      s += `<rect x="${cx - 40}" y="${GROUND - 70}" width="80" height="70" fill="none"/>`;
+    }
+    if (kind !== 'shop' && kind !== 'park') s += `<rect x="${cx - 90}" y="${GROUND - 160}" width="180" height="40" rx="20" fill="#fff" stroke="#e7b6cf" stroke-width="3"/>` + txt(cx, GROUND - 131, name, 22, '#d94b97', '#fff');
+    s += `<g class="bsign" transform="translate(${cx} ${kind === 'tower' ? 80 : 110})"><circle r="34" fill="#fff" stroke="#ffb3d9" stroke-width="4"/><text y="12" text-anchor="middle" font-size="36">${icon}</text></g>`;
+    s += `<rect x="${x}" y="0" width="${CW}" height="${GROUND}" fill="transparent"/></g>`;
+    return s;
+  }
+
+  const sec = A.shell('town', '', '');
+  sec.querySelector('.drawer').remove();
+  const stage = sec.querySelector('.stage');
+  stage.innerHTML = `<div class="town-scroll"><svg class="town-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMinYMid meet"></svg></div>`;
+  const scroller = stage.querySelector('.town-scroll'), svg = stage.querySelector('.town-svg');
+  const me = { x: CW / 2, target: CW / 2, face: 1, phase: 0, amt: 0, walking: false, pending: null };
+  let raf = 0, lastT = 0, openId = null;
+
+  function render() {
+    let s = `<defs><linearGradient id="tsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9fd6ff"/><stop offset="1" stop-color="#ffe6f4"/></linearGradient></defs>`;
+    s += `<rect width="${W}" height="${H}" fill="url(#tsky)"/>`;
+    for (let i = 0; i < 10; i++) s += `<g class="cloud" style="animation-delay:${-i * 3}s"><ellipse cx="${i * 290 + 60}" cy="${60 + (i % 3) * 30}" rx="50" ry="20" fill="#fff" opacity=".9"/><ellipse cx="${i * 290 + 90}" cy="${50 + (i % 3) * 30}" rx="34" ry="22" fill="#fff" opacity=".9"/></g>`;
+    s += `<rect y="${GROUND}" width="${W}" height="${H - GROUND}" fill="#f6e3d0"/><rect y="${GROUND}" width="${W}" height="10" fill="#e8cdb4"/><rect y="${H - 40}" width="${W}" height="40" fill="#9aa4b8"/>`;
+    for (let i = 0; i < W / 80; i++) s += `<rect x="${i * 80 + 20}" y="${H - 22}" width="40" height="6" rx="3" fill="#fff"/>`;
+    PLACES.forEach((p, i) => { s += building(p, i, openId); });
+    for (let i = 0; i < PLACES.length; i++) s += `<text x="${i * CW}" y="${GROUND + 6}" text-anchor="middle" font-size="44">🌷</text>`;
+    s += `<g id="tme"></g>`;
+    svg.innerHTML = s;
+    drawMe();
+  }
+  function drawMe() {
+    const g = svg.querySelector('#tme'); if (!g) return;
+    g.innerHTML = `<g class="tflip"><g transform="translate(-150 -556)">${TT.renderRig(S(), { expr: 'happy' }, 'tr')}</g></g>`;
+    placeMe();
+  }
+  function placeMe() {
+    const g = svg.querySelector('#tme'); if (!g) return;
+    g.setAttribute('transform', `translate(${me.x.toFixed(1)} ${GROUND + 70})`);
+    g.firstElementChild.setAttribute('transform', `scale(${(.36 * me.face).toFixed(2)} .36)`);
+    TT.poseRig(g, me.phase, me.amt);
+  }
+  // keep her in view
+  function follow(smooth) {
+    const r = svg.getBoundingClientRect(), k = r.width / W;
+    const want = me.x * k - scroller.clientWidth / 2;
+    if (smooth) scroller.scrollLeft += (want - scroller.scrollLeft) * .08; else scroller.scrollLeft = want;
+  }
+  function tick(t) {
+    const dt = Math.min(50, t - (lastT || t)); lastT = t;
+    const dx = me.target - me.x;
+    if (Math.abs(dx) > 3) { me.x += Math.sign(dx) * Math.min(Math.abs(dx), .42 * dt); me.face = Math.sign(dx); me.walking = true; follow(true); }
+    else if (me.walking) { me.walking = false; if (me.pending) enter(me.pending); }
+    me.amt += ((me.walking ? 1 : 0) - me.amt) * Math.min(1, dt * .012);
+    if (me.walking) me.phase += dt * .013; else me.phase *= .9;
+    placeMe();
+    raf = requestAnimationFrame(tick);
+  }
+  function enter(p) {
+    me.pending = null; openId = p[0]; render(); Sfx.whoosh();
+    setTimeout(() => {
+      openId = null; S().townX = Math.round(me.x); A.save();
+      if (p[1] === 'house') { TT.House.enterHouse(p[0]); A.go('house'); } else A.go(p[1]);
+    }, 600);
+  }
+  let down = null;
+  scroller.addEventListener('pointerdown', e => { Sfx.init(); down = { x: e.clientX, y: e.clientY, s: scroller.scrollLeft }; });
+  scroller.addEventListener('pointerup', e => {
+    if (!down) return; const d = down; down = null;
+    if (Math.abs(e.clientX - d.x) > 10 || Math.abs(scroller.scrollLeft - d.s) > 10) return;
+    const b = e.target.closest('.bld'); if (!b) return;
+    const i = PLACES.findIndex(p => p[0] === b.dataset.p); if (i < 0) return;
+    Sfx.tap(); me.target = i * CW + CW / 2; me.pending = PLACES[i];
+    if (Math.abs(me.target - me.x) < 4) enter(PLACES[i]);
+  });
+  // mouse users can drag the street too
+  let drag = null;
+  scroller.addEventListener('mousedown', e => { drag = { x: e.clientX, s: scroller.scrollLeft }; });
+  window.addEventListener('mousemove', e => { if (drag) scroller.scrollLeft = drag.s - (e.clientX - drag.x); });
+  window.addEventListener('mouseup', () => { drag = null; });
+
+  const SCENE_TO_PLACE = { hair: 'hair', nails: 'nails', phone: 'phone', games: 'park' };
+  A.SCENES.town = {
+    enter(from) {
+      const id = from === 'house' ? S().houseId : SCENE_TO_PLACE[from] || (S().townX ? null : S().houseId);
+      const i = PLACES.findIndex(p => p[0] === id);
+      me.x = me.target = i >= 0 ? i * CW + CW / 2 : (S().townX || CW / 2); me.pending = null; me.face = 1;
+      lastT = 0; cancelAnimationFrame(raf); raf = requestAnimationFrame(tick);
+      requestAnimationFrame(() => follow(false));
+    },
+    leave() { cancelAnimationFrame(raf); },
+    render() { render(); requestAnimationFrame(() => follow(false)); },
+  };
+})(window.TT);

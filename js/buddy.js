@@ -71,39 +71,22 @@
   /* ================= words ================= */
   const pick = a => a[Math.floor(Math.random() * a.length)];
   const SAY = {
-    yum: ['Yummy!', 'Mmm, delicious!', 'Nom nom nom!', 'So tasty!', 'Yum yum in my tum!'],
-    love: ['I LOVE this!', 'Best snack ever!', 'Mmm! More please!', 'Ooh, my favourite!'],
-    veg: ['Crunchy! Veggies make me strong!', 'Healthy and yummy!', 'Munch munch! Good for me!'],
-    sour: ['Ooh! Sour! My face is all scrunchy!', 'Eek! So sour!'],
-    spicy: ['Hot hot hot! Water please!', 'Whoa! Spicy! My mouth is on fire!'],
-    cold: ['Brrr! Brain freeze! Hee hee!', 'So cold and yummy!'],
-    party: ['Party cake! Happy happy day to me!', 'Cake! Let\'s have a party!'],
-    drink: ['Gulp gulp! Ahh, refreshing!', 'Slurp! That hit the spot!'],
-    full: ['Burp! Oops, excuse me! I\'m so full!', 'I\'m too full! Maybe later!'],
-    pat: ['Aww, that\'s nice!', 'I love head pats!', 'Hee hee, thank you!'],
-    boop: ['Boop! Hee hee!', 'You booped my nose!', 'Beep boop!'],
-    face: ['Hi there!', 'Hee hee!', 'That tickles!', 'Hello friend!', 'You\'re funny!'],
-    tickle: ['Ha ha ha! Stop! That tickles!', 'Hee hee hee! No tickling!', 'Ha ha! My tummy!'],
-    hand: ['High five!', 'Yay! Up high!', 'Woo hoo!'],
-    feet: ['Boing!', 'Jumpy jump!', 'Whee!'],
-    dizzy: ['Whoa! Everything is spinning!', 'I\'m dizzy! Wheee!'],
-    idle: ['La la la...', 'What shall we do next?', 'I like your style!', 'Let\'s have fun!', 'Do you want to play a game?', 'You\'re my best friend!', 'Hmm hmm hmm...'],
-    hungry: ['My tummy is rumbling!', 'I\'m a bit hungry. Snack please?'],
-    sleepy: ['Yaaawn... I\'m getting sleepy.', 'I could use a nap...'],
-    dirty: ['I think I need a bath!', 'Bubble bath time?'],
-    bored: ['Let\'s play something!', 'Can we dance?'],
-    wake: ['Good morning! I feel great!', 'What a lovely sleep!', 'I\'m awake! Let\'s play!'],
-    sleeping: ['Shh... zzz...'],
+    yum: ['😋', '😋👍', '🤤'], love: ['😍', '🥰💖', '😋💕'], veg: ['🥦💪', '😋💪'], sour: ['😖🍋', '😣'], spicy: ['🥵🔥', '🔥😱'],
+    cold: ['🥶😆', '🍦❄️'], party: ['🎉🥳', '🎂🎈'], drink: ['😌💧', '🥤😊'], full: ['🫃😅', '🙅‍♀️'],
+    pat: ['🥰', '💕', '☺️'], boop: ['😝', '👃😆', '😜'], face: ['👋😊', '😄', '🙈', '💖'], tickle: ['😂', '🤣', '😆'],
+    hand: ['✋😄', '🙌'], feet: ['🦘', '😲'], dizzy: ['😵‍💫', '💫😵'],
+    idle: ['🎵', '😊', '💖', '🌈', '🤔', '🎮❓', '💃❓', '✨'], hungry: ['🍓❓', '😋❓'], sleepy: ['🥱', '😴❓'], dirty: ['🛁❓'], bored: ['🎈❓', '💃❓'],
+    wake: ['☀️😊', '🥱☀️'], sleeping: ['🤫😴'],
   };
   const NAMES = ['Bella', 'Lily', 'Mia', 'Zoe', 'Ruby', 'Luna', 'Coco', 'Daisy', 'Rosie', 'Ivy', 'Stella', 'Poppy', 'Willow', 'Ellie', 'Hazel', 'Nova'];
   const BGS = [['#ffe1f0', '#ffc7e3', '#f4b0d4'], ['#e3ecff', '#c9d8ff', '#a8bdf0'], ['#e6fff4', '#bff3dc', '#93dcbc'], ['#fff4d8', '#ffe3a8', '#f5c770'], ['#f0e6ff', '#dccaff', '#b99af0'], ['#ffe8de', '#ffcdb8', '#f4a88c']];
 
   /* ================= the scene ================= */
   const A = TT.App, S = A.S;
-  const sec = A.shell('buddy', 'Play with Me', '');
+  const sec = A.shell('buddy', '', '');
   const stage = sec.querySelector('.stage');
   stage.dataset.drop = 'char';
-  sec.querySelector('.hint').innerHTML = '👆 Swipe to look &middot; drag a treat or toy onto me!';
+  sec.querySelector('.hint').innerHTML = '🧸 👉 💃';
   stage.innerHTML = `
     <div class="b-room"><div class="b-window"></div><div class="b-floor"></div></div>
     <svg class="char-svg b-char" viewBox="-10 -30 320 620" preserveAspectRatio="xMidYMid meet"></svg>
@@ -112,17 +95,10 @@
     <div class="b-disco"></div>
     <div class="b-bubble"><span></span></div>
     <button class="b-name">💖 <span></span> ✏️</button>
-    <div class="b-needs">
-      <button data-need="food" aria-label="Hungry"><i>🍓</i></button>
-      <button data-need="clean" aria-label="Clean"><i>🛁</i></button>
-      <button data-need="energy" aria-label="Energy"><i>⚡</i></button>
-      <button data-need="fun" aria-label="Fun"><i>🎈</i></button>
-    </div>
     <div class="b-acts">
-      <button data-act="talk" aria-label="Talk to me">🎤<small>Talk</small></button>
-      <button data-act="dance" aria-label="Dance">💃<small>Dance</small></button>
-      <button data-act="sleep" aria-label="Sleep">😴<small>Sleep</small></button>
-      <button data-act="photo" aria-label="Take a photo">📸<small>Photo</small></button>
+      <button data-act="talk" aria-label="Talk to me">🎤</button>
+      <button data-act="dance" aria-label="Dance">💃</button>
+      <button data-act="photo" aria-label="Take a photo">📸</button>
     </div>
     <div class="b-voices"></div>
     <div class="b-namebox"><div class="nb-box"><h3>What's my name?</h3><div class="nb-grid"></div><div class="nb-own"><input maxlength="14" placeholder="Or type a name" aria-label="Type a name"><button>OK</button></div></div></div>
@@ -187,31 +163,26 @@
   function clearFx() { fx.innerHTML = ''; }
 
   /* ---------- needs ---------- */
-  function decay() {
+  function decayOld() {
     const b = B(), now = Date.now(), mins = Math.max(0, (now - (b.t || now)) / 60000);
     const rate = { food: 1 / 4, clean: 1 / 6, energy: 1 / 7, fun: 1 / 4 };
     for (const k in rate) b.needs[k] = Math.max(15, Math.min(100, b.needs[k] - mins * rate[k]));
     b.t = now;
   }
-  function bump(k, n) { const b = B(); b.needs[k] = Math.max(15, Math.min(100, b.needs[k] + n)); showNeeds(); A.save(); }
+  function bump(k, n) { TT.Needs.bump(k, n); }
   function showNeeds() {
     stage.querySelectorAll('[data-need]').forEach(el => {
-      const v = B().needs[el.dataset.need];
+      const v = TT.Needs.get(el.dataset.need);
       el.style.setProperty('--v', v.toFixed(0));
       el.classList.toggle('low', v < 35);
     });
   }
   TT.buddyBump = (k, n) => { bump(k, n); };
-  stage.querySelector('.b-needs').addEventListener('click', e => {
+  (stage.querySelector('.b-needs') || document.createElement('i')).addEventListener('click', e => {
     const b = e.target.closest('[data-need]'); if (!b) return;
     Sfx.init(); Sfx.tap(); wake();
-    const k = b.dataset.need, v = B().needs[k];
-    const msg = {
-      food: v < 35 ? 'I\'m hungry! Can I have a snack?' : v < 75 ? 'A little snack would be nice!' : 'My tummy is full and happy!',
-      clean: v < 35 ? 'I need a bath! Bubbles please!' : v < 75 ? 'I\'m quite clean!' : 'Squeaky clean!',
-      energy: v < 35 ? 'I\'m so sleepy... Can I nap?' : v < 75 ? 'I have lots of energy!' : 'I\'m full of beans!',
-      fun: v < 35 ? 'I\'m bored! Let\'s play!' : v < 75 ? 'I\'m having fun!' : 'This is the best day ever!',
-    }[k];
+    const k = b.dataset.need, v = TT.Needs.get(k);
+    const msg = (v < 35 ? '❓' : v < 75 ? '🙂' : '😄') + TT.Needs.ICONS[k];
     say(msg, v < 35 ? 'surprised' : 'happy');
     if (k === 'food') drawer.show(0); if (k === 'clean') drawer.show(1); if (k === 'fun') drawer.show(2);
   });
@@ -261,7 +232,7 @@
     const f = FOODS[id]; if (!f) return false;
     if (sleeping) { say(SAY.sleeping[0], 'sleep'); return false; }
     stopDance();
-    if (B().needs.food >= 99) { Sfx.tone(110, .35, 'sawtooth', .07, 0, .7); say(pick(SAY.full), 'surprised'); anim('wiggle'); return; }
+    if (TT.Needs.get('food') >= 99) { Sfx.tone(110, .35, 'sawtooth', .07, 0, .7); say(pick(SAY.full), 'surprised'); anim('wiggle'); return; }
     const my = ++token; setExpr('surprised');
     const m = mouthPt(), sz = 74;
     const sp = sprite(f[3](), m.x - sz / 2, m.y - sz * .12, sz, 'food');
@@ -295,16 +266,16 @@
     if (id === 'brush') {
       const sp = sprite(CARES.brush[2](), m.x - 30, m.y - 20, 60, 'scrub'); setExpr('happy');
       for (let i = 0; i < 8; i++) setTimeout(() => { if (my === token) { Sfx.tone(2400 + Math.random() * 600, .04, 'triangle', .02); if (i % 2) particle('○', m.x + Math.random() * 30 - 15, m.y, 'foam', 900); } }, i * 160);
-      setTimeout(() => { sp.remove(); if (my !== token) return; say('Sparkly clean teeth!', 'happy'); TT.sparkle(m.cx, m.cy, 10); Sfx.sparkle(); }, 1400);
+      setTimeout(() => { sp.remove(); if (my !== token) return; say('🦷✨', 'happy'); TT.sparkle(m.cx, m.cy, 10); Sfx.sparkle(); }, 1400);
       bump('clean', 10);
     } else if (id === 'soap') {
       setExpr('giggle'); Sfx.whoosh();
       for (let i = 0; i < 26; i++) setTimeout(() => { if (my !== token) return; const p = fromChar(60 + Math.random() * 180, 60 + Math.random() * 460); popBubble(p.x, p.y, 'soap'); }, i * 60);
-      setTimeout(() => { if (my === token) say('Bubble bath time! Pop the bubbles!', 'giggle'); }, 500);
+      setTimeout(() => { if (my === token) say('🫧😆', 'giggle'); }, 500);
       bump('clean', 30);
     } else if (id === 'shower') {
       const sp = sprite(CARES.shower[2](), head.x - 10, head.y - 120, 90, 'showerhead');
-      say('La la la! Shower song!', 'happy');
+      say('🚿🎵', 'happy');
       tune([7, 9, 7, 4, 5, 4, 2, 0], .2);
       const rain = setInterval(() => { if (my !== token) return clearInterval(rain); for (let i = 0; i < 3; i++) particle('💧', head.x - 60 + Math.random() * 120, head.y - 40, 'rain', 1100); }, 80);
       setTimeout(() => { clearInterval(rain); sp.remove(); fx.querySelectorAll('.bub').forEach(b => b.remove()); }, 2600);
@@ -312,17 +283,17 @@
     } else if (id === 'hairbrush') {
       const sp = sprite(CARES.hairbrush[2](), head.x - 40, head.y - 30, 70, 'brushhair'); setExpr('happy');
       for (let i = 0; i < 5; i++) setTimeout(() => Sfx.tone(1600, .05, 'triangle', .03), i * 220);
-      setTimeout(() => { sp.remove(); if (my !== token) return; say('So smooth and shiny!', 'happy'); TT.sparkle(head.cx, head.cy, 12); Sfx.sparkle(); }, 1300);
+      setTimeout(() => { sp.remove(); if (my !== token) return; say('💇‍♀️✨', 'happy'); TT.sparkle(head.cx, head.cy, 12); Sfx.sparkle(); }, 1300);
       bump('clean', 8);
     } else if (id === 'towel') {
       const sp = sprite(CARES.towel[2](), body.x - 50, body.y - 160, 100, 'scrub'); setExpr('happy');
-      setTimeout(() => { sp.remove(); fx.querySelectorAll('.bub').forEach(b => b.remove()); if (my === token) say('All dry and cosy!', 'happy'); }, 1300);
+      setTimeout(() => { sp.remove(); fx.querySelectorAll('.bub').forEach(b => b.remove()); if (my === token) say('🥰', 'happy'); }, 1300);
       bump('clean', 8);
     } else if (id === 'perfume') {
-      Sfx.whoosh(); burst(['💗', '🌸', '✨'], m.x + 30, m.y, 8); say('Mmm! I smell like flowers!', 'love');
+      Sfx.whoosh(); burst(['💗', '🌸', '✨'], m.x + 30, m.y, 8); say('🌸😍', 'love');
       bump('clean', 6);
     } else if (id === 'plaster') {
-      say('All better! Thank you!', 'love'); burst(['💖', '🩹'], m.x, m.y + 40, 4); anim('hop', 600); Sfx.sparkle();
+      say('🩹💖', 'love'); burst(['💖', '🩹'], m.x, m.y + 40, 4); anim('hop', 600); Sfx.sparkle();
     }
   }
   function popBubble(x, y, cls = '') {
@@ -339,27 +310,27 @@
     if (id === 'ball') {
       const sp = sprite(TOYS.ball[2](), head.x - 30, head.y - 60, 60, 'ballbounce');
       setTimeout(() => { Sfx.tone(260, .12, 'sine', .14, 0, 1.6); anim('squish', 400); }, 600);
-      setTimeout(() => { sp.remove(); if (my === token) say('Boing! Header! Ha ha!', 'giggle'); }, 1500);
+      setTimeout(() => { sp.remove(); if (my === token) say('⚽😂', 'giggle'); }, 1500);
     } else if (id === 'balloon') {
       const sp = sprite(TOYS.balloon[2](), head.x + 50, head.y - 40, 80, 'balloonfloat');
-      say('Wheee! I\'m floating!', 'happy'); anim('float', 2600); Sfx.tone(500, .6, 'sine', .07, 0, 1.6);
+      say('🎈😮', 'happy'); anim('float', 2600); Sfx.tone(500, .6, 'sine', .07, 0, 1.6);
       setTimeout(() => sp.remove(), 2800);
     } else if (id === 'bubbles') {
-      say('Bubbles! Pop them all!', 'giggle'); Sfx.whoosh();
+      say('🫧👉', 'giggle'); Sfx.whoosh();
       for (let i = 0; i < 18; i++) setTimeout(() => popBubble(Math.random() * r.width, r.height * (.15 + Math.random() * .7)), i * 120);
     } else if (id === 'teddy') {
       const m = fromChar(150, 280); const sp = sprite(TOYS.teddy[2](), m.x - 40, m.y - 40, 80, 'hug');
-      say('I love my teddy! Big hug!', 'love'); burst(['💖', '💕'], m.x, m.y - 30, 6); anim('wiggle', 900); Sfx.sparkle();
+      say('🧸💖', 'love'); burst(['💖', '💕'], m.x, m.y - 30, 6); anim('wiggle', 900); Sfx.sparkle();
       setTimeout(() => sp.remove(), 2200);
     } else if (id === 'wand') {
-      Sfx.sparkle(); anim('twirl', 900); say('Abracadabra! A brand new room!', 'happy');
+      Sfx.sparkle(); anim('twirl', 900); say('🪄✨', 'happy');
       B().bg = (B().bg + 1) % BGS.length; paintRoom(); A.save();
       for (let i = 0; i < 4; i++) setTimeout(() => TT.sparkle(r.left + Math.random() * r.width, r.top + Math.random() * r.height * .7, 8), i * 150);
     } else if (id === 'drum') {
-      say('Ba dum tss! Let\'s rock!', 'happy');
+      say('🥁🤘', 'happy');
       for (let i = 0; i < 8; i++) setTimeout(() => { if (my !== token) return; Sfx.tone(i % 2 ? 180 : 90, .14, 'triangle', .18, 0, .5); anim(i % 2 ? 'hop' : 'squish', 300); particle('🥁', head.x + (i % 2 ? 50 : -50), head.y + 200, 'pop', 600); }, i * 260);
     } else if (id === 'mic') {
-      say('La la la! I\'m a pop star!', 'happy'); tune([0, 4, 7, 12, 11, 7, 9, 7, 4, 2, 0], .2);
+      say('🎤🌟', 'happy'); tune([0, 4, 7, 12, 11, 7, 9, 7, 4, 2, 0], .2);
       for (let i = 0; i < 8; i++) setTimeout(() => particle(pick(['🎵', '🎶']), head.x + Math.random() * 80 - 40, head.y + 100, 'up', 1600), i * 230);
       anim('sway', 2200);
     }
@@ -377,7 +348,7 @@
     if (sleeping) return wake();
     stopDance(); stopTalk(); ++token;
     sleeping = true; night.classList.add('show'); sec.classList.add('sleeping');
-    say('Goodnight! Sweet dreams!', 'sleep');
+    say('😴🌙', 'sleep');
     setTimeout(() => { if (sleeping) setExpr('sleep'); }, 1800);
     zzz = setInterval(() => { const h = fromChar(190, 90); particle('💤', h.x, h.y, 'zzz', 2400); bump('energy', 3); }, 1100);
     snore = setInterval(() => Sfx.tone(140, .9, 'sine', .035, 0, .8), 2600);
@@ -405,7 +376,7 @@
     setExpr(pick(['happy', 'wink', 'giggle', null])); Sfx.sparkle();
   }
   function dance() {
-    if (dancing) { stopDance(); say('That was fun!', 'happy'); return; }
+    if (dancing) { stopDance(); say('🥳', 'happy'); return; }
     wake(); stopTalk(); ++token;
     dancing = true; disco.classList.add('show'); sec.classList.add('dancing');
     stage.querySelector('[data-act=dance]').classList.add('on');
@@ -440,19 +411,19 @@
   const voicesEl = stage.querySelector('.b-voices');
   voicesEl.innerHTML = Object.entries(TT.TALK_VOICES).map(([k, v]) => `<button data-v="${k}">${v.icon}<small>${v.name}</small></button>`).join('');
   const tb = new TT.TalkBack({
-    heard() { setExpr('listen'); bubbleTxt.textContent = '👂 I\'m listening...'; bubble.classList.add('show'); },
+    heard() { setExpr('listen'); bubbleTxt.textContent = '👂'; bubble.classList.add('show'); },
     level(v) { stage.querySelector('[data-act=talk]').style.setProperty('--lvl', Math.min(1, v / 3).toFixed(2)); },
     talkStart() { ++token; setExpr(null); bubble.classList.remove('show'); anim('hop', 500); },
-    talkEnd() { bump('fun', 2); if (talking) { bubbleTxt.textContent = '🎤 Say something else!'; bubble.classList.add('show'); } },
+    talkEnd() { bump('fun', 2); if (talking) { bubbleTxt.textContent = '🎤❓'; bubble.classList.add('show'); } },
   });
   function showVoices() { voicesEl.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === B().voice)); }
   voicesEl.addEventListener('click', e => {
     const b = e.target.closest('[data-v]'); if (!b) return;
     B().voice = tb.voice = b.dataset.v; showVoices(); A.save(); Sfx.pop();
-    bubbleTxt.textContent = `${TT.TALK_VOICES[b.dataset.v].icon} Now talk to me!`; bubble.classList.add('show');
+    bubbleTxt.textContent = `${TT.TALK_VOICES[b.dataset.v].icon}🎤`; bubble.classList.add('show');
   });
   async function talk() {
-    if (talking) { stopTalk(); say('Bye bye, talking time!', 'happy'); return; }
+    if (talking) { stopTalk(); say('👋', 'happy'); return; }
     wake(); stopDance();
     const btn = stage.querySelector('[data-act=talk]');
     tb.voice = B().voice;
@@ -460,10 +431,10 @@
       TT.Voice.stop();
       await tb.start();
       talking = true; btn.classList.add('on'); sec.classList.add('talking'); showVoices(); ++token;
-      setExpr('listen'); bubbleTxt.textContent = '🎤 Talk to me! I\'ll copy you!'; bubble.classList.add('show');
+      setExpr('listen'); bubbleTxt.textContent = '🎤👂'; bubble.classList.add('show');
     } catch (e) {
       tb.stop();
-      say('I can\'t hear you. Ask a grown-up to let me use the microphone!', 'surprised');
+      say('🎤🚫', 'surprised');
     }
   }
   function stopTalk() {
@@ -502,8 +473,8 @@
       const file = new File([blob], `${B().name.toLowerCase()}-twirl-town.png`, { type: 'image/png' });
       if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file] }); } catch (e) { } }
       else { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000); }
-      say('Say cheese! Lovely photo!', 'happy');
-    } catch (e) { say('Oops, the camera is shy. Try again!', 'surprised'); }
+      say('📸😁', 'happy');
+    } catch (e) { say('📷😕', 'surprised'); }
   }
 
   stage.querySelector('.b-acts').addEventListener('click', e => {
@@ -517,7 +488,7 @@
   const nameBtn = stage.querySelector('.b-name'), nameBox = stage.querySelector('.b-namebox');
   const showName = () => { nameBtn.querySelector('span').textContent = B().name; };
   nameBox.querySelector('.nb-grid').innerHTML = NAMES.map(n => `<button>${n}</button>`).join('');
-  const setName = n => { n = n.trim().slice(0, 14); if (!n) return; B().name = n; A.save(); showName(); nameBox.classList.remove('show'); Sfx.sparkle(); say(`Yay! My name is ${n}!`, 'love'); };
+  const setName = n => { n = n.trim().slice(0, 14); if (!n) return; B().name = n; A.save(); showName(); nameBox.classList.remove('show'); Sfx.sparkle(); say('🥰💖', 'love'); };
   nameBtn.addEventListener('click', () => { Sfx.init(); Sfx.pop(); nameBox.classList.add('show'); });
   nameBox.addEventListener('click', e => {
     if (e.target === nameBox) return nameBox.classList.remove('show');
@@ -535,7 +506,7 @@
   /* ---------- idle life ---------- */
   function idle() {
     if (sleeping || dancing || talking || Date.now() < busyUntil || Date.now() - lastTouch < 6000) return;
-    const n = B().needs;
+    const n = S().needs;
     const r = Math.random();
     if (n.energy < 30 && r < .5) { say(pick(SAY.sleepy), 'sleep'); anim('stretch', 1200); Sfx.tone(300, .7, 'sine', .05, 0, .6); return; }
     if (n.food < 30 && r < .5) { say(pick(SAY.hungry), 'surprised'); anim('wiggle'); Sfx.tone(90, .4, 'sawtooth', .03, 0, 1.3); return; }
@@ -555,20 +526,18 @@
   /* ---------- drawer ---------- */
   const thumb100 = m => TT.thumb(m, '0 0 100 100');
   const drawer = new TT.Drawer(sec, [
-    { icon: '🍓', label: 'Food', zone: ['char'], items: () => FOOD.map(f => ({ thumb: () => thumb100(f[3]()), quiet: true, apply: () => eat(f[0]) })) },
-    { icon: '🧼', label: 'Care', zone: ['char'], items: () => CARE.map(c => ({ thumb: () => thumb100(c[2]()), quiet: true, apply: () => care(c[0]) })) },
     { icon: '🧸', label: 'Toys', zone: ['char'], items: () => TOY.map(t => ({ thumb: () => thumb100(t[2]()), quiet: true, apply: () => toy(t[0]) })) },
   ], () => { A.save(); });
 
   A.SCENES.buddy = {
     drawer,
     enter() {
-      drawer.show(drawer.cur); decay(); showNeeds(); showName(); paintRoom(); draw();
+      drawer.show(drawer.cur); TT.Needs.decay(); showNeeds(); showName(); paintRoom(); draw();
       lastTouch = Date.now();
-      clearInterval(idleT); idleT = setInterval(() => { idle(); if (Math.random() < .2) { decay(); showNeeds(); } }, 4000);
+      clearInterval(idleT); idleT = setInterval(() => { idle(); if (Math.random() < .2) { TT.Needs.decay(); showNeeds(); } }, 4000);
       const b = B(); const first = !b.met; b.met = 1; A.save();
       const hr = new Date().getHours();
-      const greet = first ? 'Hi! I\'m {name}! Tap me, feed me, or press the microphone and talk to me!' : pick([hr < 12 ? 'Good morning!' : hr < 18 ? 'Good afternoon!' : 'Good evening!', 'Yay, you\'re back!', 'Hi friend! I missed you!', 'Hello! Let\'s play!']);
+      const greet = first ? '👋😊💖' : pick(['👋😊', '🥰', '😄💖']);
       setTimeout(() => say(greet, 'happy', first ? 1500 : 0), 400);
     },
     leave() { clearInterval(idleT); stopTalk(); stopDance(); if (sleeping) { sleeping = false; clearInterval(zzz); clearInterval(snore); night.classList.remove('show'); sec.classList.remove('sleeping'); } TT.Voice.stop(); clearFx(); ++token; expr = null; bubble.classList.remove('show'); nameBox.classList.remove('show'); B().t = Date.now(); A.save(); },
