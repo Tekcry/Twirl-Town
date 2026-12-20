@@ -152,7 +152,7 @@
     const stage = sec.querySelector('.stage');
     stage.dataset.drop = 'char';
     stage.innerHTML = `<div class="mirror"></div><div class="podium"></div>` + charSvg('-10 -14 320 600');
-    const cats = [['top', '👚', 'Tops'], ['bottom', '👖', 'Bottoms'], ['dress', '👗', 'Dresses'], ['jacket', '🧥', 'Jackets'], ['shoes', '👟', 'Shoes'], ['socks', '🧦', 'Socks'], ['hat', '👒', 'Hats'], ['neck', '📿', 'Necklaces'], ['hand', '👜', 'Holding'], ['eyewear', '🕶️', 'Glasses'], ['back', '🧚', 'Wings']];
+    const cats = [['top', '👚', 'Tops'], ['bottom', '👖', 'Bottoms'], ['dress', '👗', 'Dresses'], ['swim', '👙', 'Swimwear'], ['jacket', '🧥', 'Jackets'], ['shoes', '👟', 'Shoes'], ['socks', '🧦', 'Socks'], ['hat', '👒', 'Hats'], ['neck', '📿', 'Necklaces'], ['hand', '👜', 'Holding'], ['eyewear', '🕶️', 'Glasses'], ['back', '🧚', 'Wings']];
     const wear = (slot, id) => {
       const o = S().outfit; o[slot] = id;
       if (id && slot === 'dress') { o.top = null; o.bottom = null; }
@@ -160,11 +160,11 @@
     };
     const tabs = cats.map(([cat, icon, label]) => ({
       icon, label, zone: ['char'],
-      items: () => [none(() => !S().outfit[cat], () => wear(cat, null))].concat(TT.CATALOG[cat].map(id => ({
+      items: () => { const slot = cat === 'swim' ? 'dress' : cat; return [none(() => cat === 'swim' ? !TT.isSwim(S()) : !S().outfit[slot], () => { if (cat !== 'swim' || TT.isSwim(S())) wear(slot, null); })].concat(TT.CATALOG[cat].map(id => ({
         thumb: () => TT.thumb(TT.drawItemFlat(TT.ITEMS[id])),
-        on: () => S().outfit[cat] === id,
-        apply: () => wear(cat, id),
-      }))),
+        on: () => S().outfit[slot] === id,
+        apply: () => wear(slot, id),
+      }))); },
     }));
     const drawer = new TT.Drawer(sec, tabs, changed);
     sec.querySelector('.dice').addEventListener('click', () => {

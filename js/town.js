@@ -11,6 +11,7 @@
     ['phone', 'phone', '📱', 'Phone Shop', 'shop'],
     ['school', 'school', '🏫', 'School', 'school'],
     ['park', 'games', '🎡', 'Playground', 'park'],
+    ['pool', 'pool', '🏊‍♀️', 'Pool', 'pool'],
     ['beach', 'house', '🏖️', 'Beach House', 'beach'],
     ['penthouse', 'house', '🌆', 'Penthouse', 'tower'],
     ['pink', 'house', '💖', 'Pink Palace', 'palace'],
@@ -64,6 +65,15 @@
       s += `<rect x="${x + 26}" y="${GROUND - 14}" width="${CW - 52}" height="14" fill="#c96a55"/>`;
       s += `<path d="M${x + 40},180 L${x + 40},120" stroke="#8a6a9e" stroke-width="4"/><path d="M${x + 42},122 L${x + 78},132 L${x + 42},142Z" fill="#ff4fa3"/>`;
       s += door(cx, '#7cc8ff', open);
+    } else if (kind === 'pool') {
+      // swimming pool building: big wavy roof, glass front showing water, a slide out the side
+      s += `<rect x="${x + 30}" y="236" width="${CW - 60}" height="${GROUND - 236}" fill="#e8f6ff" stroke="#4a96f0" stroke-width="4"/>`;
+      s += `<path d="M${x + 18},244 Q${x + 70},196 ${x + 122},236 Q${x + 170},196 ${x + 218},236 Q${x + 266},196 ${x + CW - 18},244Z" fill="#7cc8ff" stroke="#4a96f0" stroke-width="4"/>`;
+      s += `<rect x="${x + 50}" y="282" width="${CW - 100}" height="96" rx="10" fill="#bfe6ff" stroke="#4a96f0" stroke-width="4"/>`;
+      s += `<path d="M${x + 56},344 q20,-12 40,0 t40,0 t40,0 t40,0 t40,0 L${x + CW - 56},372 L${x + 56},372Z" fill="#4ab0ff" opacity=".8"/>`;
+      s += `<path d="M${x + CW - 40},250 Q${x + CW + 10},330 ${x + CW - 20},${GROUND - 40}" fill="none" stroke="#ffd24a" stroke-width="16" stroke-linecap="round"/><path d="M${x + CW - 40},250 Q${x + CW + 10},330 ${x + CW - 20},${GROUND - 40}" fill="none" stroke="#ff8fc7" stroke-width="5" stroke-dasharray="10 12"/>`;
+      s += `<circle cx="${x + 80}" cy="${GROUND - 60}" r="20" fill="none" stroke="#ff4d5e" stroke-width="10"/><circle cx="${x + 80}" cy="${GROUND - 60}" r="20" fill="none" stroke="#fff" stroke-width="10" stroke-dasharray="10 21"/>`;
+      s += door(cx, '#4a96f0', open);
     } else if (kind === 'park') {
       s += `<path d="M${x + 40},${GROUND} L${x + 70},320 L${x + 130},320 L${x + 160},${GROUND}" fill="none" stroke="#ff8a3d" stroke-width="10"/><path d="M${x + 70},320 L${x + 130},320" stroke="#ff8a3d" stroke-width="10"/><path d="M${x + 88},320 L${x + 88},440 M${x + 112},320 L${x + 112},440" stroke="#8a7a9a" stroke-width="3"/><rect x="${x + 80}" y="438" width="40" height="10" rx="4" fill="#7cc8ff"/>`;
       s += `<path d="M${x + 200},${GROUND} L${x + 220},330 L${x + 250},330 L${x + 250},${GROUND}" fill="none" stroke="#9b6bff" stroke-width="10"/><path d="M${x + 250},340 Q${x + 290},420 ${x + 320},${GROUND - 8}" fill="none" stroke="#ffd24a" stroke-width="18" stroke-linecap="round"/>`;

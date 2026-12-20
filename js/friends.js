@@ -21,4 +21,6 @@
   // only keep clothes that exist (safety if the catalogue changes)
   TT.FRIENDS.forEach(f => { const o = f.look.outfit; for (const k in o) if (o[k] && TT.ITEMS && !TT.ITEMS[o[k]]) o[k] = null; });
   TT.friend = id => TT.FRIENDS.find(f => f.id === id);
+  // is this look wearing swimwear?
+  TT.isSwim = S => { const d = S.outfit && S.outfit.dress; return !!(d && TT.ITEMS[d] && TT.ITEMS[d].cat === 'swim'); };
 })(window.TT);

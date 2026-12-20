@@ -158,6 +158,7 @@
 
   /* ---------------- HATS ---------------- */
   const HAT = {
+    swimcap: (f, a, o) => P('M88,112 Q86,40 150,38 Q214,40 212,112 Q150,100 88,112Z', f, o) + at(FLOWER, 120, 66, 12, a, ol(a), 1.2) + C(120, 66, 3.5, '#ffd24a') + at(FLOWER, 178, 58, 9, a, ol(a), 1.2) + C(178, 58, 2.6, '#ffd24a'),
     sun: (f, a, o) => E(150, 86, 100, 22, f, o) + P('M104,86 Q102,36 150,34 Q198,36 196,86Z', f, o) + P('M104,70 Q150,78 196,70 L197,84 Q150,92 103,84Z', a, ol(a)) + at(FLOWER, 186, 76, 9, '#ff8fc7', '#d0569a', 1.2) + C(186, 76, 3, '#ffd24a'),
     beanie: (f, a, o) => P('M86,114 Q84,44 150,42 Q216,44 214,114Z', f, o) + P('M84,100 Q150,88 216,100 L216,120 Q150,108 84,120Z', a, ol(a)) + C(150, 40, 15, a, ol(a)),
     cap: (f, a, o) => P('M196,98 L248,92 Q254,104 240,110 L196,110Z', a, ol(a)) + P('M90,108 Q88,44 150,42 Q212,44 210,108 Q150,96 90,108Z', f, o) + C(150, 43, 5, a, ol(a)),
@@ -171,7 +172,7 @@
     earmuffs: (f, a, o) => L('M86,150 Q84,58 150,56 Q216,58 214,150', a, 7) + C(88, 150, 17, f, o) + C(212, 150, 17, f, o) + glitter(74, 138, 28, 26, 5, 3) + glitter(198, 138, 28, 26, 5, 6),
     flowerhat: (f, a, o) => P('M98,96 Q96,46 150,44 Q204,46 202,96Z', f, o) + E(150, 98, 64, 11, f, o) + [[112, 74], [130, 60], [150, 56], [170, 60], [188, 74]].map(([x, y], i) => at(FLOWER, x, y, 9, i % 2 ? a : '#ffffff', '#d0569a', 1) + C(x, y, 2.6, '#ffd24a')).join(''),
   };
-  const HAT_W = { sun: [24, 29, 3], beanie: [0, 4, 7], cap: [8, 5, 25], witch: [6, 10], crown: [22, 4, 8], beret: [22, 25, 1], bucket: [3, 12, 2], party: [2, 6, 13], unicorn: [0, 1], tophat: [25, 6], earmuffs: [24, 0, 1], flowerhat: [9, 4] };
+  const HAT_W = { swimcap: [0, 2, 12], sun: [24, 29, 3], beanie: [0, 4, 7], cap: [8, 5, 25], witch: [6, 10], crown: [22, 4, 8], beret: [22, 25, 1], bucket: [3, 12, 2], party: [2, 6, 13], unicorn: [0, 1], tophat: [25, 6], earmuffs: [24, 0, 1], flowerhat: [9, 4] };
   const HAT_FIX = { crown: [['#ff4d5e', '#7cc8ff', 'solid'], ['#7cc8ff', '#ff8fc7', 'solid'], ['#c9a7ff', '#7de3c4', 'solid']], unicorn: [['#ff8fc7', '#c9a7ff', 'solid'], ['#c9a7ff', '#7de3c4', 'solid']], earmuffs: [['#ffffff', '#ff8fc7', 'solid'], ['#ff8fc7', '#ffffff', 'solid'], ['#c9a7ff', '#ffffff', 'solid']] };
 
   /* ---------------- EXTRAS ---------------- */
@@ -189,6 +190,8 @@
   const NECK_FIX = { pearls: [['#ffffff', '#ffffff', 'solid'], ['#ffc4e1', '#ffffff', 'solid'], ['#d8c6ff', '#ffffff', 'solid']], locket: [['#ff4d5e', '#fff', 'solid'], ['#ff8fc7', '#fff', 'solid'], ['g:gold', '#fff', 'solid']], star: [['g:gold', '#fff', 'solid'], ['#7cc8ff', '#fff', 'solid']] };
 
   const HANDHELD = {
+    swimring: (f, a, o) => { const ring = 'M188,384 a38,28 0 1 0 76,0 a38,28 0 1 0 -76,0 Z M208,384 a18,12 0 1 1 36,0 a18,12 0 1 1 -36,0 Z';
+      return P(ring, f, o, 'fill-rule="evenodd"') + E(226, 384, 28, 20, 'none', a, 'stroke-width="9" stroke-dasharray="14 16"') + E(212, 366, 9, 3.5, '#fff', '', 'opacity=".6"'); },
     purse: (f, a, o) => L('M206,374 Q206,338 222,346 Q234,354 234,374', a, 3) + P('M198,372 L242,372 L246,404 Q220,412 194,404Z', f, o) + P('M198,372 L242,372 L236,388 Q220,394 204,388Z', a, ol(a)) + at(HEART, 220, 390, 8, '#ffd24a'),
     wand: (f, a, o) => L('M208,358 L244,262', a, 4) + at(STAR, 246, 254, 18, f, o, 1.5) + at(SPARK, 270, 236, 6, '#fff6b0') + at(SPARK, 226, 232, 4, '#fff6b0'),
     balloon: (f, a, o) => L('M211,358 Q226,300 238,196', '#9c8fae', 1.4) + at(HEART, 240, 168, 50, f, o, 1.5) + E(228, 158, 5, 9, '#fff', '', 'opacity=".55" transform="rotate(-25 228 158)"'),
@@ -197,17 +200,18 @@
     icecream: (f, a, o) => C(211, 296, 11, a, ol(a)) + C(211, 312, 13, f, o) + P('M198,318 L224,318 L211,358Z', '#e8b16a', '#b98238') + L('M203,326 L218,340 M219,326 L206,342', '#b98238', 1.2) + C(211, 282, 4, '#ff4d5e'),
     kitten: (f, a, o) => P('M208,350 L210,332 L218,344Z', f, o) + P('M236,350 L234,332 L226,344Z', f, o) + E(222, 386, 16, 18, f, o) + C(222, 354, 15, f, o) + C(216, 352, 1.9, '#3a2a3a') + C(228, 352, 1.9, '#3a2a3a') + at(HEART, 222, 358, 4, '#ff8fc7') + L('M206,358 L196,356 M206,362 L196,364 M238,358 L248,356 M238,362 L248,364', '#7a6a7a', 1) + L('M236,396 Q256,392 252,372', f, 4),
   };
-  const HAND_W = { purse: [0, 7, 25], wand: [17, 0], balloon: [22, 0, 6], teddy: [29, 24], bouquet: [0, 6], icecream: [0, 2], kitten: [24, 30, 25] };
+  const HAND_W = { swimring: [0, 3, 22], purse: [0, 7, 25], wand: [17, 0], balloon: [22, 0, 6], teddy: [29, 24], bouquet: [0, 6], icecream: [0, 2], kitten: [24, 30, 25] };
   const HAND_FIX = { wand: [['g:gold', '#ff8fc7', 'solid'], ['#ff8fc7', '#c9a7ff', 'solid']], teddy: [['#b07a52', '#ff8fc7', 'solid'], ['#ffd1e8', '#7cc8ff', 'solid'], ['#f4e3c8', '#ff4d5e', 'solid']], bouquet: [['#ff8fc7', '#ffffff', 'solid'], ['#c9a7ff', '#ffe066', 'solid']], icecream: [['#ff8fc7', '#fff4dc', 'solid'], ['#7de3c4', '#8b5a3c', 'solid']], kitten: [['#ffffff', '#ff8fc7', 'solid'], ['#ff9a3c', '#fff', 'solid'], ['#5b5770', '#fff', 'solid']] };
 
   const EYEWEAR = {
+    goggles: (f, a, o) => L('M110,146 L86,138 M190,146 L214,138', f, 5) + E(127, 148, 17, 13, 'rgba(160,220,255,.5)', f, 'stroke-width="5"') + E(173, 148, 17, 13, 'rgba(160,220,255,.5)', f, 'stroke-width="5"') + L('M144,148 L156,148', f, 4) + E(121, 143, 5, 3, '#fff', '', 'opacity=".8"') + E(167, 143, 5, 3, '#fff', '', 'opacity=".8"'),
     heart: (f, a, o) => at(HEART, 127, 148, 32, f, o, 1.5) + at(HEART, 173, 148, 32, f, o, 1.5) + L('M143,144 Q150,140 157,144', o, 2.5) + E(120, 142, 4, 2.5, '#fff', '', 'opacity=".7"') + E(166, 142, 4, 2.5, '#fff', '', 'opacity=".7"'),
     star: (f, a, o) => at(STAR, 127, 149, 20, f, o, 1.5) + at(STAR, 173, 149, 20, f, o, 1.5) + L('M143,146 Q150,142 157,146', o, 2.5),
     round: (f, a, o) => C(127, 148, 16, 'rgba(255,255,255,.25)', f, 'stroke-width="3.5"') + C(173, 148, 16, 'rgba(255,255,255,.25)', f, 'stroke-width="3.5"') + L('M143,146 Q150,141 157,146', f, 3),
     cateye: (f, a, o) => P('M108,140 Q127,134 144,142 Q142,160 126,160 Q110,158 108,140Z M192,140 Q173,134 156,142 Q158,160 174,160 Q190,158 192,140Z', base('#3a3550'), f, 'stroke-width="3.5" opacity=".9"') + P('M106,142 L100,132 L112,138Z M194,142 L200,132 L188,138Z', f, o) + L('M144,144 L156,144', f, 3),
     mask: (f, a, o) => P('M100,140 Q110,124 128,132 Q150,140 172,132 Q190,124 200,140 Q198,164 176,162 Q160,160 150,152 Q140,160 124,162 Q102,164 100,140Z M116,148 A11,9 0 1 0 138,148 A11,9 0 1 0 116,148Z M162,148 A11,9 0 1 0 184,148 A11,9 0 1 0 162,148Z', f, o, 'fill-rule="evenodd"') + glitter(102, 130, 96, 30, 10, 8),
   };
-  const EYE_W = { heart: [22, 0, 5], star: [17, 6, 2], round: [25, 0, 8], cateye: [0, 22, 6], mask: [6, 14, 17] };
+  const EYE_W = { goggles: [8, 0, 30], heart: [22, 0, 5], star: [17, 6, 2], round: [25, 0, 8], cateye: [0, 22, 6], mask: [6, 14, 17] };
   const EYE_FIX = { heart: [['#ff4d5e', '#fff', 'solid'], ['#ff8fc7', '#fff', 'solid'], ['g:rainbow', '#fff', 'solid']], star: [['g:gold', '#fff', 'solid'], ['#9b6bff', '#fff', 'solid'], ['#7cc8ff', '#fff', 'solid']], round: [['#3a3550', '#fff', 'solid'], ['#ff8fc7', '#fff', 'solid'], ['#ffcf4a', '#fff', 'solid']], cateye: [['#ff8fc7', '#fff', 'solid'], ['#ff4d5e', '#fff', 'solid'], ['#9b6bff', '#fff', 'solid']] };
 
   const BACK = {
@@ -240,6 +244,21 @@
   const HAIRACC_W = { bow: [0, 22, 6, 2], bigbow: [5, 1, 25], tiara: [0, 4, 8], flowercrown: [0, 2], headband: [0, 8, 13], starclips: [17, 6], heartclips: [22, 0], catears: [25, 0, 24], bunnyears: [24, 0], butterflies: [6, 2, 0], pearlband: [24, 0], hibiscus: [22, 30], scrunchie: [0, 6, 7] };
   const HAIRACC_FIX = { flowercrown: [['#ff8fc7', '#ffffff', 'solid'], ['#c9a7ff', '#ffe066', 'solid'], ['#ff9a3c', '#ffe066', 'solid']], tiara: [['#ff8fc7', '#7cc8ff', 'solid'], ['#7cc8ff', '#ff8fc7', 'solid'], ['#c9a7ff', '#7de3c4', 'solid']], catears: [['#3a3550', '#ff8fc7', 'solid'], ['#ffffff', '#ff8fc7', 'solid'], ['#ff9a3c', '#ffe0c0', 'solid']], bunnyears: [['#ffffff', '#ffc4e1', 'solid'], ['#ffc4e1', '#ffffff', 'solid']], pearlband: [['#ffffff', '#fff', 'solid'], ['#ffc4e1', '#fff', 'solid']], butterflies: [['#9b6bff', '#fff', 'solid'], ['#7cc8ff', '#fff', 'solid'], ['g:rainbow', '#fff', 'solid']] };
 
+
+  /* swimwear: worn in the dress slot (it replaces top + bottom) */
+  const SUIT = 'M116,240 L120,218 L128,218 Q150,238 172,218 L180,218 L184,240 L183,300 L189,338 Q170,336 150,352 Q130,336 111,338 L117,300 Z';
+  const SWIM = {
+    classic: (f, a, o) => ['', P(SUIT, f, o) + L('M122,220 L124,206 M178,220 L176,206', a, 4) + bow(150, 236, .55, a, ol(a)) + L('M114,336 Q130,334 150,350 Q170,334 186,336', a, 2.5)],
+    halter: (f, a, o) => ['', P(SUIT, f, o) + L('M126,220 L150,198 L174,220', a, 4) + C(150, 198, 4, a, ol(a)) + SYM(at(HEART, 132, 262, 7, a))],
+    ruffle: (f, a, o) => ['', P(SUIT, f, o) + L('M122,220 L124,206 M178,220 L176,206', a, 4) + flare(118, 182, 318, 104, 196, 350, 8, 6, a, o) + flare(116, 184, 226, 112, 188, 246, 7, 4, a, o)],
+    tankini: (f, a, o) => ['', P('M114,240 L120,218 L128,218 Q150,238 172,218 L180,218 L186,240 L188,302 Q150,310 112,302 Z', f, o) + L('M122,220 L124,206 M178,220 L176,206', a, 4) + flare(112, 188, 296, 108, 192, 314, 8, 4, a, o) +
+      P('M112,320 L188,320 L189,338 Q170,336 150,352 Q130,336 111,338 Z', f, o) + at(STAR, 150, 262, 9, a)],
+    sporty: (f, a, o) => ['', P('M112,226 Q150,212 188,226 L204,264 L188,272 L184,302 L116,302 L112,272 L96,264 Z', f, o) + L('M150,216 L150,240', a, 3) + L('M104,250 L192,250', a, 3, 'opacity=".0"') + L('M100,258 L112,252 M200,258 L188,252', a, 3) +
+      P('M112,300 L188,300 L194,364 L158,366 L150,344 L142,366 L106,364 Z', a, ol(a)) + L('M112,306 L106,360 M188,306 L194,360', f, 4)],
+    swimdress: (f, a, o) => ['', P(SUIT, f, o) + P('M118,298 L182,298 L202,372 Q150,384 98,372 Z', f, o) + L('M104,362 Q150,374 196,362', a, 3) + L('M122,220 L124,206 M178,220 L176,206', a, 4) + at(FLOWER, 168, 246, 8, a, ol(a), 1) + C(168, 246, 2.6, '#ffd24a')],
+  };
+  const SWIM_W = { classic: [0, 22, 2, 3], halter: [13, 5, 31], ruffle: [1, 14, 4], tankini: [12, 11, 28], sporty: [8, 30, 16], swimdress: [9, 21, 0] };
+
   /* ---------------- build registry ---------------- */
   const ITEMS = TT.ITEMS = {};
   const CATALOG = TT.CATALOG = {};
@@ -258,6 +277,7 @@
   addCat('top', 'top', TOP, TOP_W);
   addCat('bottom', 'bottom', BOT, BOT_W, BOT_FIX);
   addCat('dress', 'dress', DRESS, DRESS_W);
+  addCat('swim', 'dress', SWIM, SWIM_W);
   addCat('jacket', 'jacket', JACK, JACK_W, JACK_FIX);
   addCat('shoes', 'shoes', SHOE, SHOE_W, SHOE_FIX);
   addCat('socks', 'socks', SOCK, SOCK_W);
