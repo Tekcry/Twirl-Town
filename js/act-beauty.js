@@ -310,6 +310,13 @@
 #s-nails .bt-ov .shine { animation: btshine 1.2s ease-in-out infinite alternate; }
 @keyframes btshine { from { opacity: .35; } to { opacity: .95; } }
 .bt-bowl.done { display: none; }
+.bt-pbrush { position: absolute; left: 0; top: 0; z-index: 12; pointer-events: none; will-change: transform; }
+.bt-pbrush .in { width: 100%; height: 100%; transform-origin: 50% 95%; animation: btpin .22s ease-out; filter: drop-shadow(0 8px 8px rgba(90, 40, 110, .28)); }
+.bt-pbrush svg { width: 100%; height: 100%; overflow: visible; display: block; }
+.bt-pbrush.out .in { opacity: 0; transform: scale(.7); transition: opacity .3s ease, transform .3s ease; }
+@keyframes btpin { from { opacity: 0; transform: scale(.6); } }
+.lowfx .bt-pbrush .in { filter: none; }
+.bt-bottles .bt-tile { touch-action: pan-x; } .bt-land .bt-bottles .bt-tile { touch-action: pan-y; }
 .bt-brush .stem { transition: opacity .2s; }
 .bt-brush:not(.held) .stem { opacity: 0; }
 .bt-brush.dry .tip, .bt-brush.dry .drip { fill-opacity: .25; }
@@ -676,66 +683,84 @@
       T.later(() => { feel('🤔💅', { think: true }); Act.hint(firstTile(), stage, tips); }, 200);
     }
 
-    // 4. pick a polish, brush it on nail by nail
+    // 4. polish: hold a bottle and drag; the brush comes out loaded with that colour and paints nail by nail
     function stPolish() {
       F.cov = [0, 0, 0, 0, 0]; F.covC = [null, null, null, null, null]; F.painted = 0;
       const panel = div(stage, 'bt-panel bt-bottles');
       panel.innerHTML = TT.POLISH.map((c, k) => `<div class="bt-tile" data-k="${k}" role="button" aria-label="polish">${ART.bottle(c)}</div>`).join('');
-      const station = div(stage, 'bt-open'); station.style.display = 'none';
-      let brush = null;
-      const choose = c => {
-        F.color = c; F.paint = 1;
-        panel.querySelectorAll('.bt-tile').forEach(b => b.classList.toggle('on', TT.POLISH[+b.dataset.k] === c));
-        const old = station.querySelector('svg:not(.bt-xf)'), tmp = document.createElement('div'); tmp.innerHTML = ART.openBottle(c);
-        if (old && station.style.display !== 'none') xfade(old, () => old.replaceWith(tmp.firstElementChild), 350);
-        else { station.innerHTML = tmp.innerHTML; station.style.display = ''; }
-        if (brush) fadeAway([brush]);
-        brush = tool(stage, {
-          cls: 'bt-brush', html: ART.brush(c), x: 0, y: 0, w: 40, h: 124, grab: [.5, .93],
-          down() { station.classList.remove('glow'); },
-          move(p, d) {
-            const n = nailUnder(p, 6); if (!n) return;
-            const i = n.i, len = Math.hypot(d.dx, d.dy);
-            if (L()[i].c === F.color && !F.covC[i]) return; // already this colour
-            if (F.paint <= 0) { brush.classList.add('dry'); station.classList.add('glow'); return; }
-            if (F.covC[i] !== F.color) { F.covC[i] = F.color; F.cov[i] = 0; }
-            F.cov[i] = clamp(F.cov[i] + len / (150 * scale()));
-            F.paint -= len / (330 * scale());
-            once('brush', 110, brushSnd);
-            upd();
-            if (F.cov[i] >= 1) {
-              const nn = L()[i]; nn.c = F.color; nn.art = null; nn.gem = null;
-              F.cov[i] = 0; F.covC[i] = null; F.wet[i] = true; F.dry[i] = 0; F.painted++;
-              xfade(handSvg(), () => commit(), 300); dingSnd(i); const q = nailStage(NI[i]); sparkleAt(stage, q.x, q.y, 6);
-              if (L().every((x, j) => F.wet[j] || (x.c && x.c === F.color))) { Sfx.sparkle(); feel('😍💅'); next(1500); }
-              else if (F.painted === 1) feel('💖');
-            }
-            if (F.paint <= 0) { brush.classList.add('dry'); station.classList.add('glow'); }
-          },
-          up() { // back into the bottle: fresh polish on the brush
-            if (F.paint < 1) { F.paint = 1; brush.classList.remove('dry'); station.classList.remove('glow'); Sfx.tone(520, .08, 'sine', .06, 0, .7); }
-            return false;
-          },
-        });
-        relayout();
-        Act.hint(brush, stage, tips);
-      };
-      panel.addEventListener('click', e => { const t = e.target.closest('[data-k]'); if (!t) return; Sfx.init(); Sfx.pop(); choose(TT.POLISH[+t.dataset.k]); });
-      F.layout = z => {
-        const bw = clamp(z.U * .95, 68, 96), bh = bw * 1.25, s = bw / 80;
-        let bx, by;
-        if (z.land) {
-          place(panel, z.side / 2 - 108, 12, 216, z.h - 24);
-          bx = z.w - z.side / 2 - bw / 2; by = z.h * .5;
-        } else {
-          place(panel, 8, z.h - 100, z.w - 16, 92);
-          bx = 10; by = z.h - 100 - bh - 14;
+      let held = null, cur = null, lastTile = null;
+      // the brush paints wherever its tip passes: polish rises from the cuticle on the nail under it
+      const paint = (p, len) => {
+        const n = nailUnder(p, 6); if (!n || !len) return;
+        const i = n.i;
+        if (L()[i].c === F.color && !F.covC[i]) return; // already this colour
+        if (F.covC[i] !== F.color) { F.covC[i] = F.color; F.cov[i] = 0; }
+        F.cov[i] = clamp(F.cov[i] + len / (150 * scale()));
+        once('brush', 110, brushSnd);
+        upd();
+        if (F.cov[i] >= 1) {
+          const nn = L()[i]; nn.c = F.color; nn.art = null; nn.gem = null;
+          F.cov[i] = 0; F.covC[i] = null; F.wet[i] = true; F.dry[i] = 0; F.painted++;
+          xfade(handSvg(), () => commit(), 300); dingSnd(i); const q = nailStage(NI[i]); sparkleAt(stage, q.x, q.y, 6);
+          if (L().every((x, j) => F.wet[j] || (x.c && x.c === F.color))) { Sfx.sparkle(); feel('😍💅'); next(1500); }
+          else if (F.painted === 1) feel('💖');
         }
-        place(station, bx, by, bw, bh);
-        if (brush) brush.home(bx + 20 * s, by + 10 * s - 42 * s, 40 * s, 124 * s);
+      };
+      const startBrush = (tile, e) => {
+        const c = TT.POLISH[+tile.dataset.k]; F.color = c; lastTile = tile;
+        panel.querySelectorAll('.bt-tile').forEach(b => b.classList.toggle('on', b === tile));
+        tile.classList.add('bt-lift'); Act.unhint(); Sfx.pop();
+        const k = clamp(zone().U / 80, .85, 1.3), w = 40 * k, h = 124 * k;
+        const el = document.createElement('div'); el.className = 'bt-pbrush';
+        el.style.width = w + 'px'; el.style.height = h + 'px';
+        el.innerHTML = `<div class="in">${ART.brush(c)}</div>`;
+        stage.appendChild(el);
+        held = { el, tile, w, h, r: stage.getBoundingClientRect(), lift: TT.lift(e), last: null };
+        moveBrush(e);
+      };
+      const moveBrush = e => {
+        const B = held; if (!B) return;
+        const x = e.clientX - B.r.left, y = e.clientY - B.lift - B.r.top;
+        B.el.style.transform = `translate3d(${(x - B.w * .5).toFixed(1)}px, ${(y - B.h * .955).toFixed(1)}px, 0)`;
+        if (B.last) paint({ x, y }, Math.hypot(x - B.last.x, y - B.last.y));
+        B.last = { x, y };
+      };
+      const endBrush = () => {
+        const B = held; held = null; if (!B) return;
+        B.el.classList.add('out'); setTimeout(() => B.el.remove(), 360);
+        B.tile.classList.remove('bt-lift');
+        const s0 = step; T.later(() => { if (step === s0 && !held && lastTile && lastTile.isConnected) Act.hint(lastTile, stage, tips); }, 2600);
+      };
+      // hold a bottle and drag it out of the row (a drag along the row scrolls it); a tap only shows how
+      panel.addEventListener('pointerdown', e => {
+        const t = e.target.closest('.bt-tile'); if (!t || e.button > 0 || cur) return;
+        Sfx.init();
+        const st = cur = { t, id: e.pointerId, x0: e.clientX, y0: e.clientY, mode: null, e };
+        st.hold = setTimeout(() => { if (cur === st && !st.mode) { st.mode = 'brush'; try { panel.setPointerCapture(st.id); } catch (_) { } startBrush(t, st.e); } }, 230);
+      });
+      panel.addEventListener('pointermove', e => {
+        const st = cur; if (!st || e.pointerId !== st.id) return;
+        st.e = e;
+        if (!st.mode) {
+          const dx = Math.abs(e.clientX - st.x0), dy = Math.abs(e.clientY - st.y0), land = sec.classList.contains('bt-land');
+          const across = land ? dx : dy, along = land ? dy : dx;
+          if (across > 9 && across >= along) { st.mode = 'brush'; clearTimeout(st.hold); try { panel.setPointerCapture(st.id); } catch (_) { } startBrush(st.t, e); }
+          else if (along > 9) { st.mode = 'scroll'; clearTimeout(st.hold); }
+        } else if (st.mode === 'brush') { e.preventDefault(); moveBrush(e); }
+      });
+      const up = e => {
+        const st = cur; if (!st || e.pointerId !== st.id) return;
+        cur = null; clearTimeout(st.hold);
+        if (st.mode === 'brush') endBrush();
+        else if (!st.mode && e.type === 'pointerup') { Sfx.tap(); Act.hint(st.t, stage, tips); }
+      };
+      panel.addEventListener('pointerup', up); panel.addEventListener('pointercancel', up);
+      F.layout = z => {
+        if (z.land) place(panel, z.side / 2 - 108, 12, 216, z.h - 24);
+        else place(panel, 8, z.h - 100, z.w - 16, 92);
       };
       relayout();
-      T.later(() => { feel('🎨', { think: true }); Act.hint(panel.children[1], stage); }, 350);
+      T.later(() => { feel('🎨', { think: true }); Act.hint(panel.children[1], stage, tips); }, 350);
     }
 
     // 5. dry with a little fan
