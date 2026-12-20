@@ -313,14 +313,14 @@
     const t = now();
     if (R && R.g && !R.busy && !R.drag) {
       const g = R.g, idle = t - Math.max(lastAct, g.t0);
-      if (!g.thought && g.think && idle > 5500) {
+      if (!g.thought && g.think && idle > 4500) {
         g.thought = true; palThink(g.think);
         if (g.wait) { g.wait = false; if (g.el && g.el.classList) g.el.classList.add('sc-glow'); ses.later(() => { if (R && R.g === g) playHint(g); }, 700); }
-      } else if (!g.wait && idle > 4500 && !G.cur && !G.layer && t - g.lastHint > 8000 && g.plays < 7) playHint(g);
+      } else if (!g.wait && idle > 4500 && !G.cur && !G.layer && t - g.lastHint > 6000) playHint(g);
     } else if (!R && seated && !walking) {
       const c = cardEls[nextLessonIdx()];
       cardEls.forEach(x => x.classList.toggle('sc-glow', x === c));
-      if (t > classHintAt && t - lastAct > 4000 && !G.cur && !G.layer && classHints < 6) {
+      if (t > classHintAt && t - lastAct > 4000 && !G.cur && !G.layer) {
         classHints++; classHintAt = t + 11000;
         TT.Act.hint(c, stage);
       }
@@ -367,7 +367,8 @@
     cardEls.forEach(x => x.classList.remove('sc-glow'));
     G.wiggle(card); mySeat.a.flash('happy', 700);
     const total = Object.values(S().school.stars).reduce((a, b) => a + (b | 0), 0);
-    palF = FR[(li + total) % FR.length];
+    palF = FR[total % FR.length];
+    stage.querySelectorAll('.emote').forEach(x => x.remove());
     palB.querySelector('.sc-pdesk').innerHTML = deskArt(palF.col, false);
     const def = LESSONS[li];
     R = { li, def, i: 0, plan: PLANS[def.id](), tools: [], clouds: [], g: null, busy: true };
@@ -453,33 +454,40 @@
 
   /* A draggable piece for lessons. Only the picture itself moves (floating above the finger on touch,
      TT.Act.tool uses TT.lift); the slot it sat on stays put and shows a dim copy while it is lifted. */
-  function piece(html, slot, size, up) {
-    const r = rel(slot);
-    const o = { html, cls: 'sc-tool', x: r.cx - size / 2, y: r.cy - size / 2, w: size, h: size };
+  function piece(html, slot, size, up, opt = {}) {
+    const r = rel(slot), w = opt.w || size, h = opt.h || size;
+    const o = { html: `<div class="sc-in">${html}</div>`, cls: 'sc-tool' + (opt.cls ? ' ' + opt.cls : ''), x: r.cx - w / 2, y: r.cy - h / 2 + (opt.dy || 0), w, h, grab: opt.grab };
     o.down = () => { if (R) R.drag = true; slot.classList.add('lifted'); };
     o.up = p => { if (R) R.drag = false; const keep = up(p, t); if (!keep) slot.classList.remove('lifted'); return keep; };
     const t = TT.Act.tool(stage, o);
     t.style.fontSize = (size * .7) + 'px';
+    t.firstElementChild.style.animationDelay = -(R.tools.length * .37) + 's';
     R.tools.push(t);
     return t;
   }
   const dropTool = t => { t.remove(); if (R) R.tools = R.tools.filter(x => x !== t); };
   const numCard = n => `<b>${n}</b><span class="sc-dots">${'<i></i>'.repeat(n)}</span>`;
   const numThought = n => `<span class="sc-tnum">${n}</span>`;
-  function numChoices(parent, n, onRight) {
+  function numChoices(parent, q, n, onRight) {
     const opts = new Set([n]);
     while (opts.size < 3) opts.add(clamp(n + pick([-2, -1, 1, 2]), 1, 10));
+    const tw = 84, th = 96;
+    // the tiles stay; only the number (with its dots) is picked up
+    const tiles = shuffle([...opts]).map(v => { const s = mk('div', 'sc-slot tile num', parent, `<span class="sc-ghost">${numCard(v)}</span>`); s.style.width = tw + 'px'; s.style.height = th + 'px'; return [v, s]; });
     let right = null;
-    shuffle([...opts]).forEach((v, k) => {
-      const b = mk('button', 'sc-ch', parent, numCard(v));
-      b.style.animationDelay = k * 90 + 'ms';
-      if (v === n) right = b;
-      b.addEventListener('click', () => {
-        if (!R || R.busy) return;
-        if (v === n) { b.classList.add('right'); good(b, 10); onRight(b); } else oops(b);
-      });
+    tiles.forEach(([v, s], j) => {
+      const t = piece(`<div class="sc-numi">${numCard(v)}</div>`, s, tw, pt => {
+        if (!TT.Act.over(pt, q, 26)) return false;
+        if (v !== n) { oops(q); return false; }
+        dropTool(t); s.classList.add('used');
+        good(q, 10); onRight(q);
+        return true;
+      }, { w: tw, h: th });
+      t.style.animation = `scPopS .35s ease-out ${j * 90}ms backwards`;
+      if (v === n) right = t;
     });
-    want({ el: right, wait: true, think: numThought(n) });
+    q.classList.add('sc-want');
+    want({ el: right, to: q, wait: true, think: numThought(n) });
     return right;
   }
 
@@ -535,37 +543,45 @@
      ===================================================================== */
   const ROUNDS = {};
 
-  // ---------- 🔢 counting: tap each one, watch the dots grow, pick the number ----------
+  // ---------- 🔢 counting: drag each one into the box, watch the dots grow, drag the number on the ? ----------
   ROUNDS.count = (k, p) => {
     play.className = 'sc-play pc-count';
-    play.innerHTML = `<div class="sc-field"></div><div class="sc-tray"></div><div class="sc-choices"></div>`;
-    const field = play.querySelector('.sc-field'), tray = play.querySelector('.sc-tray'), chs = play.querySelector('.sc-choices');
+    play.innerHTML = `<div class="sc-field"></div><div class="sc-crow"><div class="sc-cbox"><div class="sc-cpile"></div><div class="sc-cdots"></div></div><b class="sc-op">=</b><div class="sc-q"><span>❓</span></div></div><div class="sc-choices"></div>`;
+    const field = play.querySelector('.sc-field'), cbox = play.querySelector('.sc-cbox'), pile = play.querySelector('.sc-cpile'), dots = play.querySelector('.sc-cdots'), q = play.querySelector('.sc-q'), chs = play.querySelector('.sc-choices');
     const fw = field.clientWidth, fh = field.clientHeight;
     let cols = Math.max(1, Math.round(Math.sqrt(p.n * fw / fh))), rows = Math.ceil(p.n / cols);
     while (cols * rows < p.n + 1 && cols * rows < p.n * 1.6) { if (fw / (cols + 1) > fh / (rows + 1)) cols++; else rows++; }
-    const cw = fw / cols, chh = fh / rows, sz = Math.max(52, Math.min(92, cw * .8, chh * .8));
+    const cw = fw / cols, chh = fh / rows, sz = Math.max(56, Math.min(88, cw * .8, chh * .8));
     const cells = shuffle([...Array(cols * rows).keys()]).slice(0, p.n).sort((a, b) => a - b);
-    let got = 0;
-    const items = cells.map((c, j) => {
+    // a spot for each one (shows a dim copy once it is picked up)
+    const spots = cells.map(c => {
       const cx = (c % cols) * cw + cw / 2 + rnd(-1, 1) * Math.max(0, cw - sz) * .4, cy = Math.floor(c / cols) * chh + chh / 2 + rnd(-1, 1) * Math.max(0, chh - sz) * .4;
-      const b = mk('button', 'sc-item', field, `<span>${p.em}</span>`);
-      Object.assign(b.style, { left: cx - sz / 2 + 'px', top: cy - sz / 2 + 'px', width: sz + 'px', height: sz + 'px', fontSize: sz * .7 + 'px', animationDelay: j * 80 + 'ms' });
-      b.addEventListener('click', () => {
-        if (!R || R.busy || b.classList.contains('got')) return;
-        b.classList.remove('sc-glow'); b.classList.add('got');
-        got++;
-        mk('i', 'sc-n', b, String(got));
-        mk('i', 'sc-dot', tray);
-        Sfx.tone(note(got - 1), .2, 'triangle', .11); Sfx.tone(note(got - 1) * 2, .12, 'sine', .04);
-        sparkleAt(b, 4);
-        if (got === p.n) {
-          R.g = null; TT.Act.unhint(); tray.classList.add('full');
-          ses.later(() => { if (!R) return; me.flash('happy', 600); numChoices(chs, p.n, () => win()); }, 650);
-        } else want({ el: items.find(x => !x.classList.contains('got')), quiet: true, think: p.em + '👆' });
-      });
-      return b;
+      const s = mk('div', 'sc-cspot', field, `<span class="sc-ghost">${p.em}</span>`);
+      Object.assign(s.style, { left: cx - sz / 2 + 'px', top: cy - sz / 2 + 'px', width: sz + 'px', height: sz + 'px', fontSize: sz * .7 + 'px' });
+      return s;
     });
-    ses.later(() => want({ el: items[0], think: p.em + '👆' }), p.n * 80 + 300);
+    let got = 0;
+    const items = spots.map((s, j) => {
+      const t = piece(`<div class="sc-pc">${p.em}</div>`, s, sz, pt => {
+        if (!TT.Act.over(pt, cbox, 24)) return false;
+        dropTool(t); s.classList.add('used');
+        got++;
+        mk('span', '', pile, p.em);
+        mk('i', 'sc-dot', dots);
+        const c = rel(cbox); TT.floaty(stage, String(got), c.cx, c.y, 'pop', 700);
+        Sfx.tone(note(got - 1), .2, 'triangle', .11); Sfx.tone(note(got - 1) * 2, .12, 'sine', .04);
+        cbox.classList.remove('bump'); void cbox.offsetWidth; cbox.classList.add('bump');
+        if (got === p.n) {
+          R.g = null; TT.Act.unhint(); cbox.classList.add('full');
+          ses.later(() => { if (!R) return; me.flash('happy', 600); numChoices(chs, q, p.n, () => { q.innerHTML = numCard(p.n); q.classList.remove('sc-want'); q.classList.add('ok'); win(); }); }, 650);
+        } else next(true);
+        return true;
+      });
+      t.style.animation = `scPopS .4s ease-out ${j * 80}ms backwards`;
+      return t;
+    });
+    const next = quiet => { const t = items.find(x => x.isConnected); if (t) want({ el: t, to: cbox, quiet, think: p.em + '➡️📦' }); };
+    ses.later(() => next(false), p.n * 80 + 300);
   };
 
   // ---------- 🔤 letters: trace along the dots, then find the picture ----------
@@ -654,7 +670,7 @@
       const t0 = now(), TRIP = Math.max(900, s.len * 22), GAP = 450, LOOPS = 2;
       const step = t => {
         if (G.layer !== lay) return;
-        const e = t - t0, lp = Math.floor(e / (TRIP + GAP));
+        const e = Math.max(0, t - t0), lp = Math.floor(e / (TRIP + GAP));
         if (lp >= LOOPS) { G.stop(); return; }
         const f = Math.min(1, (e % (TRIP + GAP)) / TRIP), x = f * (cp.length - 1), j = Math.floor(x), u = x - j, a = cp[j], b = cp[Math.min(cp.length - 1, j + 1)];
         hand.style.left = (a.x + (b.x - a.x) * u) + 'px'; hand.style.top = (a.y + (b.y - a.y) * u) + 'px';
@@ -663,25 +679,29 @@
       };
       G.raf = requestAnimationFrame(step);
     }
+    // then drag the picture that starts with this letter onto it
     function showPics() {
       if (!R) return;
       const others = shuffle(Object.keys(LETTERS).filter(c => c !== ch)).slice(0, 2);
+      const ps = Math.min(land ? 96 : 84, (play.clientWidth - 40) / 3.6);
+      const tiles = shuffle([ch, ...others]).map(c => { const s = mk('div', 'sc-slot tile', pics, `<span class="sc-ghost">${LETTERS[c].pic}</span>`); s.style.width = s.style.height = ps + 'px'; s.style.fontSize = ps * .62 + 'px'; return [c, s]; });
       let right = null;
-      shuffle([ch, ...others]).forEach((c, j) => {
-        const b = mk('button', 'sc-ch sc-pic', pics, `<span>${LETTERS[c].pic}</span>`);
-        b.style.animationDelay = j * 90 + 'ms';
-        if (c === ch) right = b;
-        b.addEventListener('click', () => {
-          if (!R || R.busy) return;
-          if (c !== ch) { oops(b); return; }
-          b.classList.add('right'); good(b, 10);
+      tiles.forEach(([c, s], j) => {
+        const t = piece(`<div class="sc-pc">${LETTERS[c].pic}</div>`, s, ps, pt => {
+          if (!TT.Act.over(pt, box, 10)) return false;
+          if (c !== ch) { oops(box); return false; }
+          dropTool(t); s.classList.add('used');
           const pr = play.querySelector('.sc-pair'); pr.textContent = Lt.pic; pr.classList.add('on');
-          win();
+          good(pr, 10); win();
+          return true;
         });
+        t.style.fontSize = ps * .62 + 'px'; t.style.animation = `scPopS .35s ease-out ${j * 90}ms backwards`;
+        if (c === ch) right = t;
       });
       const L1 = `<b class="sc-tlet" style="color:${Lt.col}">${ch}</b>`;
       thinkFrom(meB.querySelector('svg'), L1 + '❓', { ms: 1800 });
-      want({ el: right, wait: true, think: L1 + Lt.pic });
+      G.wiggle(box);
+      want({ el: right, to: box, wait: true, think: L1 + Lt.pic });
     }
     R.tools.push(pencil);
     ses.later(() => want({ custom: demo, think: '✏️' }), 350);
@@ -727,30 +747,36 @@
     const parts = ['a', 'b'].map(id => svg.querySelector(`.sc-part[data-p="${id}"]`));
     const want2 = shuffle(PAINTS).slice(0, 2);
     let pi = 0, cloud = null;
-    const potEls = PAINTS.map(([col]) => {
-      const b = mk('button', 'sc-pot', pots, `<svg viewBox="0 0 60 70"><ellipse cx="30" cy="18" rx="24" ry="8" fill="${col}" stroke="${shade(col, -0.3)}" stroke-width="2.5"/><path d="M8,20 L12,60 Q30,68 48,60 L52,20 Q30,30 8,20Z" fill="#fff" stroke="#c9a7d8" stroke-width="2.5" stroke-linejoin="round"/><path d="M10,22 Q30,32 50,22 L49,32 Q30,40 11,32Z" fill="${col}"/><path d="M18,40 L19,56" stroke="#f1e3fb" stroke-width="4" stroke-linecap="round"/></svg>`);
-      b.dataset.c = col;
-      b.addEventListener('click', () => {
-        if (!R || R.busy || !parts[pi]) return;
-        if (col !== want2[pi][0]) { oops(b); return; }
+    const potEls = PAINTS.map(([col]) => { const b = mk('div', 'sc-pot', pots, `<svg viewBox="0 0 60 70"><path d="M8,20 L12,60 Q30,68 48,60 L52,20 Q30,30 8,20Z" fill="#fff" stroke="#c9a7d8" stroke-width="2.5" stroke-linejoin="round"/><ellipse cx="30" cy="20" rx="22" ry="7" fill="${col}" stroke="${shade(col, -0.3)}" stroke-width="2.5"/><path d="M10,24 Q30,34 50,24 L49,34 Q30,42 11,34Z" fill="${col}"/><path d="M18,40 L19,56" stroke="#f1e3fb" stroke-width="4" stroke-linecap="round"/></svg>`); b.dataset.c = col; return b; });
+    // a brush stands in every pot: dip... and paint
+    const brushArt = col => `<svg viewBox="0 0 40 100"><rect x="15" y="2" width="10" height="56" rx="5" fill="#ffb3d9" stroke="#d0569a" stroke-width="2.4"/><rect x="12" y="56" width="16" height="13" rx="3" fill="#dfe6f2" stroke="#8f9bb3" stroke-width="2.2"/><path d="M12,68 L28,68 Q31,84 20,97 Q9,84 12,68Z" fill="${col}" stroke="${shade(col, -0.3)}" stroke-width="2.4" stroke-linejoin="round"/></svg>`;
+    const bw = 34, bh = 85;
+    const brushes = potEls.map(pot => {
+      const col = pot.dataset.c;
+      const t = piece(brushArt(col), pot, bw, pt => {
+        if (!TT.Act.over(pt, box, 6)) return false;
+        if (!parts[pi]) return false;
+        if (col !== want2[pi][0]) { oops(box); return false; }
         const part = parts[pi];
         part.style.setProperty('--f', col); part.classList.add('painted');
         good(part, 10); Sfx.tone(700, .16, 'sine', .07, 0, 1.4);
-        b.classList.remove('sc-glow');
+        t.classList.remove('sc-glow');
         if (cloud) { cloud.remove(); cloud = null; }
         pi++;
         if (pi >= parts.length) { hl.innerHTML = ''; win(); } else ses.later(nextPart, 500);
-      });
-      return b;
+        return false; // the brush goes back in its pot
+      }, { w: bw, h: bh, dy: -bh * .3, grab: [.5, .85] });
+      t.dataset.c = col;
+      return t;
     });
     function nextPart() {
       if (!R) return;
       hl.innerHTML = parts[pi].innerHTML;
       const [col, em] = want2[pi];
       cloud = thinkFrom(meB.querySelector('svg'), em, { ms: 0 }); R.clouds.push(cloud);
-      potEls.forEach(x => x.classList.remove('sc-glow'));
-      want({ el: potEls.find(x => x.dataset.c === col), wait: true, think: em });
-      potEls.forEach((x, j) => ses.later(() => G.wiggle(x), j * 90));
+      brushes.forEach(x => x.classList.remove('sc-glow'));
+      want({ el: brushes.find(x => x.dataset.c === col), to: box, wait: true, think: em });
+      brushes.forEach((x, j) => ses.later(() => G.wiggle(x), j * 90));
     }
     ses.later(nextPart, 350);
   }
@@ -785,7 +811,7 @@
         Sfx.tone(note(inB - 1), .18, 'triangle', .1); sparkleAt(basket, 4);
         if (inB === total) {
           R.g = null; TT.Act.unhint(); basket.classList.add('full');
-          ses.later(() => { if (!R) return; numChoices(chs, total, () => { const q = play.querySelector('.sc-bq'); q.textContent = total; q.classList.add('ok'); win(); }); }, 600);
+          ses.later(() => { if (!R) return; const lab = play.querySelector('.sc-blabel'); numChoices(chs, lab, total, () => { const q = play.querySelector('.sc-bq'); q.textContent = total; q.classList.add('ok'); lab.classList.remove('sc-want'); win(); }); }, 600);
         } else nextFruit(true);
         return true;
       });
@@ -802,21 +828,21 @@
     const row = play.querySelector('.sc-row'), slots = play.querySelector('.sc-slots');
     const seq = p.seq, cells = Array.from({ length: 6 }, (_, i) => seq[i % seq.length]), ans = cells[5];
     const pw = play.clientWidth, cs = Math.min(land ? 96 : 64, (pw - 50) / 6.3);
-    const cellEls = cells.map((e, i) => { const c = mk('div', 'sc-cell' + (i === 5 ? ' q' : ''), row, i === 5 ? '❓' : e); c.style.width = c.style.height = cs + 'px'; c.style.fontSize = cs * .62 + 'px'; c.style.animationDelay = i * 80 + 'ms'; return c; });
+    const cellEls = cells.map((e, i) => { const dl = -(i * .4) + 's'; const c = mk('div', 'sc-cell' + (i === 5 ? ' q' : ''), row, `<span class="sc-bob">${i === 5 ? '❓' : e}</span>`); c.style.width = c.style.height = cs + 'px'; c.style.fontSize = cs * .62 + 'px'; c.style.animationDelay = i * 80 + 'ms'; c.firstElementChild.style.animationDelay = dl; return c; });
     const q = cellEls[5];
     const pool = ['⭐', '❤️', '🌸', '🍀', '🍎', '🍌', '🐱', '🐶', '🔴', '🔵', '🟡', '🌈', '🐸', '🎈'];
     const uniq = [...new Set(seq)];
     const opts = uniq.slice(0, 3); while (opts.length < 3) { const x = pick(pool); if (!opts.includes(x)) opts.push(x); }
     const ts = Math.min(land ? 104 : 84, (pw - 40) / 3.6);
     let right = null;
-    shuffle(opts).forEach(e => {
-      // the tile stays on the table; only the picture is picked up
-      const s = mk('div', 'sc-slot tile', slots, `<span class="sc-ghost">${e}</span>`); s.style.width = s.style.height = ts + 'px'; s.style.fontSize = ts * .62 + 'px';
+    // the tiles stay on the table; only the picture is picked up
+    const tiles = shuffle(opts).map(e => { const s = mk('div', 'sc-slot tile', slots, `<span class="sc-ghost">${e}</span>`); s.style.width = s.style.height = ts + 'px'; s.style.fontSize = ts * .62 + 'px'; return [e, s]; });
+    tiles.forEach(([e, s]) => {
       const t = piece(`<div class="sc-pc">${e}</div>`, s, ts, pt => {
         if (!TT.Act.over(pt, q, 24)) return false;
         if (e !== ans) { oops(q); return false; }
         dropTool(t);
-        q.textContent = e; q.classList.remove('q'); q.classList.add('ok'); good(q, 10);
+        q.innerHTML = `<span class="sc-bob">${e}</span>`; q.classList.remove('q'); q.classList.add('ok'); good(q, 10);
         // the whole row sings
         cellEls.forEach((c, i) => ses.later(() => { c.classList.remove('sing'); void c.offsetWidth; c.classList.add('sing'); Sfx.tone(note(uniq.indexOf(cells[i]) * 2 + 2), .16, 'triangle', .08); }, 250 + i * 150));
         win();
@@ -830,39 +856,45 @@
     ses.later(() => { G.wiggle(q); want({ el: right, to: q, wait: true, think: ans }); }, 300 + 5 * 260);
   };
 
-  // ---------- 🎵 music: tap the bars in the order they light up ----------
+  // ---------- 🎵 music: watch the bars light up, then hit them in order with the mallet ----------
   ROUNDS.music = (k, p) => {
     play.className = 'sc-play pc-music';
-    play.innerHTML = `<button class="sc-replay" aria-label="Again">${TT.icon('replay')}</button><div class="sc-xylo"></div>`;
-    const xy = play.querySelector('.sc-xylo'), rep = play.querySelector('.sc-replay');
+    play.innerHTML = `<button class="sc-replay" aria-label="Again">${TT.icon('replay')}</button><div class="sc-xylo"></div><div class="sc-mrest"></div>`;
+    const xy = play.querySelector('.sc-xylo'), rep = play.querySelector('.sc-replay'), rest = play.querySelector('.sc-mrest');
     const pw = play.clientWidth, ph = play.clientHeight;
-    const bw = Math.min(land ? 92 : 60, (pw - 70) / 5.6), bh = Math.min(ph * .62, land ? 360 : 300);
+    const bw = Math.min(land ? 92 : 60, (pw - 70) / 5.6), bh = Math.min(ph * .5, land ? 340 : 260);
     const bars = BARS.map(([col], i) => {
-      const b = mk('button', 'sc-bar', xy, '<i></i><i></i>');
+      const b = mk('div', 'sc-bar', xy, '<i></i><i></i>');
       Object.assign(b.style, { width: bw + 'px', height: bh * (1 - i * .09) + 'px', background: col, borderColor: shade(col, -0.25) });
-      b.addEventListener('click', () => tapBar(i, b));
+      b.style.setProperty('--d', -(i * .3) + 's');
       return b;
     });
     let pos = 0, showing = true;
     const ring = (i, vol = .12) => { const f = BARS[i][2]; Sfx.tone(f, .5, 'triangle', vol); Sfx.tone(f * 2, .3, 'sine', vol * .3); const b = bars[i]; b.classList.remove('lit'); void b.offsetWidth; b.classList.add('lit'); };
+    // the mallet: its head is where the finger holds it (floats above the finger on touch)
+    const mw = land ? 50 : 42;
+    const mallet = piece(`<svg viewBox="0 0 40 110" preserveAspectRatio="none"><rect x="16" y="26" width="8" height="80" rx="4" fill="#e8b277" stroke="#a8743a" stroke-width="2.4"/><circle cx="20" cy="20" r="17" fill="#ff6fb5" stroke="#c2407e" stroke-width="3"/><circle cx="14" cy="14" r="5" fill="#fff" opacity=".7"/></svg>`, rest, mw, pt => {
+      const i = bars.findIndex(b => TT.Act.over(pt, b, 8));
+      if (i < 0 || showing) return false;
+      hit(i);
+      return false; // back to its rest after each note
+    }, { w: mw, h: mw * 2.75, grab: [.5, .18], cls: 'sc-mallet' });
     function show() {
       showing = true; pos = 0; xy.classList.add('wait'); R.g = null; TT.Act.unhint();
-      bars.forEach(b => b.classList.remove('sc-glow'));
+      mallet.classList.add('off'); mallet.classList.remove('sc-glow');
       p.seq.forEach((v, j) => ses.later(() => ring(v), 500 + j * 700));
       ses.later(() => {
-        if (!R) return; showing = false; xy.classList.remove('wait');
+        if (!R) return; showing = false; xy.classList.remove('wait'); mallet.classList.remove('off');
         thinkFrom(meB.querySelector('svg'), '🎵', { ms: 1300 });
-        expect();
+        expect(k === 0);
       }, 500 + p.seq.length * 700 + 200);
     }
-    const expect = () => want({ el: bars[p.seq[pos]], wait: true, think: BARS[p.seq[pos]][1] });
-    function tapBar(i, b) {
+    const expect = first => { mallet.classList.add('sc-glow'); want({ el: mallet, to: bars[p.seq[pos]], wait: !first, think: BARS[p.seq[pos]][1] }); };
+    function hit(i) {
       if (!R || R.busy) return;
-      Sfx.init();
-      if (showing) { ring(i, .06); return; }
-      if (i !== p.seq[pos]) { oops(b); showing = true; ses.later(show, 900); return; }
-      ring(i); pos++; b.classList.remove('sc-glow');
-      if (pos >= p.seq.length) { good(xy, 10); win(); } else expect();
+      if (i !== p.seq[pos]) { ring(i, .05); oops(bars[i]); showing = true; mallet.classList.add('off'); ses.later(show, 900); return; }
+      ring(i); pos++;
+      if (pos >= p.seq.length) { good(xy, 10); mallet.classList.remove('sc-glow'); win(); } else expect(false);
     }
     rep.addEventListener('click', () => { if (!R || R.busy || showing) return; Sfx.tap(); show(); });
     show();
@@ -979,6 +1011,7 @@
 .act.school .sc-dots { display: flex; flex-wrap: wrap; justify-content: center; gap: 3px; max-width: 60px; }
 .act.school .sc-dots i { width: 9px; height: 9px; border-radius: 50%; background: #ff6fb5; }
 @keyframes scPop { from { transform: scale(.3); opacity: 0; } }
+@keyframes scPopS { from { scale: .3; opacity: 0; } }
 .act.school .sc-choices { display: flex; gap: 14px; justify-content: center; min-height: 104px; }
 .act.school .sc-tnum { font-size: 1.2em; font-weight: 700; color: #7a4fb8; }
 .act.school .sc-tlet { font-size: 1.15em; font-weight: 700; margin-right: 4px; }
@@ -986,14 +1019,23 @@
 .act.school .sc-tshape svg { width: 100%; height: 100%; }
 /* counting */
 .act.school .pc-count .sc-field { position: relative; width: 100%; flex: 1; }
-.act.school .sc-item { position: absolute; border: none; background: none; padding: 0; line-height: 1; animation: scPop .4s ease-out backwards; }
-.act.school .sc-item span { display: block; pointer-events: none; transition: transform .2s, opacity .2s; }
-.act.school .sc-item.got span { transform: scale(.8); opacity: .7; }
-.act.school .sc-item .sc-n { position: absolute; right: -4px; top: -6px; min-width: 30px; height: 30px; border-radius: 15px; background: #ff6fb5; color: #fff; font: 700 20px/30px Fredoka, sans-serif; font-style: normal; box-shadow: 0 0 0 3px #fff; animation: scPop .3s ease-out; pointer-events: none; }
-.act.school .sc-item.sc-glow::before { inset: -8px; border-radius: 50%; }
-.act.school .sc-tray { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; min-height: 40px; padding: 8px 14px; border-radius: 22px; background: #fff3fa; box-shadow: inset 0 0 0 3px #ffd0e6; min-width: 120px; margin: 6px 0; }
-.act.school .sc-tray.full { box-shadow: inset 0 0 0 4px #ff9fd0; }
-.act.school .sc-dot { width: 24px; height: 24px; border-radius: 50%; background: #ff6fb5; box-shadow: inset 0 -3px 0 rgba(0, 0, 0, .12); animation: scPop .25s ease-out; }
+.act.school .sc-cspot { position: absolute; }
+.act.school .sc-crow { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 6px 0; }
+.act.school .sc-cbox { position: relative; min-width: 170px; max-width: 300px; min-height: 96px; padding: 8px 12px; border-radius: 24px; background: linear-gradient(#fff7fc, #ffe3f1); box-shadow: inset 0 0 0 4px #ffb3d9, 0 5px 0 rgba(217, 75, 151, .2); display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 6px; }
+.act.school .sc-cbox.bump { animation: scBump .3s ease-out; }
+@keyframes scBump { 40% { transform: scale(1.06, .94); } }
+.act.school .sc-cpile { display: flex; flex-wrap: wrap; justify-content: center; font-size: 30px; line-height: 1; min-height: 30px; }
+.act.school .sc-cpile span { animation: scPop .3s ease-out; margin: -2px; }
+.act.school .sc-cdots { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; min-height: 20px; }
+.act.school .sc-dot { width: 20px; height: 20px; border-radius: 50%; background: #ff6fb5; box-shadow: inset 0 -3px 0 rgba(0, 0, 0, .12); animation: scPop .25s ease-out; }
+.act.school .sc-q { width: 84px; height: 96px; border-radius: 22px; border: 4px dashed #ff6fb5; background: #fff3fa; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 40px; color: #7a4fb8; line-height: 1; }
+.act.school .sc-q > span { animation: scPulse 1.4s ease-in-out infinite; }
+.act.school .sc-q b { font-size: 46px; }
+.act.school .sc-q.ok { border: 4px solid #5fc87a; background: #e3ffe9; animation: scPop .3s ease-out; }
+.act.school .sc-want { box-shadow: 0 0 0 5px rgba(255, 210, 74, .8); }
+.act.school .sc-numi { width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; color: #7a4fb8; }
+.act.school .sc-numi b, .act.school .sc-slot.num b { font-size: 46px; line-height: 1; font-weight: 700; }
+.act.school .sc-slot.num .sc-ghost { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; color: #7a4fb8; }
 /* letters */
 .act.school.land .pc-letters { flex-direction: row; }
 .act.school .sc-lt { position: relative; flex: none; background: #fbf7ff; border-radius: 24px; box-shadow: inset 0 0 0 3px #efe4fb; }
@@ -1019,11 +1061,10 @@
 .act.school .sc-slot { flex: none; position: relative; }
 .act.school .pc-paint { flex-direction: column; }
 .act.school.land .pc-paint { flex-direction: row-reverse; }
-.act.school .sc-pots { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+.act.school .sc-pots { display: flex; gap: 6px; justify-content: center; }
 .act.school.land .sc-pots { flex-direction: column; }
-.act.school .sc-pot { position: relative; width: 62px; height: 72px; border: none; background: none; padding: 0; }
+.act.school .sc-pot { position: relative; width: 56px; height: 66px; margin-top: 40px; flex: none; }
 .act.school .sc-pot svg { width: 100%; height: 100%; pointer-events: none; }
-.act.school .sc-pot.sc-glow::before { inset: -6px; border-radius: 50%; }
 .act.school .sc-picbox svg { width: 100%; height: 100%; overflow: visible; }
 .act.school .sc-part { fill: var(--f, #ffffff); stroke: #8f74b8; stroke-width: 1.6; stroke-linejoin: round; transition: fill .4s; }
 .act.school .sc-hl { fill: none; stroke: #ff5fa2; stroke-width: 2.6; stroke-dasharray: 3 2.4; animation: scBlink .9s ease-in-out infinite; pointer-events: none; }
@@ -1052,7 +1093,7 @@
 @keyframes scSing { 40% { translate: 0 -14px; scale: 1.1; } }
 /* music */
 .act.school .sc-xylo { display: flex; align-items: center; gap: 8px; padding: 18px 22px; border-radius: 26px; background: #f6e6d4; box-shadow: inset 0 -8px 0 #e8cfb4; }
-.act.school .sc-bar { position: relative; border: 4px solid; border-radius: 16px; padding: 0; box-shadow: 0 5px 0 rgba(0, 0, 0, .15); }
+.act.school .sc-bar { position: relative; border: 4px solid; border-radius: 16px; padding: 0; box-shadow: 0 5px 0 rgba(0, 0, 0, .15); flex: none; }
 .act.school .sc-bar i { position: absolute; left: 50%; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; background: #fff; opacity: .85; }
 .act.school .sc-bar i:first-child { top: 10%; } .act.school .sc-bar i:last-child { bottom: 10%; }
 .act.school .sc-bar.lit { animation: scLit .45s ease-out; }
@@ -1068,6 +1109,33 @@
 @keyframes scBig { 0% { transform: scale(0) rotate(-90deg); } 40% { transform: scale(1.15) rotate(8deg); } 60% { transform: scale(1); } }
 .act.school .sc-fly { position: absolute; z-index: 30; pointer-events: none; transition: transform .85s cubic-bezier(.5, -.3, .6, 1); }
 .act.school .sc-fly svg { width: 100%; height: 100%; }
+@media (max-width: 520px) { .act.school .steps { gap: 4px; margin-left: 2px; } .act.school .steps i { width: 36px; height: 36px; font-size: 19px; } }
+.act.school:not(.land) .sc-play { bottom: 84px; }
+.lowfx .act.school .sc-pencil { filter: none; }
+/* idle life: only inner wrappers animate, never the element that is dragged */
+/* the shadow sits on the animated inner picture (rasterised once, moved by the compositor), not on the
+   dragged element: a filter on a parent of something animating would be redrawn every frame */
+.act.school .tool.sc-tool { filter: none; }
+.act.school .sc-tool .sc-in { width: 100%; height: 100%; animation: scBob 2.6s ease-in-out infinite; filter: drop-shadow(0 5px 5px rgba(90, 40, 110, .28)); }
+.act.school .tool.held .sc-in { filter: drop-shadow(0 14px 12px rgba(90, 40, 110, .32)); }
+.lowfx .act.school .sc-tool .sc-in { filter: none; }
+.act.school .tool.held .sc-in { animation: scSquash .3s ease-out; }
+@keyframes scBob { 0%, 100% { translate: 0 0; rotate: -2deg; } 50% { translate: 0 -5px; rotate: 2deg; } }
+@keyframes scSquash { 0% { scale: 1; } 35% { scale: 1.15 .86; } 70% { scale: .94 1.08; } 100% { scale: 1; } }
+.act.school .sc-ci { animation: scBob 3s ease-in-out infinite; }
+.act.school .sc-card:nth-child(2n) .sc-ci { animation-delay: -1s; } .act.school .sc-card:nth-child(3n) .sc-ci { animation-delay: -2s; }
+.act.school .sc-bob { display: inline-block; animation: scBob 2.4s ease-in-out infinite; }
+@keyframes scPulse { 50% { scale: 1.14; } }
+.act.school .tr-start circle { transform-box: fill-box; transform-origin: center; animation: scPulse 1.2s ease-in-out infinite; }
+.act.school .sc-basket svg { animation: scSway 3s ease-in-out infinite; transform-origin: 50% 100%; }
+@keyframes scSway { 0%, 100% { rotate: -1.5deg; } 50% { rotate: 1.5deg; } }
+.act.school .sc-bar i { animation: scTw 1.6s ease-in-out infinite; animation-delay: var(--d, 0s); }
+@keyframes scTw { 50% { opacity: .35; } }
+.act.school .sc-mrest { width: 70px; height: 120px; flex: none; }
+.act.school:not(.land) .pc-music .sc-xylo { margin-top: 56px; }
+.act.school .sc-cspot.used .sc-ghost { opacity: 0; }
+.act.school .sc-mallet .sc-in { transform-origin: 50% 20%; }
+.lowfx .act.school .sc-in, .lowfx .act.school .sc-ci, .lowfx .act.school .sc-bob, .lowfx .act.school .sc-q > span, .lowfx .act.school .tr-start circle, .lowfx .act.school .sc-basket svg, .lowfx .act.school .sc-bar i { animation: none; }
 .lowfx .act.school .sc-arrow, .lowfx .act.school .sc-hearts i, .lowfx .act.school .sc-hl { animation: none; }
 `);
 })(window.TT);
