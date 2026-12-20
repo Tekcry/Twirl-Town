@@ -31,7 +31,7 @@
       s += [0, 1, 2, 3, 4, 5, 6].map(k => `<path d="M${x + 24 + k * 42},262 l42,0 l0,18 q-21,18 -42,0z" fill="${k % 2 ? '#fff' : b}"/>`).join('');
       s += `<rect x="${x + 44}" y="300" width="96" height="110" rx="10" fill="#e8f6ff" stroke="${b}" stroke-width="4"/><rect x="${x + CW - 140}" y="300" width="96" height="110" rx="10" fill="#e8f6ff" stroke="${b}" stroke-width="4"/>`;
       s += `<text x="${x + 92}" y="374" text-anchor="middle" font-size="50">${icon}</text><text x="${x + CW - 92}" y="374" text-anchor="middle" font-size="50">✨</text>`;
-      s += `<rect x="${x + 70}" y="208" width="${CW - 140}" height="46" rx="22" fill="#fff" stroke="${b}" stroke-width="4"/>` + txt(cx, 242, name, 26, b, '#fff');
+      s += `<rect x="${x + 70}" y="208" width="${CW - 140}" height="46" rx="22" fill="#fff" stroke="${b}" stroke-width="4"/>` + txt(cx, 244, icon, 32, b, '#fff');
       s += door(cx, b, open);
     } else if (kind === 'home') {
       s += `<path d="M${x + 30},250 L${cx},120 L${x + CW - 30},250Z" fill="#ff6fb5" stroke="#d94b97" stroke-width="4"/><rect x="${x + 50}" y="248" width="${CW - 100}" height="${GROUND - 248}" fill="#ffe1f0" stroke="#e7b6cf" stroke-width="4"/>`;
@@ -57,10 +57,10 @@
     } else if (kind === 'park') {
       s += `<path d="M${x + 40},${GROUND} L${x + 70},320 L${x + 130},320 L${x + 160},${GROUND}" fill="none" stroke="#ff8a3d" stroke-width="10"/><path d="M${x + 70},320 L${x + 130},320" stroke="#ff8a3d" stroke-width="10"/><path d="M${x + 88},320 L${x + 88},440 M${x + 112},320 L${x + 112},440" stroke="#8a7a9a" stroke-width="3"/><rect x="${x + 80}" y="438" width="40" height="10" rx="4" fill="#7cc8ff"/>`;
       s += `<path d="M${x + 200},${GROUND} L${x + 220},330 L${x + 250},330 L${x + 250},${GROUND}" fill="none" stroke="#9b6bff" stroke-width="10"/><path d="M${x + 250},340 Q${x + 290},420 ${x + 320},${GROUND - 8}" fill="none" stroke="#ffd24a" stroke-width="18" stroke-linecap="round"/>`;
-      s += `<rect x="${x + 90}" y="200" width="${CW - 180}" height="52" rx="24" fill="#fff" stroke="#33b86b" stroke-width="4"/>` + txt(cx, 236, name, 26, '#33b86b', '#fff');
+      s += `<rect x="${x + 90}" y="200" width="${CW - 180}" height="52" rx="24" fill="#fff" stroke="#33b86b" stroke-width="4"/>` + txt(cx, 238, icon, 34, '#33b86b', '#fff');
       s += `<rect x="${cx - 40}" y="${GROUND - 70}" width="80" height="70" fill="none"/>`;
     }
-    if (kind !== 'shop' && kind !== 'park') s += `<rect x="${cx - 90}" y="${GROUND - 160}" width="180" height="40" rx="20" fill="#fff" stroke="#e7b6cf" stroke-width="3"/>` + txt(cx, GROUND - 131, name, 22, '#d94b97', '#fff');
+    if (kind !== 'shop' && kind !== 'park') s += `<rect x="${cx - 90}" y="${GROUND - 160}" width="180" height="40" rx="20" fill="#fff" stroke="#e7b6cf" stroke-width="3"/>` + txt(cx, GROUND - 129, icon, 26, '#d94b97', '#fff');
     s += `<g transform="translate(${cx} ${kind === 'tower' ? 80 : kind === 'shop' ? 130 : 96})"><g class="bsign"><circle r="34" fill="#fff" stroke="#ffb3d9" stroke-width="4"/><text y="12" text-anchor="middle" font-size="36">${icon}</text></g></g>`;
     s += `<rect x="${x}" y="0" width="${CW}" height="${GROUND}" fill="transparent"/></g>`;
     return s;

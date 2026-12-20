@@ -1,31 +1,42 @@
 # ✨ Twirl Town ✨
 
-A free dress-up, talking-friend and dollhouse game for kids. It runs in any modern browser, installs to the home screen, and works offline.
+A free dress-up and life game for kids: walk around your house, look after your character, and visit the town. It runs in any modern browser, installs to the home screen, and works offline.
 
 There is nothing to buy: no coins, no locks and no ads. Everything is free from the start.
 
-## What's inside
+## How it plays
 
-| Area | What kids can do |
+There are no menus to read. Press ▶️ and you're in your character's house.
+
+* **Walk around:** swipe to look, tap the floor to walk, or hold ◀ ▶. She steps, blinks, breathes, wanders around by herself and smiles at you.
+* **Tickle and play:** tap her tummy (or rub it) to tickle, pat her head, boop her nose, high-five her hands or tap her feet to make her jump.
+* **Emoji, not words:** she shows what she wants or thinks in emoji thought bubbles (🍓 hungry, 🛁 muddy, 🪥 teeth, 😴 tired, 🎈 bored). The spot she needs bounces so kids can find it.
+* **Do things where they happen:** every activity lives at a spot in the house. Tap it and she walks there.
+
+| Spot | Activity |
 | --- | --- |
-| 💬 **Play with Me** | A talking, animated friend. Tap her nose, tummy, hands, feet or head, or stroke her hair, and she giggles, jumps and chats. Her eyes follow your finger and she blinks and breathes. Press 🎤 and talk: she listens, then repeats you in a Squeaky, Fairy, Giant, Robot or Echo voice. Feed her 27 foods by dragging them to her mouth (she loves cupcakes, scrunches up at lemons and fans her mouth after chillies). Care for her with 7 items: toothbrush, bubble bath, shower, hairbrush, towel, perfume and plaster. Play with 7 toys: ball, balloon, bubbles, teddy, magic wand, drum and microphone. 💃 starts a dance party with music and disco lights, 😴 tucks her in for a nap, and 📸 saves a photo of her. Four gentle meters (food, clean, energy, fun) show what she'd like next. She never gets sick or sad. Tap her name to rename her. |
-| 🎮 **Games** | Bubble Pop, Memory Match, Star Catcher (your character catches falling stars) and Copy Me (a music-memory game). There's no losing: just scores, best records and cheering from your friend. |
-| 👗 **Wardrobe** | 11 drawers: tops, bottoms, dresses, jackets, shoes, socks, hats, necklaces, things to hold, glasses and wings. That's 286 pieces. Swipe through, then hold and drag a piece onto the character. The 🎲 button picks a surprise outfit. |
-| 💇‍♀️ **Hair Salon** | 16 hairstyles, 22 colours (including rainbow, ombre and galaxy), plus clips, bows, tiaras, ears and hats. |
-| 💅 **Nail Salon** | A child-sized hand with 24 polishes, 12 nail-art designs, 8 gems and 6 nail shapes. Drop a polish on one nail to paint only that nail, or on the hand to paint them all. |
-| 💄 **Makeup Table** | Eyeshadow, lipstick, blush, lashes, face stickers, eye colour and skin tone. |
-| 📱 **Phone Case Studio** | Colours, patterns, finger painting (with undo), 26 stickers you can move, resize and spin, and dangling charms. Your character can carry the finished case (Wardrobe → Holding). |
-| 🏠 **My House** | Four houses, each saved separately. Tap 🏘️ to move between them: **Family Home** (6 rooms), **Beach House** (5 rooms, with sea views), **Penthouse** (5 rooms, with city views) and **Pink Palace** (6 rooms, including a dressing room and a pool). Swipe or use ◀ ▶ to walk through the rooms. Drag any of 96 pieces of furniture (239 colour versions) anywhere in a room, including the beach, penthouse and Pink Palace sets. Tap an item to resize it, flip it, change its colour or bin it. Each room has its own wallpaper (32) and floor (21). |
+| 🪥 Bathroom sink | Brush teeth: close-up of her dirty teeth, put toothpaste on the brush, scrub back and forth until it foams and the teeth are clean, then rinse. |
+| 🛁 Bathtub | Bath time: fill the tub, pour bubble bath, scrub the mud off with a sponge, rinse with the shower, dry with a towel. |
+| 🍓 Fridge | Snack time: open the fridge, put food on her plate and feed her bite by bite. She reacts to every food. |
+| 🧁 Stove | Bake cupcakes: mix, stir, fill the cases, bake, decorate, then share one with her. |
+| 😴 Bed | Bedtime: pyjamas, tuck her in, teddy, a picture storybook, lights out, dreams, then the morning alarm. |
+| 👗 Wardrobe | Dress up: 11 drawers with 286 pieces of clothing. Swipe, then hold and drag onto her. |
+| 💄 Vanity | Makeup: cleanse, moisturise, then brush on eyeshadow, blush and lipstick. |
+| 💬 Sofa | Hang out: tickles, toys, a dance party, photos, and a 🎤 that repeats what you say in a silly voice. |
+| 🚪 Front door | Out into town. |
 
-The look stays the same everywhere: hair, makeup and nails done in the salons show on the full character in the Wardrobe, on the home screen, with your talking friend, in the games and in the house.
+**Town:** walk down the street and go into the 💇‍♀️ Hair Salon (wash, shampoo, rinse, towel, blow-dry, then style), the 💅 Nail Spa (soak, clean, file, brush on polish, dry, decorate), the 📱 Phone Shop (paint and sticker a phone case), the 🎡 Playground (Bubble Pop, Memory Match, Star Catcher, Copy Me) or any of the four homes: 🏡 Family Home, 🏖️ Beach House, 🌆 Penthouse and 💖 Pink Palace. Each home keeps its own furniture.
+
+**Decorate:** in the house, 🪄 opens the furniture drawer: 96 pieces (239 colour versions), 32 wallpapers and 21 floors. Drag them anywhere.
+
+Her look is the same everywhere: clothes, hair, nails and makeup follow her into every room, shop and game. There is nothing to buy, nothing locked and no way to fail.
 
 ## Saving and privacy
 
 * Progress saves automatically on the device in the browser's `localStorage`.
 * There are no accounts, servers, analytics or network calls. Nothing leaves the device.
-* **Microphone:** the talk-back only turns on when the 🎤 button is pressed, and the browser asks first. What it hears is kept in memory just long enough to play back, then thrown away. It is never saved or sent anywhere. Microphone access needs `https://` (GitHub Pages is fine) or `localhost`.
+* **Microphone:** the talk-back (sofa → 🎤) only turns on when the 🎤 button is pressed, and the browser asks first. What it hears is kept in memory just long enough to play back, then thrown away. It is never saved or sent anywhere. Microphone access needs `https://` (GitHub Pages is fine) or `localhost`.
 * **Photos** from 📸 are made on the device and saved to it, or handed to the device's own share sheet.
-* Spoken phrases use the device's built-in voice. If there isn't one, she babbles in a cute sound instead.
 * Each device and browser keeps its own save.
 * To wipe a save, a grown-up holds **"Grown-ups: hold 3s to start over"** on the home screen for 3 seconds.
 
@@ -33,7 +44,7 @@ The look stays the same everywhere: hair, makeup and nails done in the salons sh
 
 A service worker (`sw.js`) caches every file on the first visit, so after that the game runs with no connection. Fonts and art are all bundled: the art is drawn in code as SVG, and the sound effects are synthesised in the browser.
 
-When you change any file, bump `CACHE` in `sw.js` (for example `twirltown-v3`) so devices pick up the new version.
+When you change any file, bump `CACHE` in `sw.js` (for example `twirltown-v5`) so devices pick up the new version.
 
 ## Run it locally
 
@@ -66,9 +77,16 @@ js/house.js           furniture, wallpapers, floors, family home
 js/houses.js          beach house, penthouse, Pink Palace, themed furniture
 js/phone.js           phone case, stickers, charms
 js/ui.js              swipe carousel, hold-and-drag, sparkles, toolbars
-js/app.js             game state, scenes, saving
-js/voice.js           speaking, mouth movement, talk-back voices
-js/buddy.js           Play with Me: the talking friend
+js/app.js             game state, title, house (walking, activity spots), salons, saving
+js/activity.js        shared kit for hands-on activities, needs, emoji bubbles
+js/town.js            the street and its buildings
+js/act-bath.js        brushing teeth, bath time
+js/act-kitchen.js     snack time, cupcake baking
+js/act-bed.js         bedtime
+js/act-hair.js        hair salon visit (wash, dry, style)
+js/act-beauty.js      nail spa and makeup steps
+js/voice.js           mouth movement, talk-back voices
+js/buddy.js           hang-out room: tickles, toys, dancing, photos, talk-back
 js/games.js           mini-games
 sw.js                 offline cache
 manifest.webmanifest  install-to-home-screen settings

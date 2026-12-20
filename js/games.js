@@ -14,14 +14,14 @@
   const name = () => S().buddy.name;
 
   const GAMES = [
-    { id: 'bubbles', icon: '🫧', name: 'Bubble Pop', col: 'b7', tip: '🫧👉', best: v => v ? `Best: ${v} ⭐` : 'Tap to play!' },
-    { id: 'memory', icon: '🃏', name: 'Memory Match', col: 'b2', tip: '🃏🃏', best: v => v ? `Best: ${v} tries` : 'Tap to play!' },
-    { id: 'stars', icon: '🌟', name: 'Star Catcher', col: 'b6', tip: '⭐🙌', best: v => v ? `Best: ${v} ⭐` : 'Tap to play!' },
-    { id: 'copy', icon: '🎹', name: 'Copy Me', col: 'b3', tip: '🎹👂', best: v => v ? `Best: ${v} in a row` : 'Tap to play!' },
+    { id: 'bubbles', icon: '🫧', name: 'Bubble Pop', col: 'b7', tip: '🫧👉', best: v => v ? `🏆 ${v}` : '▶️' },
+    { id: 'memory', icon: '🃏', name: 'Memory Match', col: 'b2', tip: '🃏🃏', best: v => v ? `🏆 ${v}` : '▶️' },
+    { id: 'stars', icon: '🌟', name: 'Star Catcher', col: 'b6', tip: '⭐🙌', best: v => v ? `🏆 ${v}` : '▶️' },
+    { id: 'copy', icon: '🎹', name: 'Copy Me', col: 'b3', tip: '🎹👂', best: v => v ? `🏆 ${v}` : '▶️' },
   ];
   function showPicker() {
     stop(); play.innerHTML = ''; play.classList.remove('show'); pickr.classList.add('show');
-    pickr.innerHTML = GAMES.map(g => `<button class="g-card hbtn ${g.col}" data-g="${g.id}"><span>${g.icon}</span>${g.name}<small>${g.best(G()[g.id])}</small></button>`).join('');
+    pickr.innerHTML = GAMES.map(g => `<button class="g-card hbtn ${g.col}" data-g="${g.id}"><span>${g.icon}</span><small>${g.best(G()[g.id])}</small></button>`).join('');
     face('happy');
   }
   pickr.addEventListener('click', e => { const b = e.target.closest('[data-g]'); if (b) { Sfx.init(); Sfx.pop(); start(b.dataset.g); } });
@@ -42,7 +42,7 @@
   function stop() { cancelAnimationFrame(raf); timers.forEach(clearTimeout); timers = []; if (cur && cur.end) cur.end(); cur = null; }
   function frame(g, hud) {
     pickr.classList.remove('show'); play.classList.add('show');
-    play.innerHTML = `<div class="g-hud"><button class="btn-round g-back" aria-label="Back to games">⬅️</button><div class="g-title">${g.icon} ${g.name}</div><div class="g-score">${hud}</div></div><div class="g-area"></div>`;
+    play.innerHTML = `<div class="g-hud"><button class="btn-round g-back" aria-label="Back to games">⬅️</button><div class="g-title">${g.icon}</div><div class="g-score">${hud}</div></div><div class="g-area"></div>`;
     play.querySelector('.g-back').addEventListener('click', () => { Sfx.tap(); TT.Voice.stop(); showPicker(); });
     return play.querySelector('.g-area');
   }
@@ -121,7 +121,7 @@
       const c = e.target.closest('.mm-c'); if (!c || lock || c.classList.contains('up') || c.classList.contains('done')) return;
       c.classList.add('up'); Sfx.tone(600 + open.length * 200, .08, 'triangle', .08); open.push(c);
       if (open.length < 2) return;
-      tries++; hud(`Tries: ${tries}`);
+      tries++; hud(`🃏 ${tries}`);
       const [a, b] = open; open = [];
       if (deck[a.dataset.i] === deck[b.dataset.i]) {
         found++; later(() => { a.classList.add('done'); b.classList.add('done'); Sfx.sparkle(); const r = b.getBoundingClientRect(); TT.sparkle(r.left + r.width / 2, r.top + r.height / 2, 10); }, 250);
@@ -186,7 +186,7 @@
     const flash = i => { const p = pads[i]; p.classList.add('lit'); Sfx.tone(PADS[i][2], .32, 'triangle', .14); later(() => p.classList.remove('lit'), 330); };
     function round() {
       seq.push(Math.floor(Math.random() * 4)); pos = 0; input = false;
-      hud(`Round ${seq.length}`); msg.textContent = '👀👂';
+      hud(`🎹 ${seq.length}`); msg.textContent = '👀👂';
       const gap = Math.max(380, 700 - seq.length * 25);
       seq.forEach((s, i) => later(() => flash(s), 700 + i * gap));
       later(() => { input = true; msg.textContent = '👆😊'; }, 700 + seq.length * gap);

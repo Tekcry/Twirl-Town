@@ -127,7 +127,7 @@
     if (m.shadow) { const sc = base(m.shadow); s += E(127, 142, 15.5, 13.5, sc, '', 'opacity=".85"') + E(173, 142, 15.5, 13.5, sc, '', 'opacity=".85"'); }
     s += eye(127, S, -1) + eye(173, S, 1);
     // blinking lids
-    const lid = m.shadow ? base(m.shadow) : sk;
+    const lid = m.shadow ? TT.mix(sk, base(m.shadow), .45) : sk;
     s += `<g class="lids"><ellipse class="lid" cx="127" cy="148" rx="13" ry="14.5" fill="${lid}"/><ellipse class="lid" cx="173" cy="148" rx="13" ry="14.5" fill="${lid}"/></g>`;
     s += lashes(127, -1, m.lashes || 'none') + lashes(173, 1, m.lashes || 'none');
     // brows
@@ -151,8 +151,9 @@
   // faces for the talking friend: happy, sleepy, surprised, yuck, love, wink, listen
   function expression(S, ex, sk, d) {
     if (!ex) return '';
-    const lid = S.makeup.shadow ? base(S.makeup.shadow) : sk;
-    const cover = x => E(x, 148, 13.6, 15.4, lid, '');
+    const sh = S.makeup.shadow ? base(S.makeup.shadow) : null;
+    // closed eye: skin over the eye, then a soft tint of eyeshadow on the upper lid only
+    const cover = x => E(x, 148, 13.6, 15.4, sk, '') + (sh ? E(x, 143, 13, 8.5, sh, '', 'opacity=".55"') : '');
     const lc = '#2b2330';
     let s = '';
     if (ex === 'happy' || ex === 'love' || ex === 'giggle') s += cover(127) + cover(173) + L('M115,152 Q127,138 139,152', lc, 3.4) + L('M161,152 Q173,138 185,152', lc, 3.4);

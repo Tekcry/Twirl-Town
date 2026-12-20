@@ -317,7 +317,7 @@ svg { display: block; }
 .g-pickr.show { display: grid; }
 .g-card { min-height: 0; height: clamp(120px, 26vh, 200px); justify-content: center; font-size: clamp(17px, 4.4vw, 24px) !important; }
 .g-card span { font-size: clamp(40px, 10vw, 64px) !important; }
-.g-card small { font-size: 13px; opacity: .9; }
+.g-card small { font-size: 22px; opacity: .95; }
 .g-play { position: absolute; inset: 0; display: none; flex-direction: column; padding-bottom: env(safe-area-inset-bottom); }
 .g-play.show { display: flex; }
 .g-hud { flex: none; display: flex; align-items: center; gap: 10px; padding: 4px 12px; }

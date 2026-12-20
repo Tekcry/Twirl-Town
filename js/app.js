@@ -674,6 +674,8 @@
     const ro = new ResizeObserver(() => measure()); ro.observe(stage);
     TT.House = {
       reset() { me.x = me.target = Hs().x; },
+      // walk to a spot by its kind (e.g. 'teeth'), as if it was tapped
+      walkTo(fx) { const it = Hs().items.find(i => i.fx === fx); if (it) goTo(it); return !!it; },
       // move to another home (used by the town)
       enterHouse(id) { if (!TT.HOUSES[id]) return; S().houseId = id; const door = (ensureFixtures(Hs()), Hs().items.find(i => i.fx === 'door')); if (door) Hs().x = door.x; save(); },
     };

@@ -53,7 +53,7 @@
       const stage = sec.querySelector('.stage');
       const stepsEl = sec.querySelector('.steps');
       const api = {
-        sec, stage, back,
+        sec, stage, back, visit: 0,
         steps(list) { api.list = list; stepsEl.innerHTML = list.map(e => `<i>${e}</i>`).join(''); api.step(0); },
         step(i) { api.cur = i; stepsEl.querySelectorAll('i').forEach((el, k) => { el.classList.toggle('done', k < i); el.classList.toggle('now', k === i); }); },
         exit() { Sfx.tap(); A.go(api.back); },
@@ -62,10 +62,15 @@
           api.step(api.list ? api.list.length : 0); Sfx.sparkle();
           const r = stage.getBoundingClientRect();
           for (let i = 0; i < 6; i++) setTimeout(() => TT.sparkle(r.left + Math.random() * r.width, r.top + Math.random() * r.height * .7, 12), i * 140);
-          if (leaveAfter) setTimeout(() => { if (sec.classList.contains('active')) A.go(api.back); }, leaveAfter);
+          // only leave if this is still the same visit (re-entering bumps the visit counter)
+          const visit = api.visit;
+          if (leaveAfter) setTimeout(() => { if (api.visit === visit && sec.classList.contains('active')) A.go(api.back); }, leaveAfter);
         },
       };
       sec.querySelector('.exit-btn').addEventListener('click', () => api.exit());
+      // every time the scene is shown counts as a new visit
+      let wasOn = false;
+      new MutationObserver(() => { const on = sec.classList.contains('active'); if (on && !wasOn) api.visit++; wasOn = on; }).observe(sec, { attributes: true, attributeFilter: ['class'] });
       if (steps.length) api.steps(steps);
       return api;
     },
