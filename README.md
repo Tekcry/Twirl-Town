@@ -12,7 +12,7 @@ There are no menus to read. Press ▶️ and you're in your character's house.
 * **Tickle and play:** tap her tummy (or rub it) to tickle, pat her head, boop her nose, high-five her hands or tap her feet to make her jump.
 * **Emoji, not words:** she shows what she wants or thinks in emoji thought bubbles (🍓 hungry, 🛁 muddy, 🪥 teeth, 😴 tired, 🎈 bored). The spot she needs bounces so kids can find it.
 * **Do things where they happen:** every activity lives at a spot in the house. Tap it and she walks there.
-* **Hands-on, never stuck:** every step is done by dragging something onto her or onto an object: scrub, pour, stir, turn a dial, pull a lever, turn a page. Nothing is just a button. The item to use wiggles, a dashed arrow and a helping hand show where it goes, and the hint keeps coming back until the step is done. Picked-up items float above the finger so kids can see them.
+* **Hands-on, never stuck:** every step is done by dragging something onto her or onto an object: scrub, pour, stir, turn a dial, pull a lever, turn a page. Nothing is just a button. Progress shows as you go (dirt fades, colour builds stroke by stroke, levels rise). Half a second after a step starts, the item to use wiggles, a faded copy of it appears where it has to go, and a helping hand shows the drag; the help fades in and out and keeps coming back until the step is done. Nothing snaps: every change fades or slides. Picked-up items float above the finger so kids can see them.
 * **One way back:** the bold pink arrow in the top-left corner always goes back one place.
 
 | Spot | Activity |
