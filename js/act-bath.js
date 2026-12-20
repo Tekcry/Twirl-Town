@@ -19,6 +19,12 @@
     return e;
   }
   const svgIcon = (vb, inner) => `<svg viewBox="${vb}">${inner}</svg>`;
+  // every tool lives: an inner wrapper bobs/sways (the tool itself is moved with transforms, so never animate it)
+  const live = (html, kind = 'bob') => `<div class="bb-idle ${kind}" style="animation-delay:-${(Math.random() * 2.5).toFixed(2)}s">${html}</div>`;
+  // a quick reaction on a tool (squash, wobble); restarts if it is already playing
+  function react(t, cls, ms = 400) { t.classList.remove(cls); void t.getBoundingClientRect(); t.classList.add(cls); clearTimeout(t['_r' + cls]); t['_r' + cls] = setTimeout(() => t.classList.remove(cls), ms); }
+  // keep a reaction going while something is being used (scrubbing), stop shortly after it stops
+  function using(t, ms = 180) { t.classList.add('use'); clearTimeout(t._useT); t._useT = setTimeout(() => t.classList.remove('use'), ms); }
 
   // soft filtered noise for running water, scrubbing and splashes (synth, no files)
   const Noise = {
@@ -134,6 +140,22 @@
 .bb-in { transform-box: fill-box; transform-origin: center; animation: bbIn .25s ease-out; }
 @keyframes bbIn { from { transform: scale(0); } }
 .act .tool.bb-hide { visibility: hidden; }
+/* idle life on an inner wrapper (individual transform properties, so it never fights a reaction transform) */
+.act .bb-idle { width: 100%; height: 100%; }
+.act .tool:not(.held):not(.off) .bb-idle.bob { animation: bbBob 2.6s ease-in-out infinite; }
+.act .tool:not(.held):not(.off) .bb-idle.sway { animation: bbSway 3s ease-in-out infinite; }
+.act .tool:not(.held):not(.off) .bb-idle.float { animation: bbFloat 3.2s ease-in-out infinite; }
+@keyframes bbBob { 0%, 100% { translate: 0 0; } 50% { translate: 0 -6px; } }
+@keyframes bbSway { 0%, 100% { rotate: -4deg; } 50% { rotate: 4deg; } }
+@keyframes bbFloat { 0%, 100% { translate: 0 0; rotate: -3deg; } 50% { translate: 0 -7px; rotate: 3deg; } }
+/* a "turn me" ring that circles round a knob or a dial */
+.act .bb-turn { position: absolute; z-index: 7; pointer-events: none; border-radius: 50%; border: 5px dashed rgba(255, 255, 255, .95); box-shadow: 0 0 0 3px rgba(255, 111, 181, .55); display: none; }
+.act .bb-turn.on { display: block; animation: bbTurn 2.2s linear infinite; }
+.act .bb-turn::after { content: ''; position: absolute; right: -9px; top: 22%; border: 9px solid transparent; border-bottom: 14px solid #ff5fa8; transform: rotate(18deg); }
+@keyframes bbTurn { to { rotate: -360deg; } }
+.act .tool:not(.held) .bb-idle { filter: drop-shadow(0 5px 5px rgba(90, 40, 110, .22)); } /* shadow on the animated wrapper itself, never on a parent of something that animates */
+.lowfx .act .bb-idle, .lowfx .act .bb-turn.on { animation: none !important; }
+.lowfx .act .tool .bb-idle { filter: none; }
 `);
 
   /* =====================================================================
@@ -221,22 +243,23 @@
       `<ellipse cx="40" cy="14" rx="30" ry="5.5" fill="#f4fbff" stroke="#8fbad6" stroke-width="3"/>` +
       L('M21,24 L24,84', '#ffffff', 4.5, 'opacity=".85"') + at(TT.HEART, 47, 66, 18, '#ff8fc7', '#d0569a', 1.5));
 
-    const oBrush = { html: brushArt, cls: 'tb-brush', x: 0, y: 0, w: 180, h: 54, grab: [.145, .4] };
-    const oTube = { html: tubeArt, cls: 'tb-tube', x: 0, y: 0, w: 140, h: 56, grab: [.06, .5] };
-    const oCup = { html: cupArt, cls: 'tb-cup', x: 0, y: 0, w: 64, h: 80, grab: [.5, .2] };
+    const oBrush = { html: live(brushArt, 'sway'), cls: 'tb-brush', x: 0, y: 0, w: 180, h: 54, grab: [.145, .4] };
+    const oTube = { html: live(tubeArt, 'bob'), cls: 'tb-tube', x: 0, y: 0, w: 140, h: 56, grab: [.06, .5] };
+    const oCup = { html: live(cupArt, 'float'), cls: 'tb-cup', x: 0, y: 0, w: 64, h: 80, grab: [.5, .2] };
     let overT = 0;
     oTube.down = p => { held = 'tube'; tube.classList.remove('glow'); look(p); };
     oTube.move = p => {
       look(p);
+      tube.classList.toggle('near', nearBrushHead(p));
       if (nearBrushHead(p)) { if (!overT) overT = now(); else if (now() - overT > 280 && paste < .9) squeeze(); } else overT = 0;
     };
-    oTube.up = p => { held = null; overT = 0; if (nearBrushHead(p) && paste < .9) { squeeze(); return true; } return false; };
+    oTube.up = p => { held = null; overT = 0; tube.classList.remove('near'); if (nearBrushHead(p) && paste < .9) { squeeze(); return true; } return false; };
     oBrush.down = p => { held = 'brush'; brush.classList.remove('glow'); rub = rubber(() => Noise.burst(rnd(3200, 4200), .13, .045, 1.4)); look(p); };
     oBrush.move = (p, d) => { look(p); brushAt(p, d); };
     oBrush.up = () => { held = null; return false; };
     oCup.down = p => { held = 'cup'; cup.classList.remove('glow'); look(p); };
-    oCup.move = p => look(p);
-    oCup.up = p => { held = null; if (act.cur === 2 && !done && nearMouth(p, 70)) { rinse(); return true; } return false; };
+    oCup.move = p => { look(p); cup.classList.toggle('near', act.cur === 2 && !done && nearMouth(p, 95)); };
+    oCup.up = p => { held = null; cup.classList.remove('near'); if (act.cur === 2 && !done && nearMouth(p, 70)) { rinse(); return true; } return false; };
     const brush = TT.Act.tool(stage, oBrush), tube = TT.Act.tool(stage, oTube), cup = TT.Act.tool(stage, oCup);
     const pasteG = brush.querySelector('.tb-paste');
 
@@ -270,7 +293,7 @@
       }
       const len = rub.feed(d.dx, d.dy);
       if (!len) return;
-      face.flash('happy', 600);
+      using(brush); face.flash('happy', 600);
       let any = false;
       teeth.forEach(th => {
         if (th.dirt <= 0 || Math.abs(q.x - th.x) > 10 || Math.abs(q.y - th.y) > 11) return;
@@ -428,7 +451,11 @@
 .act.teeth .tb-tube.sq .tb-tbody { transform-box: fill-box; transform-origin: 100% 50%; animation: tbSq .7s ease; }
 @keyframes tbSq { 45% { transform: scale(.9, .62); } }
 .act.teeth .tb-cup svg { transition: transform .3s; transform-origin: 50% 20%; }
+.act.teeth .tb-cup.near svg { transform: rotate(-16deg); }
 .act.teeth .tb-cup.sip svg { transform: rotate(-38deg); }
+.act.teeth .tb-brush.use svg { animation: tbJig .1s linear infinite alternate; }
+@keyframes tbJig { from { transform: translate(-3px, 1px) rotate(-2deg); } to { transform: translate(3px, -1px) rotate(2deg); } }
+.act.teeth .tb-tube.near .tb-tbody { transform-box: fill-box; transform-origin: 100% 50%; transform: scale(.96, .85); transition: transform .2s; }
 .act .bb-p.crumbd { color: #b0753a; font-size: 34px; }
 `);
   })();
@@ -456,21 +483,24 @@
     const tapArt = `<g class="bt-tapg">` + L('M278,236 L250,236 Q244,236 244,242 L244,247', '#9aa6bd', 10) + L('M278,236 L250,236 Q244,236 244,242 L244,247', '#e8eef8', 6) +
       C(279, 236, 8, '#e8eef8', '#9aa6bd') + `<rect x="259" y="223" width="6" height="11" fill="#c9d2e3" stroke="#9aa6bd" stroke-width="1.6"/>` +
       `<g class="bt-knob">` + [0, 1, 2, 3].map(i => `<ellipse cx="262" cy="212" rx="5" ry="10" transform="rotate(${i * 45} 262 220)" fill="#ff9fd0" stroke="#d0569a" stroke-width="2"/>`).join('') + C(262, 220, 6.5, '#ffffff', '#d0569a') + C(262, 220, 2.5, '#7cc8ff') + `</g>` +
-      `<circle class="bt-taphit" cx="262" cy="226" r="24" fill="transparent"/></g>`;
+      `<circle class="bt-taphit" cx="262" cy="224" r="31" fill="transparent"/></g>`;
 
     stage.innerHTML = `<div class="bt-shelf"></div>` + [0, 1, 2, 3].map(() => `<div class="bt-plank"></div>`).join('') +
       `<svg class="bt-svg" viewBox="20 40 260 380" preserveAspectRatio="xMidYMax meet">` +
       `<defs><clipPath id="btBody"><rect x="-200" y="-100" width="700" height="404"/></clipPath><clipPath id="btIn"><ellipse cx="150" cy="282" rx="167" ry="19.5"/></clipPath></defs>` +
-      `<g class="bt-tubback">${tubBack}</g><g class="bt-char" clip-path="url(#btBody)"></g><g class="bt-mud"></g><g class="bt-soap"></g>` +
+      `<g class="bt-tubback">${tubBack}</g><g class="bt-char" clip-path="url(#btBody)"></g><g class="bt-mud"></g><g class="bt-soap"></g><g class="bt-drops"></g>` +
       `<g clip-path="url(#btIn)"><rect class="bt-water" x="-30" y="${EMPTY}" width="360" height="60" fill="#8ad4ff" opacity=".62"/><path class="bt-surf" fill="none" stroke="#ffffff" stroke-width="2.4" opacity=".75"/></g>` +
       `<path class="bt-stream" d="M244,247 L244,300" fill="none" stroke="#8fd3ff" stroke-width="5" stroke-linecap="round" stroke-dasharray="6 5"/>` +
       `<g class="bt-bubs"></g><g class="bt-towel"></g><g class="bt-front">${tubFront}</g>${tapArt}<g class="bt-shine"></g></svg>`;
     const svg = stage.querySelector('.bt-svg'), charG = svg.querySelector('.bt-char'), mudG = svg.querySelector('.bt-mud'), soapG = svg.querySelector('.bt-soap'),
       water = svg.querySelector('.bt-water'), surf = svg.querySelector('.bt-surf'), stream = svg.querySelector('.bt-stream'), bubG = svg.querySelector('.bt-bubs'),
-      towelG = svg.querySelector('.bt-towel'), shineG = svg.querySelector('.bt-shine'), tapG = svg.querySelector('.bt-tapg');
+      towelG = svg.querySelector('.bt-towel'), shineG = svg.querySelector('.bt-shine'), tapG = svg.querySelector('.bt-tapg'),
+      knob = svg.querySelector('.bt-knob'), dropsG = svg.querySelector('.bt-drops');
+    const turnRing = document.createElement('div'); turnRing.className = 'bb-turn'; stage.appendChild(turnRing);
     const planks = stage.querySelectorAll('.bt-plank');
 
     let overMud = false, ses = deadSession, level = EMPTY, filling = false, pouring = false, held = null, lastAct = 0, done = false;
+    let tapAng = 0, tapDrag = null, wet = [];
     let muds = [], soap = [], bubbles = 0, foamAmt = 0, bubDebt = 0, rub, soapDebt = 0, lastGig = 0, nozzle = null, washed = false;
     const waterSnd = Noise.loop(900, .7), showerSnd = Noise.loop(2600, .5);
 
@@ -554,11 +584,11 @@
       C(73, 30, 3.6, '#2b2330') + C(74.2, 28.8, 1.2, '#ffffff') + E(62, 40, 5, 3, '#ff9fb1', '', 'opacity=".7"') +
       `<path d="M38,66 Q52,58 64,70 Q50,80 38,66Z" fill="#ffe680" stroke="#d4a017" stroke-width="2.4" stroke-linejoin="round"/>`);
 
-    const oBottle = { html: bottleArt, cls: 'bt-bottle', x: 0, y: 0, w: 80, h: 80, grab: [.5, .58] };
-    const oSponge = { html: spongeArt, cls: 'bt-sponge', x: 0, y: 0, w: 80, h: 80, grab: [.5, .55] };
-    const oShower = { html: showerArt, cls: 'bt-shower', x: 0, y: 0, w: 80, h: 80, grab: [.46, .3] };
-    const oTowel = { html: towelArt, cls: 'bt-towelt', x: 0, y: 0, w: 80, h: 80, grab: [.5, .55] };
-    const oDuck = { html: duckArt, cls: 'bt-duck', x: 0, y: 0, w: 64, h: 64, grab: [.55, .6] };
+    const oBottle = { html: live(bottleArt, 'bob'), cls: 'bt-bottle', x: 0, y: 0, w: 80, h: 80, grab: [.5, .58] };
+    const oSponge = { html: live(spongeArt, 'bob'), cls: 'bt-sponge', x: 0, y: 0, w: 80, h: 80, grab: [.5, .55] };
+    const oShower = { html: live(showerArt, 'sway'), cls: 'bt-shower', x: 0, y: 0, w: 80, h: 80, grab: [.46, .3] };
+    const oTowel = { html: live(towelArt, 'float'), cls: 'bt-towelt', x: 0, y: 0, w: 80, h: 80, grab: [.5, .55] };
+    const oDuck = { html: live(duckArt, 'float'), cls: 'bt-duck', x: 0, y: 0, w: 64, h: 64, grab: [.55, .6] };
 
     // step 2: tip the bottle over the water
     oBottle.down = () => { held = 'bottle'; bottle.classList.remove('glow'); };
@@ -569,13 +599,13 @@
     oSponge.move = (p, d) => { const c = q(p); lookAt(svg, c); spongeAt(c, d); };
     oSponge.up = () => { held = null; return false; };
     // step 4: the shower rinses the soap away (handled every frame while held)
-    oShower.down = p => { held = 'shower'; shower.classList.remove('glow'); nozzle = p; };
+    oShower.down = p => { held = 'shower'; shower.classList.remove('glow'); shower.classList.add('use'); nozzle = p; };
     oShower.move = p => { nozzle = p; lookAt(svg, q(p)); };
-    oShower.up = () => { held = null; nozzle = null; showerSnd.stop(); return false; };
+    oShower.up = () => { held = null; nozzle = null; shower.classList.remove('use'); showerSnd.stop(); return false; };
     // step 5: wrap her in the towel
     oTowel.down = () => { held = 'towel'; towel.classList.remove('glow'); };
-    oTowel.move = p => lookAt(svg, q(p));
-    oTowel.up = p => { held = null; const c = q(p); if (act.cur === 4 && !done && c.x > 80 && c.x < 220 && c.y > 50 && c.y < 310) { dry(); return true; } return false; };
+    oTowel.move = (p, d) => { const c = q(p); lookAt(svg, c); towelAt(c, d); };
+    oTowel.up = () => { held = null; return false; };
     // any time: the rubber duck squeaks when tapped and floats on the water
     let duckDown = null;
     oDuck.down = p => { held = 'duck'; duckDown = p; duck.classList.remove('float'); };
@@ -607,6 +637,7 @@
       overMud = !!m;
       const len = rub.feed(d.dx, d.dy), t = now();
       if (!m || !len) return;
+      using(sponge);
       m.dirt = Math.max(0, m.dirt - len * .0065);
       m.g.setAttribute('opacity', (m.dirt * .9 + (m.dirt > 0 ? .1 : 0)).toFixed(2));
       soapDebt += len;
@@ -625,6 +656,28 @@
       if (soap.length > 140) return;
       const r = rnd(2.8, 5.6);
       soap.push({ x, y, life: 1, el: el('circle', { cx: x.toFixed(1), cy: y.toFixed(1), r: r.toFixed(1), class: 'bt-sp bb-in' }, soapG) });
+    }
+    // after the shower she is dripping wet: little drops all over that the towel soaks up
+    const WET = [[150, 92], [112, 128], [190, 124], [128, 176], [176, 182], [108, 236], [194, 234], [150, 252]];
+    function addDrops() {
+      dropsG.innerHTML = WET.map(([x, y], i) => `<g class="bt-dropw" style="animation-delay:${(i * .21).toFixed(2)}s"><path d="M${x},${y - 8} Q${x + 6},${y + 1} ${x},${y + 5} Q${x - 6},${y + 1} ${x},${y - 8}Z" fill="#8fd3ff" stroke="#4aa6e0" stroke-width="1.4"/>${C(x - 1.8, y - 1, 1.4, '#ffffff')}</g>`).join('');
+      wet = WET.map(([x, y], i) => ({ x, y, w: 1, el: dropsG.children[i] }));
+    }
+    function towelAt(c, d) {
+      if (act.cur !== 4 || done || !wet.length) return;
+      const len = Math.hypot(d.dx, d.dy); if (len < .5) return;
+      let any = false;
+      wet.forEach(w => {
+        if (w.w <= 0 || Math.hypot(c.x - w.x, c.y - w.y) > 34) return;
+        any = true; w.w = Math.max(0, w.w - len * .018); w.el.setAttribute('opacity', Math.max(0, w.w).toFixed(2));
+        if (w.w <= 0) { w.el.remove(); const p = toClient(stage, TT.Act.svgToStage(svg, w.x, w.y)); TT.sparkle(p.x, p.y, 5); Sfx.tone(1400 + Math.random() * 300, .08, 'sine', .05); }
+      });
+      if (!any) return;
+      using(towel, 220);
+      if (Math.random() < .08) Noise.burst(rnd(500, 800), .16, .04, .8);
+      if (now() - lastGig > 1500 && Math.random() < .05) { lastGig = now(); face.flash('giggle', 800); giggle(); }
+      wet = wet.filter(w => w.w > 0);
+      if (!wet.length) dry();
     }
     function dry() {
       done = true; towel.classList.add('bb-hide');
@@ -653,14 +706,35 @@
       }, 2000);
     }
 
-    // press and hold the tap to fill the tub
+    // turn the tap's knob round with your finger: the more it turns, the faster the water runs
+    const knobC = () => TT.Act.svgToStage(svg, 262, 220);
+    function setKnob(a, smooth) { tapAng = a; knob.style.transition = smooth ? 'transform .6s ease' : 'none'; knob.style.transform = `rotate(${(-a).toFixed(1)}deg)`; }
     tapG.addEventListener('pointerdown', e => {
-      e.preventDefault(); e.stopPropagation(); Sfx.init(); lastAct = now();
+      e.preventDefault(); e.stopPropagation(); Sfx.init(); lastAct = now(); TT.Act.unhint();
+      if (act.cur !== 0 || done) { react(tapG, 'wig', 500); Sfx.tone(700, .05, 'triangle', .04); return; }
       try { tapG.setPointerCapture(e.pointerId); } catch (_) { }
-      filling = true; tapG.classList.add('on'); TT.Act.unhint(); tapG.classList.remove('glow');
+      tapG.classList.remove('glow');
+      const st = stage.getBoundingClientRect(), k = knobC();
+      tapDrag = { a: Math.atan2(e.clientY - st.top - k.y, e.clientX - st.left - k.x), x: e.clientX, y: e.clientY, tick: 0 };
     });
-    const stopFill = () => { if (!filling) return; filling = false; tapG.classList.remove('on'); waterSnd.stop(); face.show(face.cur === 'happy' ? null : face.cur); };
-    tapG.addEventListener('pointerup', stopFill); tapG.addEventListener('pointercancel', stopFill); window.addEventListener('pointerup', stopFill);
+    tapG.addEventListener('pointermove', e => {
+      if (!tapDrag || act.cur !== 0) return;
+      lastAct = now();
+      const st = stage.getBoundingClientRect(), k = knobC(), px = e.clientX - st.left - k.x, py = e.clientY - st.top - k.y;
+      const a = Math.atan2(py, px);
+      let da = a - tapDrag.a; da = ((da + Math.PI * 3) % (Math.PI * 2)) - Math.PI; tapDrag.a = a;
+      // close to the middle the angle jumps about, so a sideways slide counts instead
+      let turn = Math.hypot(px, py) > 10 ? Math.abs(da) * 57.3 : Math.hypot(e.clientX - tapDrag.x, e.clientY - tapDrag.y) * .8;
+      tapDrag.x = e.clientX; tapDrag.y = e.clientY;
+      turn = Math.min(30, turn);
+      if (!turn) return;
+      setKnob(Math.min(110, tapAng + turn));
+      tapDrag.tick += turn; if (tapDrag.tick > 22) { tapDrag.tick = 0; Sfx.tone(rnd(1100, 1300), .025, 'square', .03); }
+      if (tapAng > 18 && !filling) { filling = true; tapG.classList.add('on'); turnRing.classList.remove('on'); face.flash('surprised', 600); }
+    });
+    const tapUp = () => { tapDrag = null; };
+    tapG.addEventListener('pointerup', tapUp); tapG.addEventListener('pointercancel', tapUp);
+    function stopFill() { filling = false; tapG.classList.remove('on'); waterSnd.stop(); setKnob(0, true); }
     // tap her face for a giggle
     svg.addEventListener('pointerdown', e => {
       if (done || held) return;
@@ -674,11 +748,12 @@
     let dropT = 0, glugT = 0, floatT = 0;
     function frame(dt, t) {
       if (filling) {
-        waterSnd.vol(.07); stream.classList.add('on');
+        const rate = Math.min(1, tapAng / 80);
+        waterSnd.vol(.025 + .05 * rate); stream.classList.add('on'); stream.style.strokeWidth = (2.5 + 3 * rate).toFixed(1);
         if (level > FULL) {
-          level = Math.max(FULL, level - dt * 8); drawWater(); face.show('happy');
+          level = Math.max(FULL, level - dt * 9 * rate); drawWater(); face.show('happy');
           if (level <= FULL && act.cur === 0) {
-            act.step(1); Sfx.sparkle(); face.base(null);
+            stopFill(); act.step(1); Sfx.sparkle(); face.base(null);
             ses.later(() => { emote('😊'); bottle.classList.remove('off'); bottle.classList.add('glow'); }, 400);
           }
         }
@@ -712,7 +787,8 @@
           });
           if (!washed && soap.some(b => b.life < 1)) { washed = true; face.flash('happy', 1500); emote('💦😊'); }
           if (!soap.length) {
-            act.step(4); Sfx.sparkle(); face.flash('happy', 1000);
+            act.step(4); Sfx.sparkle(); face.flash('happy', 1000); addDrops();
+            [bottle, sponge, shower].forEach(t => t.classList.add('off'));
             ses.later(() => { emote('🥶', { think: true }); towel.classList.remove('off'); towel.classList.add('glow'); }, 600);
           }
         }
@@ -726,13 +802,15 @@
     // hints: point at the next thing when she is left alone for a bit
     function hintTick() {
       if (!done && !held && !filling && now() - lastAct > 4000) {
-        const tgt = act.cur === 0 ? tapG.querySelector('.bt-knob') : STEP_TOOL[act.cur];
-        const dest = [null,
+        const tgt = act.cur === 0 ? knob : STEP_TOOL[act.cur];
+        const dest = [
+          // the knob: a curve round to the left shows a twist
+          () => TT.Act.svgToStage(svg, 222, 240),
           () => TT.Act.svgToStage(svg, 232, 262),
           () => { const m = muds.find(q => q.dirt > .05); return m ? TT.Act.svgToStage(svg, m.x, m.y) : null; },
-          () => TT.Act.svgToStage(svg, 150, 150),
-          () => TT.Act.svgToStage(svg, 150, 110)][act.cur];
-        if (tgt) { TT.Act.hint(tgt, stage, dest); if (act.cur === 0) tapG.classList.add('glow'); }
+          () => { const b = soap.find(q => q.life > 0); return TT.Act.svgToStage(svg, b ? b.x : 150, b ? b.y - 30 : 150); },
+          () => { const w = wet.find(q => q.w > 0); return TT.Act.svgToStage(svg, w ? w.x : 150, w ? w.y : 150); }][act.cur];
+        if (tgt) { TT.Act.hint(tgt, stage, dest); if (act.cur === 0) { tapG.classList.add('glow'); turnRing.classList.add('on'); } }
         lastAct = now() + 4000;
       }
       ses.later(hintTick, 500);
@@ -752,6 +830,9 @@
         const shelf = Math.max(104, H * .14), slot = W / 4, w = Math.min(84, slot - 14);
         tools.forEach(([t, o], i) => placeTool(t, o, { w, h: w, x: slot * i + (slot - w) / 2, y: H - shelf + (shelf - w) / 2 - 6 }));
       }
+      // the "turn me" ring round the tap's knob
+      const k = TT.Act.svgToStage(svg, 262, 220), k2 = TT.Act.svgToStage(svg, 262 + 30, 220), rr = Math.max(34, k2.x - k.x);
+      Object.assign(turnRing.style, { left: (k.x - rr) + 'px', top: (k.y - rr) + 'px', width: rr * 2 + 'px', height: rr * 2 + 'px' });
       // the duck waits on the rim of the tub
       const dw = land ? 84 : 66, rp = TT.Act.svgToStage(svg, land ? 6 : 48, 290);
       duck.classList.remove('float');
@@ -765,7 +846,8 @@
         done = false; held = null; filling = false; pouring = false; washed = false; nozzle = null;
         level = EMPTY; foamAmt = 0; bubDebt = 0; bubbles = 0; soap = []; soapDebt = 0; lastAct = now();
         stage.querySelectorAll('.bb-p,.emote').forEach(x => x.remove());
-        bubG.innerHTML = ''; soapG.innerHTML = ''; towelG.innerHTML = ''; shineG.innerHTML = '';
+        bubG.innerHTML = ''; soapG.innerHTML = ''; towelG.innerHTML = ''; shineG.innerHTML = ''; dropsG.innerHTML = ''; wet = [];
+        tapDrag = null; setKnob(0); tapG.classList.remove('on', 'glow'); stream.classList.remove('on'); turnRing.classList.remove('on');
         [bottle, sponge, shower, towel, duck].forEach(t => t.classList.remove('glow', 'off', 'tip', 'float', 'bb-hide'));
         [bottle, sponge, shower, towel].forEach(t => t.classList.add('off'));
         act.step(0); face.reset(); face.base(null);
@@ -773,10 +855,11 @@
         // layout needs the svg measured (the scene has just become visible)
         layout(); requestAnimationFrame(layout);
         ses.loop(frame);
-        ses.later(() => { emote('🛁', { think: true, ms: 2200 }); tapG.classList.add('glow'); }, 600);
+        ses.later(() => { emote('🛁', { think: true, ms: 2200 }); tapG.classList.add('glow'); turnRing.classList.add('on'); }, 600);
+        ses.later(() => { if (act.cur === 0 && !filling && !tapDrag) TT.Act.hint(knob, stage, () => TT.Act.svgToStage(svg, 222, 240)); }, 1600);
         ses.later(hintTick, 500);
       },
-      leave() { ses.end(); filling = false; waterSnd.stop(); showerSnd.stop(); TT.Act.unhint(); face.reset(); },
+      leave() { ses.end(); filling = false; tapDrag = null; waterSnd.stop(); showerSnd.stop(); TT.Act.unhint(); face.reset(); },
       render() { const e = face.cur; face.reset(); face.show(e === undefined ? null : e); },
     };
 
@@ -790,12 +873,22 @@
 .act.bath.land .bt-plank { display: block; }
 .act.bath .bt-tapg { cursor: pointer; }
 @media (max-width: 430px) { .act.bath .steps { gap: 6px; margin-left: 2px; } .act.bath .steps i { width: 40px; height: 40px; font-size: 21px; } }
-.act.bath .bt-knob { transform-box: fill-box; transform-origin: 50% 70%; transition: transform .3s; }
-.act.bath .bt-tapg.on .bt-knob { transform: rotate(-70deg); }
+.act.bath .bt-knob { transform-box: fill-box; transform-origin: 50% 70%; }
 .act.bath .bt-tapg.glow .bt-knob { animation: btGlow 1s ease-in-out infinite; }
-@keyframes btGlow { 50% { transform: scale(1.25); } }
-.act.bath .bt-stream { opacity: 0; transition: opacity .2s; animation: btFlow .25s linear infinite; }
-.act.bath .bt-stream.on { opacity: .9; }
+@keyframes btGlow { 50% { scale: 1.25; } }
+.act.bath .bt-tapg.wig { animation: btWig .45s ease; transform-box: fill-box; transform-origin: 50% 50%; }
+@keyframes btWig { 30% { rotate: -6deg; } 70% { rotate: 5deg; } }
+.act.bath .bt-stream { opacity: 0; transition: opacity .2s; }
+.act.bath .bt-stream.on { opacity: .9; animation: btFlow .25s linear infinite; }
+.act.bath .bt-dropw { transform-box: fill-box; transform-origin: 50% 100%; animation: btDrip 1.6s ease-in-out infinite; }
+@keyframes btDrip { 50% { transform: translateY(3px) scale(.9, 1.12); } }
+.act.bath .bt-sponge.use svg { animation: btSquash .14s ease-in-out infinite alternate; }
+@keyframes btSquash { to { transform: scale(1.1, .84); } }
+.act.bath .bt-shower.use svg { animation: btShake .09s linear infinite alternate; }
+@keyframes btShake { from { transform: rotate(-3deg); } to { transform: rotate(3deg); } }
+.act.bath .bt-towelt.use svg { animation: btTowel .16s ease-in-out infinite alternate; }
+@keyframes btTowel { from { transform: rotate(-8deg) scale(1.05, .95); } to { transform: rotate(8deg) scale(.95, 1.05); } }
+.lowfx .act.bath .bt-dropw { animation: none; }
 @keyframes btFlow { to { stroke-dashoffset: -11; } }
 .act.bath .bt-sp { fill: #fff; stroke: #cfe6ff; stroke-width: .8; }
 .act.bath .bt-b { cursor: pointer; }
@@ -804,8 +897,6 @@
 @keyframes btRub { from { transform: translateX(-4px) rotate(-2deg); } to { transform: translateX(4px) rotate(2deg); } }
 .act.bath .bt-bottle svg { transition: transform .25s; transform-origin: 50% 58%; }
 .act.bath .bt-bottle.tip svg { transform: rotate(-115deg); }
-.act.bath .bt-duck.float svg { animation: btBob 1.6s ease-in-out infinite; }
-@keyframes btBob { 50% { transform: translateY(5px) rotate(4deg); } }
 .act.bath .bt-duck.sq svg { animation: btSq .3s ease; }
 @keyframes btSq { 40% { transform: scale(1.12, .82); } }
 `);

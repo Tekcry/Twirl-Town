@@ -76,21 +76,36 @@
 .sleep .bd-arrow { animation: bdArrow 1s ease-in-out infinite; pointer-events: none; }
 @keyframes bdArrow { 50% { transform: translateY(-26px); } }
 .sleep .bd-bulb { animation: bdTw 3s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 50%; }
+.sleep .wg:not(.glow):not(.wig):not(.ring) { animation: bdIdle 3s ease-in-out infinite; }
+#bdTeddy .wg:not(.glow):not(.wig):not(.ring) { animation-name: bdSway; animation-duration: 2.6s; }
+#bdClock .wg:not(.glow):not(.wig):not(.ring) { animation-name: bdTick; animation-duration: 2s; transform-origin: 50% 100%; }
+#bdLamp .wg:not(.glow):not(.wig):not(.ring) { animation-duration: 4.2s; }
+@keyframes bdIdle { 50% { transform: translateY(-5px); } }
+@keyframes bdSway { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg); } }
+@keyframes bdTick { 0%, 100% { transform: rotate(-2.5deg); } 50% { transform: rotate(2.5deg); } }
+.sleep .bd-later { opacity: .5; }
+.sleep .bd-sway { transform-box: view-box; transform-origin: 104px 552px; animation: bdChain 2.4s ease-in-out infinite; }
+.sleep .bd-chain.pull .bd-sway { animation: none; }
+@keyframes bdChain { 0%, 100% { transform: rotate(-5deg); } 50% { transform: rotate(5deg); } }
+.sleep .bd-chain.glow .bd-bead { transform-box: fill-box; transform-origin: 50% 50%; animation: bdBead .9s ease-in-out infinite; }
+@keyframes bdBead { 50% { transform: scale(1.45); } }
+.sleep .bd-corner { position: absolute; right: 0; bottom: 0; width: 24%; max-width: 130px; min-width: 70px; aspect-ratio: 1; pointer-events: none; z-index: 2; }
+.sleep .bd-corner i { position: absolute; inset: 0; border-radius: 0 0 12px 0; background: linear-gradient(135deg, transparent 0 50%, #d9c6e8 50%, #fffaf0 78%); box-shadow: -4px -4px 10px rgba(60, 30, 90, .18); transform-origin: 100% 100%; animation: bdCurl 1.3s ease-in-out infinite; }
+.sleep .bd-corner b { position: absolute; left: 34%; top: 40%; width: 26%; height: 26%; border-radius: 50%; background: #ffe066; box-shadow: 0 0 0 5px rgba(255, 224, 102, .45); animation: bdBead 1s ease-in-out infinite; }
+@keyframes bdCurl { 50% { transform: scale(1.22); } }
+.lowfx .sleep .wg:not(.glow):not(.wig):not(.ring), .lowfx .sleep .bd-sway { animation: none; }
 .sleep .bd-book { position: absolute; z-index: 15; border-radius: 22px; background: linear-gradient(#b48cff, #8b5cf6); box-shadow: 0 16px 34px rgba(30, 10, 70, .5), inset 0 0 0 4px rgba(255, 255, 255, .25); padding: 14px 14px 34px; transform-origin: 0 0; transition: transform .5s cubic-bezier(.3, 1.2, .5, 1), opacity .35s; touch-action: none; cursor: pointer; }
 .sleep .bd-spread { position: relative; width: 100%; height: 100%; border-radius: 12px; background: #fffaf0; perspective: 1600px; box-shadow: inset 0 0 0 3px #f1e3d0; }
 .sleep .bd-pic { position: absolute; inset: 4.5%; border-radius: 14px; overflow: hidden; transition: opacity .2s; }
 .sleep .bd-pic span { position: absolute; transform: translate(-50%, -50%); line-height: 1; pointer-events: none; }
 .sleep .bd-spine { position: absolute; left: 50%; top: 0; bottom: 0; width: 9%; transform: translateX(-50%); background: linear-gradient(90deg, rgba(60, 30, 90, 0), rgba(60, 30, 90, .28), rgba(60, 30, 90, 0)); pointer-events: none; }
 .sleep .bd-leaf { position: absolute; top: 0; bottom: 0; left: 50%; right: 0; background: linear-gradient(90deg, #e9dcc6, #fffaf0 35%); border-radius: 0 12px 12px 0; transform-origin: 0 50%; display: none; box-shadow: -4px 0 12px rgba(60, 30, 90, .2); }
-.sleep .bd-leaf.go { display: block; animation: bdLeaf .56s ease-in-out forwards; }
-.sleep .bd-leaf.back { display: block; left: 0; right: 50%; border-radius: 12px 0 0 12px; transform-origin: 100% 50%; animation: bdLeafB .56s ease-in-out forwards; background: linear-gradient(270deg, #e9dcc6, #fffaf0 35%); }
-@keyframes bdLeaf { to { transform: rotateY(-180deg); } }
-@keyframes bdLeafB { to { transform: rotateY(180deg); } }
+.sleep .bd-leaf.fw { display: block; }
+.sleep .bd-leaf.bw { display: block; left: 0; right: 50%; border-radius: 12px 0 0 12px; transform-origin: 100% 50%; background: linear-gradient(270deg, #e9dcc6, #fffaf0 35%); }
+.sleep .bd-leaf.ease { transition: transform .3s ease-in-out; }
 .sleep .bd-dots { position: absolute; left: 0; right: 0; bottom: 10px; display: flex; justify-content: center; gap: 9px; pointer-events: none; }
 .sleep .bd-dots i { width: 13px; height: 13px; border-radius: 50%; background: rgba(255, 255, 255, .4); }
 .sleep .bd-dots i.on { background: #fff; transform: scale(1.25); }
-.sleep .bd-next { position: absolute; right: -8px; top: 50%; width: 58px; height: 58px; margin-top: -29px; border-radius: 50%; background: #fff; display: grid; place-items: center; font-size: 28px; box-shadow: 0 5px 12px rgba(40, 20, 80, .35); pointer-events: none; animation: bdNext 1s ease-in-out infinite; }
-@keyframes bdNext { 50% { transform: translateX(6px) scale(1.08); } }
 .sleep .bd-pic .tw { animation: bdTwH 1.8s ease-in-out infinite; }
 @keyframes bdTwH { 50% { opacity: .35; transform: translate(-50%, -50%) scale(.7); } }
 .sleep .bd-pic .bob { animation: bdBobH 1.4s ease-in-out infinite; }
@@ -156,7 +171,6 @@
     s += p('M34,468 Q70,458 106,468 L130,552 Q70,566 10,552 Z', sc, so, 3);
     s += ln('M22,540 Q70,550 118,540', on ? '#ffcf6a' : '#b39fcc', 3) + ln('M40,476 Q70,469 100,476', '#ffffff', 3, 'opacity=".55"');
     s += sh(STAR, 70, 512, 11, on ? '#ffffff' : '#e5dcf0', 'none', 0, 'opacity=".8"');
-    s += ln('M104,552 L104,590', '#c0a0c0', 2) + c(104, 594, 5, '#ffcf4a', '#c99a1e', 2);
     return s + `<rect x="0" y="440" width="150" height="220" fill="transparent"/></g>`;
   }
   function clockArt() {
@@ -174,6 +188,12 @@
     s += ro(130, 574, 62, 76, 8, f, 3) + r(130, 574, 12, 76, 6, shade(f, -0.15)) + r(184, 578, 6, 68, 3, '#fffaf0');
     s += p('M171,592 A13,13 0 1 0 171,616 A10,10 0 1 1 171,592Z', '#ffe066', '#d4a017', 2) + sh(STAR, 156, 626, 6, '#fff6b0') + sh(STAR, 174, 632, 4, '#ffffff');
     return s + `<rect x="104" y="540" width="106" height="122" fill="transparent"/></g>`;
+  }
+  // the lamp's pull chain, its bead at y
+  const BEAD = 598, PULL = 668;
+  function chainArt(y) {
+    return `<g class="bd-sway">${ln(`M104,552 L104,${(y - 8).toFixed(1)}`, '#b391b3', 2.6)}<g class="bd-bead">${c(104, y.toFixed(1), 9, '#ffcf4a', '#c99a1e', 2.4)}${c(101, (y - 3).toFixed(1), 2.6, '#fff6c8')}</g>` +
+      `<rect x="44" y="${(y - 50).toFixed(1)}" width="120" height="130" fill="transparent"/></g>`;
   }
   function nightlightArt() {
     return r(676, 586, 28, 38, 8, '#ffffff', '#d8c0d8', 2.4) + p('M697,592 A13,13 0 1 0 697,618 A10,10 0 1 1 697,592Z', '#ffe9a0', '#e0b84a', 2);
@@ -301,6 +321,7 @@
     <g id="bdClock" data-hit="clock">${clockArt()}</g>
     <g id="bdLamp" data-hit="lamp"></g>
     <g id="bdBook" data-hit="book">${bookArt()}</g>
+    <g id="bdChain" class="bd-chain" data-hit="chain">${chainArt(BEAD)}</g>
     <g id="bdBedWrap"><g id="bdBed" data-hit="bed">${bedArt()}</g>
       <g id="bdLie" data-hit="lie" style="display:none"><g class="bl-act"><g class="bl-body"></g></g></g>
       <g id="bdBedTeddy" data-hit="lie"></g>
@@ -317,7 +338,8 @@
   svg.innerHTML = sceneMarkup();
   const $ = id => svg.querySelector('#' + id);
   const girlG = $('bdGirl'), lieG = $('bdLie'), bedTedG = $('bdBedTeddy'), blanketG = $('bdBlanket'), pjG = $('bdPj'), tedG = $('bdTeddy');
-  const lampG = $('bdLamp'), clockG = $('bdClock'), bookG = $('bdBook'), darkEl = $('bdDark'), arrowG = $('bdArrowG');
+  const lampG = $('bdLamp'), clockG = $('bdClock'), bookG = $('bdBook'), darkEl = $('bdDark'), arrowG = $('bdArrowG'), chainG = $('bdChain');
+  const drawChain = y => { chainG.innerHTML = chainArt(y); };
 
   /* ================= state ================= */
   let phase = 'pj', pjOn = false, inBed = false, blanketT = FOLD, teddyIn = false, lampOn = true, drowsy = 0, page = 0;
@@ -433,17 +455,25 @@
 
   /* ================= hints and wants ================= */
   function target() {
-    return { pj: pjG, bed: $('bdBed'), tuck: blanketG.querySelector('.bd-handle'), teddy: tedG, story: bookG, lamp: lampG, alarm: clockG }[phase];
+    if (phase === 'reading') return bookEl && bookEl.querySelector('.bd-corner');
+    return { pj: pjG, bed: girlG, tuck: blanketG.querySelector('.bd-handle'), teddy: tedG, story: bookG, lamp: chainG.querySelector('.bd-bead'), alarm: clockG }[phase];
+  }
+  // where each thing has to go
+  function dest() {
+    return {
+      pj: girlG, bed: () => toStage(HEADX, 760), tuck: () => toStage(HEADX, HEADY + 30), teddy: () => toStage(HEADX + 95, HEADY + 10),
+      story: () => toStage(HEADX - 20, HEADY + 90), lamp: () => toStage(104, PULL + 30), alarm: () => toStage(HEADX + 30, HEADY - 10),
+      reading: () => { if (!bookEl) return null; const b = bookEl.getBoundingClientRect(), sr = stage.getBoundingClientRect(); return { x: b.left - sr.left + b.width * .22, y: b.bottom - sr.top - b.height * .2 }; },
+    }[phase];
   }
   function nudge(force) {
     const now = performance.now();
     if (!force && (now - lastAct < 4500 || now - lastNudge < 7000)) return;
-    const t = target(); if (!t || !WANT[phase]) return;
+    const t = target(); if (!t || !(WANT[phase] || phase === 'reading')) return;
     lastNudge = now;
     const ph = phase;
-    emote(WANT[phase], 2200, true);
-    const dest = { pj: girlG, tuck: () => toStage(HEADX, HEADY + 30), teddy: () => toStage(HEADX + 95, HEADY + 10) }[phase];
-    later(() => { if (phase === ph) TT.Act.hint(t, stage, dest); }, 500);
+    if (WANT[phase]) emote(WANT[phase], 2200, true);
+    later(() => { if (phase === ph) TT.Act.hint(target(), stage, dest()); }, 500);
   }
   function setPhase(ph) {
     phase = ph;
@@ -451,13 +481,22 @@
     pjG.querySelector('.wg').classList.toggle('glow', ph === 'pj');
     tedG.querySelector('.wg').classList.toggle('glow', ph === 'teddy');
     bookG.querySelector('.wg').classList.toggle('glow', ph === 'story');
-    lampG.querySelector('.wg') && lampG.querySelector('.wg').classList.toggle('glow', ph === 'lamp');
+    chainG.classList.toggle('glow', ph === 'lamp');
+    clockG.querySelector('.wg').classList.toggle('glow', ph === 'alarm');
+    // things for later wait dimmed; the book and the chain only answer when it's their turn
+    const at = STEP[ph] === undefined ? 9 : STEP[ph];
+    tedG.classList.toggle('bd-later', at < 2 && !teddyIn);
+    bookG.classList.toggle('bd-later', at < 3);
+    chainG.classList.toggle('bd-later', at < 4 && !['sleep', 'alarm'].includes(ph));
+    clockG.classList.toggle('bd-later', !['alarm', 'waking', 'done'].includes(ph));
+    chainG.style.pointerEvents = ['lamp', 'sleep'].includes(ph) ? '' : 'none';
+    bookG.style.pointerEvents = ['lamp', 'sleep', 'alarm', 'waking', 'done'].includes(ph) ? 'none' : '';
     arrowG.innerHTML = ph === 'tuck' ? `<g class="bd-arrow"><text x="${HEADX}" y="${blanketT + 96}" text-anchor="middle" font-size="64">⬆️</text></g>` : '';
     lastNudge = 0;
   }
   function idleLife() {
     const now = performance.now();
-    if (['pj', 'bed', 'tuck', 'teddy', 'story', 'lamp', 'alarm'].includes(phase)) nudge();
+    if (['pj', 'bed', 'tuck', 'teddy', 'story', 'reading', 'lamp', 'alarm'].includes(phase)) nudge();
     // little life while waiting: look around, smile, yawn
     if (now - lastAct > 3000 && Math.random() < .12 && tmpExpr === undefined && !['sleep', 'alarm', 'hop', 'change'].includes(phase)) {
       const r0 = Math.random();
@@ -586,36 +625,59 @@
   function openBook() {
     setPhase('reading'); TT.Act.unhint(); page = 0; Sfx.whoosh();
     bookEl = document.createElement('div'); bookEl.className = 'bd-book';
-    bookEl.innerHTML = `<div class="bd-spread"><div class="bd-pic"></div><div class="bd-spine"></div><div class="bd-leaf"></div></div><div class="bd-dots">${STORY.map(() => '<i></i>').join('')}</div><div class="bd-next">${TT.icon('right')}</div>`;
+    bookEl.innerHTML = `<div class="bd-spread"><div class="bd-pic"></div><div class="bd-spine"></div><div class="bd-leaf"></div><div class="bd-corner"><i></i><b></b></div></div><div class="bd-dots">${STORY.map(() => '<i></i>').join('')}</div>`;
     stage.appendChild(bookEl);
     bookG.style.opacity = 0;
     placeBook(true);
+    bookG.removeAttribute('transform'); // the closed book goes back to the nightstand for later
     lookAtBook();
-    let sx = 0, down = false;
-    bookEl.addEventListener('pointerdown', ev => { ev.preventDefault(); ev.stopPropagation(); Sfx.init(); down = true; sx = ev.clientX; lastAct = performance.now(); TT.Act.unhint(); try { bookEl.setPointerCapture(ev.pointerId); } catch (_) { } });
-    const up = ev => { if (!down) return; down = false; const dx = ev.clientX - sx; if (dx > 40) turn(-1); else turn(1); };
-    bookEl.addEventListener('pointerup', up); bookEl.addEventListener('pointercancel', () => { down = false; });
-    later(() => { if (phase === 'reading' && page === 0 && bookEl) TT.Act.hint(bookEl.querySelector('.bd-next'), stage); }, 3500);
+    // hold a page and pull it across to turn it: right side forwards, left side back
+    let pd = null;
+    bookEl.addEventListener('pointerdown', ev => {
+      ev.preventDefault(); ev.stopPropagation(); Sfx.init(); lastAct = performance.now(); TT.Act.unhint();
+      if (turning) return;
+      const b = bookEl.getBoundingClientRect(), dir = ev.clientX > b.left + b.width / 2 ? 1 : -1;
+      if (dir < 0 && page === 0) return;
+      try { bookEl.setPointerCapture(ev.pointerId); } catch (_) { }
+      const leaf = bookEl.querySelector('.bd-leaf');
+      leaf.className = 'bd-leaf ' + (dir > 0 ? 'fw' : 'bw'); leaf.style.transform = '';
+      pd = { dir, sx: ev.clientX, w: b.width, f: 0, leaf }; snd.page();
+    });
+    bookEl.addEventListener('pointermove', ev => {
+      if (!pd) return; lastAct = performance.now();
+      pd.f = clamp((ev.clientX - pd.sx) * -pd.dir / (pd.w * .5), 0, 1);
+      pd.leaf.style.transform = `rotateY(${(-180 * pd.f * pd.dir).toFixed(1)}deg)`;
+    });
+    const up = () => { if (!pd) return; const d = pd; pd = null; flip(d); };
+    bookEl.addEventListener('pointerup', up); bookEl.addEventListener('pointercancel', up);
+    later(() => { if (phase === 'reading' && page === 0 && bookEl) nudge(true); }, 2200);
   }
-  function lookAtBook() {
-    if (!bookEl) return;
-    const b = bookEl.getBoundingClientRect(), q = W({ clientX: b.left + b.width / 2, clientY: b.top + b.height / 2 }), l = toLocal(q.x, q.y); lookAt(l.x, l.y);
-  }
-  function turn(dir) {
-    if (turning || !bookEl) return;
-    if (dir > 0 && page >= STORY.length - 1) return closeBook();
-    if (dir < 0 && page === 0) return;
+  // finish (or undo) a page that was pulled across
+  function flip(d) {
+    const leaf = d.leaf;
+    leaf.classList.add('ease');
+    if (d.f < .28) { // not far enough: it falls back
+      leaf.style.transform = 'rotateY(0deg)';
+      later(() => { leaf.className = 'bd-leaf'; leaf.style.transform = ''; }, 320);
+      return;
+    }
+    if (d.dir > 0 && page >= STORY.length - 1) { leaf.className = 'bd-leaf'; return closeBook(); }
     turning = true; snd.page();
-    const leaf = bookEl.querySelector('.bd-leaf'); leaf.className = 'bd-leaf ' + (dir > 0 ? 'go' : 'back');
-    later(() => { page += dir; showPage(page); }, 280);
+    leaf.style.transform = `rotateY(${-180 * d.dir}deg)`;
+    page += d.dir; showPage(page);
     later(() => {
-      leaf.className = 'bd-leaf'; turning = false;
-      if (dir > 0) {
+      leaf.className = 'bd-leaf'; leaf.style.transform = ''; turning = false;
+      if (d.dir > 0) {
         drowsy = Math.max(drowsy, [0, .22, .4, .56, .7][page]); drawChars();
         if (page === 2 || page === 4) later(yawn, 300);
         else if (Math.random() < .5) later(() => emote(pick(['😊', '🐰', '🦊', '💖']), 1200), 200);
       }
-    }, 580);
+      lastNudge = performance.now() - 3000;
+    }, 330);
+  }
+  function lookAtBook() {
+    if (!bookEl) return;
+    const b = bookEl.getBoundingClientRect(), q = W({ clientX: b.left + b.width / 2, clientY: b.top + b.height / 2 }), l = toLocal(q.x, q.y); lookAt(l.x, l.y);
   }
   function closeBook() {
     if (!bookEl) return;
@@ -630,7 +692,7 @@
   /* ================= step 5: lights out, sleep, morning ================= */
   let sleepT0 = 0, energyGiven = 0;
   function lightsOut() {
-    lampOn = false; drawLamp(); snd.click(); TT.Act.unhint();
+    lampOn = false; drawLamp(); snd.click(); TT.Act.unhint(); chainG.classList.remove('glow');
     drowsy = 0; setPhase('sleep'); act.step(5); tmpExpr = undefined; drawChars();
     lullStart(); sleepT0 = performance.now(); energyGiven = 0;
     const g = gen;
@@ -674,10 +736,10 @@
     let n = 0;
     const ring = () => { if (phase !== 'alarm') return; snd.ding(); n++; if (n % 3 === 0) stir(); alarmT = later(ring, 700); };
     ring();
-    later(() => { if (phase === 'alarm') TT.Act.hint(clockG, stage); }, 900);
+    later(() => { if (phase === 'alarm') nudge(true); }, 900);
   }
   function stopAlarm() {
-    clockG.querySelector('.wg').classList.remove('ring'); clearTimeout(alarmT);
+    clockG.querySelector('.wg').classList.remove('ring', 'glow'); clearTimeout(alarmT);
     snd.click(); TT.Act.unhint(); wake(true);
   }
   function wake(morning) {
@@ -718,7 +780,7 @@
   });
   const endPtr = ev => {
     if (!drag) return; const d = drag; drag = null; const q = d.moved ? W({ clientX: ev.clientX, clientY: ev.clientY - TT.lift(ev) }) : W(ev);
-    if (!d.moved) { if (d.ok) dropHome(d); tap(d.kind, q); } else if (d.ok) endDrag(d, q);
+    if (!d.moved) { if (d.ok) dropHome(d); if (d.kind === 'chain') chainG.classList.remove('pull'); tap(d.kind, q); } else if (d.ok) endDrag(d, q);
   };
   svg.addEventListener('pointerup', endPtr); svg.addEventListener('pointercancel', endPtr);
 
@@ -727,10 +789,19 @@
     else if (d.kind === 'teddy' && !teddyIn && ['pj', 'bed', 'tuck', 'teddy', 'story', 'lamp'].includes(phase)) { d.ok = true; d.el = tedG; d.hx = TED.x; d.hy = TED.y; snd.squeak(); }
     else if (d.kind === 'girl' && phase === 'bed') { d.ok = true; d.el = girlG; d.hx = gx; d.hy = gy; }
     else if ((d.kind === 'blanket' || d.kind === 'lie') && phase === 'tuck') { d.ok = true; d.T0 = blanketT; }
-    if (d.el) { d.el.parentNode.appendChild(d.el); d.el.querySelector('.wg') && d.el.querySelector('.wg').classList.remove('glow'); }
+    else if (d.kind === 'book' && phase === 'story') { d.ok = true; d.el = bookG; d.hx = 0; d.hy = 0; d.flat = true; Sfx.pop(); }
+    else if (d.kind === 'clock' && phase === 'alarm') { d.ok = true; d.el = clockG; d.hx = 0; d.hy = 0; d.flat = true; }
+    else if (d.kind === 'chain' && (phase === 'lamp' || phase === 'sleep')) { d.ok = true; d.clicked = false; chainG.classList.add('pull'); }
+    if (d.el) { if (!d.flat) d.el.parentNode.appendChild(d.el); d.el.querySelector('.wg') && d.el.querySelector('.wg').classList.remove('glow'); }
   }
   function moveDrag(d, q) {
     if (d.kind === 'blanket' || d.kind === 'lie') return moveBlanket(d.T0 + (q.y - d.y0));
+    if (d.kind === 'chain') {
+      const y = clamp(BEAD + (q.y - d.y0), BEAD, PULL + 22); drawChain(y);
+      if (y >= PULL && !d.clicked) { d.clicked = true; if (phase === 'lamp') lightsOut(); else if (phase === 'sleep') wakeEarly(); }
+      return;
+    }
+    if (d.flat) { d.el.setAttribute('transform', `translate(${(q.x - d.x0).toFixed(1)} ${(q.y - d.y0).toFixed(1)})`); const l = toLocal(q.x, q.y); lookAt(l.x, l.y); return; }
     const x = d.hx + q.x - d.x0, y = d.hy + q.y - d.y0;
     if (d.kind === 'girl') { gx = x; gy = y; placeGirl(); return; }
     d.el.setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(1.08)`);
@@ -756,6 +827,20 @@
       return slideHome(d);
     }
     if (d.kind === 'blanket' || d.kind === 'lie') { if (blanketT < TUCK + 30) moveBlanket(TUCK); }
+    if (d.kind === 'chain') return chainBack(d);
+    if (d.kind === 'book') {
+      if (phase === 'story' && (overBed(q) || Math.hypot(q.x - HEADX, q.y - HEADY) < 260)) return openBook();
+      return slideHome(d, () => bookG.querySelector('.wg').classList.add('glow'));
+    }
+    if (d.kind === 'clock') {
+      if (phase === 'alarm' && (overBed(q) || Math.hypot(q.x - HEADX, q.y - HEADY) < 240)) stopAlarm();
+      return slideHome(d);
+    }
+  }
+  // the chain springs back up
+  function chainBack(d) {
+    const y0 = clamp(BEAD + ((d && d.lastY) || 0), BEAD, PULL + 22), m = chainG.querySelector('.bd-bead circle'), from = m ? +m.getAttribute('cy') : y0;
+    tween(260, t => drawChain(lerp(from, BEAD, ease(t))), () => { chainG.classList.remove('pull'); if (phase === 'lamp') { chainG.classList.add('glow'); lastNudge = performance.now() - 4000; } });
   }
   function slideHome(d, done) {
     if (d.kind === 'girl') {
@@ -771,26 +856,27 @@
     });
   }
   function wig(el) { const w = el.querySelector('.wg'); if (!w) return; const g = w.classList.contains('glow'); w.classList.remove('glow'); anim(w, 'wig', 520); if (g) later(() => w.classList.add('glow'), 540); }
+  const show = () => later(() => TT.Act.hint(target(), stage, dest()), 250);
   function tap(kind, q) {
-    if (kind === 'girl') { if (phase === 'pj' || phase === 'bed') tickle(toLocal(q.x, q.y)); return; }
+    if (kind === 'girl') { if (phase === 'pj' || phase === 'bed') tickle(toLocal(q.x, q.y)); if (phase === 'bed') show(); return; }
     if (kind === 'bed' || kind === 'blanket' || kind === 'lie' || kind === 'pj' && phase === 'bed') {
-      if (phase === 'bed') return hopIn(false);
+      if (phase === 'bed') { anim(girlG.querySelector('.bd-act'), 'jump', 520); emote('🛏️', 1300, true); return show(); }
       if (phase === 'sleep' || phase === 'alarm') return stir();
-      if (phase === 'tuck' && kind === 'blanket') return moveBlanket(blanketT - 30);
+      if (phase === 'tuck' && kind === 'blanket') { anim(blanketG, 'bd-bedbounce', 640); return show(); }
       if (inBed && ['tuck', 'teddy', 'story', 'reading', 'lamp', 'done', 'tucked', 'cuddle'].includes(phase)) { const l = toLocal(q.x, q.y); return tickle(kind === 'lie' && l.y < 205 ? l : { y: 300 }); }
       if (kind === 'bed' && phase === 'pj') { wig(pjG); emote('👚', 1400, true); }
       return;
     }
     if (kind === 'pj') { wig(pjG); Sfx.pop(); if (phase === 'pj') later(() => TT.Act.hint(pjG, stage, girlG), 300); return; }
     if (kind === 'teddy') { wig(tedG); snd.squeak(); if (phase === 'teddy') emote('🧸', 1400, true); return; }
-    if (kind === 'book') { if (phase === 'story') return openBook(); wig(bookG); Sfx.tap(); if (WANT[phase]) emote(WANT[phase], 1300, true); return; }
-    if (kind === 'lamp') {
-      if (phase === 'lamp') return lightsOut();
-      if (phase === 'sleep') return wakeEarly();
-      wig(lampG); snd.click(); if (WANT[phase] && phase !== 'alarm') emote(WANT[phase], 1300, true); return;
+    if (kind === 'book') { wig(bookG); Sfx.tap(); if (phase === 'story') return show(); if (WANT[phase]) emote(WANT[phase], 1300, true); return; }
+    if (kind === 'lamp' || kind === 'chain') {
+      wig(lampG); Sfx.tap();
+      if (phase === 'lamp') return show();
+      if (WANT[phase] && phase !== 'alarm') emote(WANT[phase], 1300, true); return;
     }
     if (kind === 'clock') {
-      if (phase === 'alarm') return stopAlarm();
+      if (phase === 'alarm') return show();
       wig(clockG); Sfx.tone(1400, .04, 'square', .03); Sfx.tone(1100, .04, 'square', .03, .25); return;
     }
   }
@@ -805,7 +891,8 @@
     girlG.style.display = ''; girlG.style.opacity = 1; lieG.style.display = 'none';
     pjG.style.display = ''; pjG.setAttribute('transform', `translate(${PJ.x} ${PJ.y})`);
     tedG.style.display = ''; tedG.setAttribute('transform', `translate(${TED.x} ${TED.y})`);
-    bookG.style.opacity = 1; clockG.querySelector('.wg').classList.remove('ring');
+    bookG.style.opacity = 1; bookG.removeAttribute('transform'); clockG.removeAttribute('transform'); clockG.querySelector('.wg').classList.remove('ring', 'glow');
+    drawChain(BEAD); chainG.classList.remove('pull', 'glow');
     drawLamp(); drawBlanket(); drawBedTeddy(); evening();
   }
   function walkIn() {

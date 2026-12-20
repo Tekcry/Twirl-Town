@@ -389,7 +389,7 @@ svg { display: block; }
 /* no filter on resting tools: a filter around an animating picture is redrawn every frame on older iPads */
 .tool { position: absolute; z-index: 8; cursor: grab; touch-action: none; will-change: transform; }
 .tool svg { width: 100%; height: 100%; overflow: visible; pointer-events: none; }
-.tool.held { z-index: 20; cursor: grabbing; filter: drop-shadow(0 14px 14px rgba(90, 40, 110, .35)); }
+.tool.held { z-index: 20; cursor: grabbing; }
 .tool.back { transition: transform .28s ease; }
 .tool.off { opacity: .35; filter: grayscale(.6); pointer-events: none; }
 /* glow = a soft halo behind the tool; only opacity/scale animate, so the tool itself is never redrawn */
