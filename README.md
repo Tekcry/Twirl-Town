@@ -12,20 +12,32 @@ There are no menus to read. Press ▶️ and you're in your character's house.
 * **Tickle and play:** tap her tummy (or rub it) to tickle, pat her head, boop her nose, high-five her hands or tap her feet to make her jump.
 * **Emoji, not words:** she shows what she wants or thinks in emoji thought bubbles (🍓 hungry, 🛁 muddy, 🪥 teeth, 😴 tired, 🎈 bored). The spot she needs bounces so kids can find it.
 * **Do things where they happen:** every activity lives at a spot in the house. Tap it and she walks there.
+* **Hands-on, never stuck:** every step is done by dragging something onto her or onto an object: scrub, pour, stir, turn a dial, pull a lever, turn a page. Nothing is just a button. The item to use wiggles, a dashed arrow and a helping hand show where it goes, and the hint keeps coming back until the step is done. Picked-up items float above the finger so kids can see them.
+* **One way back:** the bold pink arrow in the top-left corner always goes back one place.
 
 | Spot | Activity |
 | --- | --- |
 | 🪥 Bathroom sink | Brush teeth: close-up of her dirty teeth, put toothpaste on the brush, scrub back and forth until it foams and the teeth are clean, then rinse. |
 | 🛁 Bathtub | Bath time: fill the tub, pour bubble bath, scrub the mud off with a sponge, rinse with the shower, dry with a towel. |
 | 🍓 Fridge | Snack time: open the fridge, put food on her plate and feed her bite by bite. She reacts to every food. |
-| 🧁 Stove | Bake cupcakes: mix, stir, fill the cases, bake, decorate, then share one with her. |
+| 🍳 Stove | Cook: pizza (wood-fired oven: stretch, sauce, toppings, feed the fire), pancakes, spaghetti, salad, smoothie, toastie, cookies, or bake cupcakes. Uses the stove, oven, pizza oven, chopping board, sink, blender and toaster. |
 | 😴 Bed | Bedtime: pyjamas, tuck her in, teddy, a picture storybook, lights out, dreams, then the morning alarm. |
-| 👗 Wardrobe | Dress up: 11 drawers with 286 pieces of clothing. Swipe, then hold and drag onto her. |
+| 👗 Wardrobe | Dress up: 12 drawers with over 300 pieces, including 👙 swimwear. Swipe, then hold and drag onto her. |
 | 💄 Vanity | Makeup: cleanse, moisturise, then brush on eyeshadow, blush and lipstick. |
 | 💬 Sofa | Hang out: tickles, toys, a dance party, photos, and a 🎤 that repeats what you say in a silly voice. |
 | 🚪 Front door | Out into town. |
+| 🏝️ Beach House deck gate | Straight onto the beach. |
 
-**Town:** walk down the street and go into the 💇‍♀️ Hair Salon (wash, shampoo, rinse, towel, blow-dry, then style), the 💅 Nail Spa (soak, clean, file, brush on polish, dry, decorate), the 📱 Phone Shop (paint and sticker a phone case), the 🎡 Playground (Bubble Pop, Memory Match, Star Catcher, Copy Me) or any of the four homes: 🏡 Family Home, 🏖️ Beach House, 🌆 Penthouse and 💖 Pink Palace. Each home keeps its own furniture.
+**Town:** walk down the street and go into:
+
+* 💇‍♀️ **Hair Salon:** wash, shampoo, rinse, towel, blow-dry, style, then a hand mirror.
+* 💅 **Nail Spa:** soak, clean, file, choose from 9 nail shapes, brush on any of 45 polishes, fan dry, then 26 art designs and 16 gems.
+* 📱 **Phone Shop:** paint and sticker a phone case.
+* 🏫 **School:** sit with six friends and the teacher. Six drag-and-learn lessons (counting, letters, shapes and colours, adding, patterns, music), each with stars. The teacher and a friend help when she's stuck. The back door leads to the school playground: swings, slide, monkey bars, climbing wall, see-saw, roundabout, sandpit, hopscotch and catch, with friends playing and a teacher on duty.
+* 🎡 **Park:** Bubble Pop, Memory Match, Star Catcher, Copy Me.
+* 🏊‍♀️ **Pool:** needs a swimsuit from the changing room first. Jump in, swim, bounce on the diving board, go down the slide, dive for rings, float, play ball with friends, towel dry. A lifeguard watches and scores dives.
+* 🏝️ **Beach:** needs a swimsuit from the beach hut to swim. Sunscreen, ice cream, sandcastles with a moat, beach ball, shell hunt, swimming, wave jumping, a rubber ring and snorkelling for treasure. A lifeguard watches from her tower.
+* The four homes: 🏡 Family Home, 🏖️ Beach House, 🌆 Penthouse and 💖 Pink Palace. Each home keeps its own furniture.
 
 **Decorate:** in the house, 🪄 opens the furniture drawer: 96 pieces (239 colour versions), 32 wallpapers and 21 floors. Drag them anywhere.
 
@@ -44,7 +56,11 @@ Her look is the same everywhere: clothes, hair, nails and makeup follow her into
 
 A service worker (`sw.js`) caches every file on the first visit, so after that the game runs with no connection. Fonts and art are all bundled: the art is drawn in code as SVG, and the sound effects are synthesised in the browser.
 
-When you change any file, bump `CACHE` in `sw.js` (for example `twirltown-v5`) so devices pick up the new version.
+When you change any file, bump `CACHE` in `sw.js` (for example `twirltown-v8`) so devices pick up the new version.
+
+## Older devices
+
+Everything is built to run smoothly on older tablets such as a 9th generation iPad: art is drawn once and moved with GPU transforms, there are no animated filters, and particles are capped. Every area was checked at a quarter of normal CPU speed and holds 60 frames per second. If a device still struggles, the game notices and switches off decorative animations by itself.
 
 ## Run it locally
 
@@ -80,6 +96,12 @@ js/ui.js              swipe carousel, hold-and-drag, sparkles, toolbars
 js/app.js             game state, title, house (walking, activity spots), salons, saving
 js/activity.js        shared kit for hands-on activities, needs, emoji bubbles
 js/town.js            the street and its buildings
+js/friends.js         school friends and their looks
+js/act-school.js      classroom and lessons
+js/act-yard.js        school playground
+js/act-pool.js        swimming pool
+js/act-beach.js       beach
+js/act-cook.js        cooking kitchen
 js/act-bath.js        brushing teeth, bath time
 js/act-kitchen.js     snack time, cupcake baking
 js/act-bed.js         bedtime
