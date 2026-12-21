@@ -633,7 +633,7 @@
     const NR = () => Hs().rooms.length, WORLD = () => RW * NR();
     const cam = { x: 0, vw: 800 };
     const me = { x: Hs().x, target: Hs().x, face: 1, walking: false, phase: 0, amt: 0, expr: null, pending: null };
-    const PAN = 2;
+    const PAN = 1.75;
     let panning = false, vel = 0, holdDir = 0, raf = 0, lastT = 0, lastTouch = 0, idleAt = 0, exprT = 0, thinking = null;
 
     /* ---------- spots where things happen ---------- */
@@ -998,7 +998,7 @@
       if (holdDir) me.target = Math.max(60, Math.min(W - 60, me.x + holdDir * 200));
       // finger held still after a swipe: keep looking that way (speeds up the longer it's held)
       if (panning && act && act.dir && t - act.still > 160) {
-        const sp = cam.vw * 0.0009 * Math.min(1, (t - act.still - 160) / 400) * dt, x = cam.x;
+        const sp = cam.vw * 0.0008 * Math.min(1, (t - act.still - 160) / 400) * dt, x = cam.x;
         cam.x += act.dir * sp; clampCam(); act.camx0 += cam.x - x; me.target = cam.x + cam.vw / 2; vel = 0;
       }
       if (!panning && Math.abs(vel) > 0.02) { cam.x += vel * dt; vel *= Math.pow(0.9, dt / 16); clampCam(); me.target = cam.x + cam.vw / 2; me.pending = null; }
@@ -1063,10 +1063,10 @@
         if (!act.tickled) { act.tickled = true; react('tickle'); }
       } else {
         panning = true; me.pending = null;
-        cam.x = act.camx0 - (e.clientX - act.x0) * k * PAN; clampCam(); // a swipe covers twice the finger's distance
+        cam.x = act.camx0 - (e.clientX - act.x0) * k * PAN; clampCam(); // a swipe covers 1.75x the finger's distance
         const now = performance.now(); const dt = Math.max(1, now - act.lt);
         if (Math.abs(e.clientX - act.lx) > 1.5) { act.dir = e.clientX < act.lx ? 1 : -1; act.still = now; }
-        vel = Math.max(-3.2, Math.min(3.2, 0.7 * (-(e.clientX - act.lx) * k * PAN / dt) + 0.3 * vel)); act.lx = e.clientX; act.lt = now;
+        vel = Math.max(-2.8, Math.min(2.8, 0.7 * (-(e.clientX - act.lx) * k * PAN / dt) + 0.3 * vel)); act.lx = e.clientX; act.lt = now;
         me.target = cam.x + cam.vw / 2;
       }
     });

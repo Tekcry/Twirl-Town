@@ -182,13 +182,13 @@
     Sfx.tap(); me.target = i * CW + CW / 2; me.pending = PLACES[i];
     if (Math.abs(me.target - me.x) < 4) enter(PLACES[i]);
   });
-  // dragging the street (finger or mouse): a swipe covers twice the finger's distance, then glides to a stop
-  const PAN = 2; let drag = null, glide = 0, gv = 0, held = 0;
+  // dragging the street (finger or mouse): a swipe covers 1.75x the finger's distance, then glides to a stop
+  const PAN = 1.75; let drag = null, glide = 0, gv = 0, held = 0;
   // finger held still after a swipe: the street keeps sliding that way (speeds up the longer it's held)
   const holdStep = t => {
     held = 0; if (!drag) return;
     if (drag.dir && t - drag.still > 160) {
-      const sp = scroller.clientWidth * 0.0009 * Math.min(1, (t - drag.still - 160) / 400) * Math.min(50, t - (drag.ht || t)), x = scroller.scrollLeft;
+      const sp = scroller.clientWidth * 0.0008 * Math.min(1, (t - drag.still - 160) / 400) * Math.min(50, t - (drag.ht || t)), x = scroller.scrollLeft;
       scroller.scrollLeft += drag.dir * sp; drag.s += scroller.scrollLeft - x; userAt = performance.now(); gv = 0;
     }
     drag.ht = t; held = requestAnimationFrame(holdStep);
@@ -206,7 +206,7 @@
     scroller.scrollLeft = drag.s - (e.clientX - drag.x) * PAN;
     const now = performance.now(), dt = Math.max(1, now - drag.lt);
     if (Math.abs(e.clientX - drag.lx) > 1.5) { drag.dir = e.clientX < drag.lx ? 1 : -1; drag.still = now; }
-    gv = Math.max(-4, Math.min(4, .7 * (-(e.clientX - drag.lx) * PAN / dt) + .3 * gv)); drag.lx = e.clientX; drag.lt = now;
+    gv = Math.max(-3.5, Math.min(3.5, .7 * (-(e.clientX - drag.lx) * PAN / dt) + .3 * gv)); drag.lx = e.clientX; drag.lt = now;
   });
   const dragEnd = e => {
     if (!drag || e.pointerId !== drag.id) return; const stale = performance.now() - drag.lt > 90; drag = null;

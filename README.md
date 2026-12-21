@@ -8,7 +8,7 @@ There is nothing to buy: no coins, no locks and no ads. Everything is free from 
 
 There are no menus to read. Press ▶️ and you're in your character's house.
 
-* **Walk around:** swipe the way you want to go and the camera moves (twice as far as the finger); keep the finger held after a swipe to keep moving that way. The camera stays where you leave it and she walks after it, hurrying if she's far behind. Tap the floor to send her somewhere. The town street works the same way. She steps, blinks, breathes, wanders around by herself and smiles at you.
+* **Walk around:** swipe the way you want to go and the camera moves (1.75x as far as the finger); keep the finger held after a swipe to keep moving that way. The camera stays where you leave it and she walks after it, hurrying if she's far behind. Tap the floor to send her somewhere. The town street works the same way. She steps, blinks, breathes, wanders around by herself and smiles at you.
 * **Play with everything:** tap any furniture, toy, pet or appliance and she goes over and uses it (bounces on beds, plays the piano, pets the cat, kicks the beach ball, flushes the toilet...). Small things (teddy, unicorn, ball, books, cupcakes, cake, pets, presents, flowers, fish bowl) can be held and carried: drag one onto her and she holds it and plays with it (hugs, bounces, reads, nibbles, cuddles). Tap it in her hand to play again, or drag it out of her hand to put it down anywhere.
 * **Tickle and play:** tap her tummy (or rub it) to tickle, pat her head, boop her nose, high-five her hands or tap her feet to make her jump.
 * **Emoji, not words:** she shows what she wants or thinks in emoji thought bubbles (🍓 hungry, 🛁 muddy, 🪥 teeth, 😴 tired, 🎈 bored). The spot she needs bounces so kids can find it.
