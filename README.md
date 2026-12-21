@@ -26,7 +26,7 @@ There are no menus to read. Press ▶️ and you're in your character's house.
 | 👗 Wardrobe | Dress up: 12 drawers with over 300 pieces, including 👙 swimwear. Swipe the drawer and tap to put something on (dragging onto her works too). |
 | 💄 Vanity | Makeup: cleanse, moisturise, then brush on eyeshadow, blush and lipstick. |
 | 💬 Sofa | Hang out: tickles, toys, a dance party, photos, and a 🎤 that repeats what you say in a silly voice. |
-| 🚪 Front door | Out into town. |
+| 🚪 Front door | Big double doors in a stone wall in every home: out onto the town street, where each home (Home, Beach House, Penthouse, Pink Palace) is a building you can walk to and go into. |
 | 🏝️ Beach House deck gate | Straight onto the beach. |
 
 **Town:** walk down the street and go into:

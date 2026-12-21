@@ -638,10 +638,39 @@
 
     /* ---------- spots where things happen ---------- */
     const shade = TT.shade;
-    TT.defFurn('door', 'fixture', 130, 262, 'floor', [['#ff8fc7', '#ffffff'], ['#7cc8ff', '#ffffff']], (a, b, open) =>
-      `<rect x="0" y="0" width="130" height="262" rx="10" fill="#fff4fa" stroke="#d8c0d8" stroke-width="3"/>` +
-      (open ? `<rect x="12" y="12" width="106" height="250" fill="#bfe6ff"/><rect x="12" y="200" width="106" height="62" fill="#9be08a"/><path d="M12,12 L44,24 L44,262 L12,262Z" fill="${a}" stroke="${shade(a, -0.3)}" stroke-width="2.4"/>`
-        : `<rect x="12" y="12" width="106" height="250" rx="6" fill="${a}" stroke="${shade(a, -0.3)}" stroke-width="2.4"/><rect x="26" y="28" width="78" height="80" rx="8" fill="${shade(a, .2)}" stroke="${shade(a, -0.3)}" stroke-width="2"/><rect x="26" y="124" width="78" height="112" rx="8" fill="${shade(a, .2)}" stroke="${shade(a, -0.3)}" stroke-width="2"/><path d="${TT.HEART}" transform="translate(65 68) scale(20)" fill="${b}"/><circle cx="100" cy="150" r="7" fill="#ffd24a" stroke="#c99a1e" stroke-width="2"/>`));
+    // the way out: tall modern double doors set in their own floor-to-ceiling stone wall
+    // (so the door never sits on a window or a glass wall), with slim gold handles
+    TT.defFurn('door', 'fixture', 260, 436, 'floor', [['#fbf7f2', '#c9a24a'], ['#2f3a56', '#d8b45a'], ['#f4c6d6', '#c9a24a'], ['#3b3b40', '#d8b45a']], (a, b, open) => {
+      const o = shade(a, -0.25), dk = shade(a, -0.12);
+      let g = `<rect x="0" y="0" width="260" height="436" fill="#f6f0e8" stroke="#d6c6b0" stroke-width="3"/>`;
+      // soft marble veins
+      g += `<path d="M18,60 Q60,90 44,150 T70,260 M210,30 Q190,110 226,170 T204,300 M120,20 Q150,50 138,96" fill="none" stroke="#e2d6c6" stroke-width="2.4" stroke-linecap="round"/>`;
+      // crown moulding and skirting with gold lines
+      g += `<rect x="0" y="0" width="260" height="22" fill="#ece2d4"/><rect x="0" y="22" width="260" height="3" fill="${b}"/><rect x="0" y="424" width="260" height="12" fill="#ece2d4"/>`;
+      // fluted pillars either side
+      for (const x of [8, 226]) { g += `<rect x="${x}" y="40" width="26" height="384" rx="3" fill="#efe6da" stroke="#d6c6b0" stroke-width="2"/>`; for (let k = 0; k < 3; k++) g += `<rect x="${x + 5 + k * 6}" y="48" width="3" height="368" rx="1.5" fill="#ddd0bf"/>`; g += `<rect x="${x - 3}" y="34" width="32" height="8" rx="2" fill="${b}"/>`; }
+      // glowing strip above the doors
+      g += `<rect x="46" y="126" width="168" height="8" rx="4" fill="#fff4cf"/><rect x="46" y="126" width="168" height="8" rx="4" fill="none" stroke="${b}" stroke-width="1.6"/>`;
+      // gold door frame
+      g += `<rect x="42" y="142" width="176" height="290" rx="3" fill="${b}"/>`;
+      if (open) {
+        g += `<rect x="48" y="148" width="164" height="284" fill="#bfe6ff"/><circle cx="182" cy="182" r="15" fill="#ffe066"/>`;
+        g += `<path d="M48,320 Q100,302 130,312 Q170,300 212,318 L212,432 L48,432Z" fill="#9be08a"/><path d="M112,432 L122,316 L138,316 L148,432Z" fill="#efe2c6"/>`;
+        g += `<path d="M48,148 L78,160 L78,432 L48,432Z" fill="${a}" stroke="${o}" stroke-width="2"/><path d="M212,148 L182,160 L182,432 L212,432Z" fill="${a}" stroke="${o}" stroke-width="2"/>`;
+      } else {
+        for (const x of [48, 131]) {
+          g += `<rect x="${x}" y="148" width="81" height="284" fill="${a}" stroke="${o}" stroke-width="1.6"/>`;
+          g += `<rect x="${x + 10}" y="162" width="61" height="256" fill="none" stroke="${dk}" stroke-width="2"/>`;
+          g += `<rect x="${x + 10}" y="262" width="61" height="2.4" fill="${b}"/><rect x="${x + 10}" y="300" width="61" height="2.4" fill="${b}"/>`;
+        }
+        // tall bar handles
+        g += `<rect x="118" y="236" width="6" height="104" rx="3" fill="${b}" stroke="${shade(b, -0.3)}" stroke-width="1.4"/><rect x="136" y="236" width="6" height="104" rx="3" fill="${b}" stroke="${shade(b, -0.3)}" stroke-width="1.4"/>`;
+      }
+      // marble step
+      g += `<rect x="34" y="428" width="192" height="8" rx="2" fill="#e8ddd0" stroke="#d6c6b0" stroke-width="1.5"/>`;
+      return g;
+    });
+    TT.FURN.door.badgeAt = 84; // the door's badge sits on the stone above the doors
     // the Beach House deck gate: an archway out onto the sand and the sea
     TT.defFurn('beachgate', 'fixture', 160, 262, 'floor', [['#7cc8ff', '#ffffff'], ['#ff8fc7', '#ffffff']], (a, b, open) => {
       const o = shade(a, -0.3);
@@ -659,7 +688,7 @@
     });
     // [emoji, scene, furniture that counts, furniture to add, x in room, y]
     const FX = {
-      door: ['🚪', 'town', ['door'], 'door', 130, 452],
+      door: ['🚪', 'town', ['door'], 'door', 200, 452],
       chat: ['💬', 'buddy', ['sofa', 'modernsofa', 'heartsofa'], 'sofa', 560, 600],
       sleep: ['😴', 'sleep', ['bed', 'canopy', 'bunk', 'heartbed', 'cloudbed', 'daybed'], 'bed', 260, 600],
       dress: ['👗', 'wardrobe', ['wardrobe'], 'wardrobe', 820, 560],
@@ -675,11 +704,42 @@
     function roomKinds(h) {
       const names = h.rooms.map((r, i) => (Hdef().rooms[i] || {}).name || '');
       const hasDressing = names.some(n => /dress/i.test(n));
-      return names.map(n => /dress/i.test(n) ? ['dress', 'makeup'] : /bed/i.test(n) ? (hasDressing ? ['sleep'] : ['sleep', 'makeup', 'dress']) :
+      const kinds = names.map(n => /dress/i.test(n) ? ['dress', 'makeup'] : /bed/i.test(n) ? (hasDressing ? ['sleep'] : ['sleep', 'makeup', 'dress']) :
         /kitchen/i.test(n) ? ['eat', 'cook'] : /bath/i.test(n) ? ['teeth', 'bath'] : /living|lounge/i.test(n) ? ['door', 'chat'] : /deck/i.test(n) ? ['shore'] : []);
+      if (!kinds.some(k => k.includes('door'))) kinds[0].unshift('door'); // no living room: the front door goes in the first room
+      return kinds;
+    }
+    // nothing may stand in front of the front door (or the beach gate): furniture there is moved to the side
+    function clearDoorway(h) {
+      h.items.forEach(d => {
+        if (d.fx !== 'door' && d.fx !== 'shore') return;
+        const ri = Math.floor(d.x / RW), half = TT.FURN[d.id].w * d.s / 2 + 16;
+        h.items.forEach(i => {
+          const f = TT.FURN[i.id]; if (i.fx || !f || (f.mount !== 'floor' && f.mount !== 'wall') || i.held || Math.floor(i.x / RW) !== ri) return;
+          const iw = f.w * i.s / 2; if (Math.abs(i.x - d.x) >= half + iw) return;
+          const lo = ri * RW + iw + 24, hi = (ri + 1) * RW - iw - 24, L = d.x - half - iw, R = d.x + half + iw;
+          const opts = [L, R].filter(x => x >= lo && x <= hi).sort((a, b) => Math.abs(a - i.x) - Math.abs(b - i.x));
+          if (opts.length) i.x = Math.round(opts[0]);
+        });
+      });
+    }
+    // where she can stand without hiding something the child might want to tap
+    function freeSpot(x) {
+      const W = WORLD(), zones = Hs().items.filter(i => !i.held && TT.FURN[i.id] && (i.fx || TT.FURN[i.id].mount === 'floor'))
+        .map(i => { const hw = TT.FURN[i.id].w * i.s / 2 * .6 + 22; /* the middle of each thing: its edges stay free to stand by */ return [i.x - hw, i.x + hw]; }).sort((a, b) => a[0] - b[0]);
+      const merged = [];
+      zones.forEach(z => { const m = merged[merged.length - 1]; if (m && z[0] <= m[1]) m[1] = Math.max(m[1], z[1]); else merged.push(z.slice()); });
+      const z = merged.find(m => x > m[0] && x < m[1]); if (!z) return x;
+      const opts = [z[0] - 6, z[1] + 6].filter(v => v >= 60 && v <= W - 60).sort((a, b) => Math.abs(a - x) - Math.abs(b - x));
+      return opts.length && Math.abs(opts[0] - x) < 420 ? opts[0] : x;
     }
     function ensureFixtures(h) {
-      if (h.fxv === 3) return;
+      clearDoorway(h);
+      // every home always has a way out: if the front door went missing (old saves), put one back in the living room
+      if (h.fxv === 4 && !h.items.some(i => i.fx === 'door')) h.fxv = 0;
+      if (h.fxv === 4) return;
+      // the front door is now a wide double door: keep it clear of the room's side wall
+      h.items.forEach(i => { if (i.fx === 'door') { const rx = i.x - Math.floor(i.x / RW) * RW; if (rx < 170) i.x += 170 - rx; if (rx > RW - 170) i.x -= rx - (RW - 170); } });
       h.items.forEach(i => { if (i.fx === 'bake') i.fx = 'cook'; }); // the stove now opens the cooking kitchen
       roomKinds(h).forEach((list, ri) => list.forEach(fx => {
         if (h.items.some(i => i.fx === fx)) return;
@@ -688,7 +748,7 @@
         if (found) { found.fx = fx; if (fx === 'door' || fx === 'shore') found.y = oy; }
         else h.items.push({ u: h.uid++, id: add, x: ri * RW + ox, y: oy, w: 0, s: 1, f: 0, fx });
       }));
-      h.fxv = 3;
+      h.fxv = 4;
     }
 
     const toWorld = (x, y) => { const p = svg.createSVGPoint(); p.x = x; p.y = y; const m = svg.getScreenCTM(); return m ? p.matrixTransform(m.inverse()) : { x: 0, y: 0 }; };
@@ -709,7 +769,7 @@
     function furnMarkup(it, open) {
       const d = TT.FURN[it.id]; const fx = it.f ? -1 : 1;
       let s = `<g class="furn${it.fx ? ' fixture' : ''}" data-u="${it.u}" transform="translate(${it.x} ${it.y}) scale(${(it.s * fx).toFixed(2)} ${it.s.toFixed(2)}) translate(${-d.w / 2} ${-d.h})"><g class="fa">${TT.drawFurn(it.id, it.w, open)}</g><rect x="-6" y="-6" width="${d.w + 12}" height="${d.h + 12}" fill="transparent"/></g>`;
-      if (it.fx) s += `<g class="fx-badge" data-fx="${it.fx}" data-u="${it.u}" transform="translate(${it.x} ${it.y - d.h * it.s - 34})"><g class="fxb"><circle r="27" fill="#fff" stroke="#ffb3d9" stroke-width="4"/><text y="10" text-anchor="middle" font-size="30">${FX[it.fx][0]}</text></g></g>`;
+      if (it.fx) s += `<g class="fx-badge" data-fx="${it.fx}" data-u="${it.u}" transform="translate(${it.x} ${d.badgeAt != null ? it.y - (d.h - d.badgeAt) * it.s : it.y - d.h * it.s - 34})"><g class="fxb"><circle r="27" fill="#fff" stroke="#ffb3d9" stroke-width="4"/><text y="10" text-anchor="middle" font-size="30">${FX[it.fx][0]}</text></g></g>`;
       return s;
     }
     function charMarkup() {
@@ -988,7 +1048,7 @@
       if (want && r < .45) { think(TT.Needs.ICONS[want], 3500); setExpr('surprised', 900); return; }
       if (r < .7) { // wander around this room
         const ri = Math.floor(me.x / RW), m = Math.min(220, cam.vw * .22);
-        me.target = Math.max(cam.x + m, Math.min(cam.x + cam.vw - m, ri * RW + 120 + Math.random() * (RW - 240))); // she wanders where the child can see her
+        me.target = freeSpot(Math.max(cam.x + m, Math.min(cam.x + cam.vw - m, ri * RW + 120 + Math.random() * (RW - 240)))); // she wanders where the child can see her, never in front of things
       } else if (r < .85) { setExpr('happy', 1500); think(['🎵', '💖', '🌈', '😊', '✨'][Math.floor(Math.random() * 5)], 2200); bounce('wiggle'); }
       else { bounce('jump'); setExpr('wink', 800); }
     }
@@ -1013,8 +1073,10 @@
       me.target = Math.max(60, Math.min(W - 60, me.target));
       const dx = me.target - me.x;
       if (Math.abs(dx) > 3) { me.x += Math.sign(dx) * Math.min(Math.abs(dx), 0.3 * (1 + Math.min(1.2, Math.abs(dx) / 600)) * dt); me.face = Math.sign(dx); me.walking = true; }
-      else if (me.walking) { me.walking = false; Hs().x = Math.round(me.x); save(); if (me.pending) arrive(me.pending); }
+      else if (me.walking) { me.walking = false; me.stopT = t; Hs().x = Math.round(me.x); save(); if (me.pending) arrive(me.pending); }
       else if (me.pending) arrive(me.pending);
+      // she never stays standing in front of something usable: a moment after stopping she steps to the side
+      else if (!panning && !act && t - (me.stopT || 0) > 2400) { const f = freeSpot(me.x); if (Math.abs(f - me.x) > 4) me.target = f; me.stopT = t; }
       me.amt += ((me.walking ? 1 : 0) - me.amt) * Math.min(1, dt * .012);
       if (me.walking) me.phase += dt * .011; else me.phase *= .9;
       setView(); placeMe(); roomName(); idle(t);
@@ -1109,7 +1171,7 @@
         react(kind, lx, ly);
       } else if (a.fx) goTo(a.fx);
       else if (a.item) goUse(a.item, !!PICK[a.item.id]);
-      else { me.target = a.p.x; me.pending = null; Sfx.tap(); }
+      else { me.target = freeSpot(a.p.x); me.pending = null; Sfx.tap(); }
     };
     svg.addEventListener('pointerup', up); svg.addEventListener('pointercancel', up);
 
@@ -1170,7 +1232,7 @@
       // walk to a spot by its kind (e.g. 'teeth'), as if it was tapped
       walkTo(fx) { const it = Hs().items.find(i => i.fx === fx); if (it) goTo(it); return !!it; },
       // move to another home (used by the town)
-      enterHouse(id) { if (!TT.HOUSES[id]) return; S().houseId = id; const door = (ensureFixtures(Hs()), Hs().items.find(i => i.fx === 'door')); if (door) Hs().x = door.x; save(); },
+      enterHouse(id) { if (!TT.HOUSES[id]) return; S().houseId = id; const door = (ensureFixtures(Hs()), Hs().items.find(i => i.fx === 'door')); if (door) Hs().x = door.x; save(); }, // she comes in at the front door (and steps to its side)
     };
     SCENES.house = {
       drawer,
@@ -1191,7 +1253,9 @@
       },
       enter(from) {
         TT.Needs.decay();
-        me.x = me.target = Hs().x; me.pending = null; me.expr = null; measure(); cam.x = me.x - cam.vw / 2; clampCam(); lastT = 0; lastTouch = performance.now(); idleAt = 0;
+        me.x = me.target = freeSpot(Hs().x); me.pending = null; me.expr = null; measure();
+        const door = from === 'town' && Hs().items.find(i => i.fx === 'door');
+        cam.x = (door && Math.abs(door.x - me.x) < cam.vw * .6 ? (door.x + me.x) / 2 : me.x) - cam.vw / 2; clampCam(); // coming in from the street: the door and her both in view lastT = 0; lastTouch = performance.now(); idleAt = 0;
         cancelAnimationFrame(raf); raf = requestAnimationFrame(tick);
         setTimeout(() => { if (from && from !== 'home' && from !== 'town') { setExpr('happy', 1600); think(['💖', '😊', '✨'][Math.floor(Math.random() * 3)], 1800); } }, 300);
       },
