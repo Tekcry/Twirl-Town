@@ -718,7 +718,7 @@
       if (E0.done) return; E0.done = true;
       TT.Needs.bump('fun', 8); closeFridge();
       D.setExpr('love', 2600); D.pose('cheer', 1800); D.float('💖', 150, 80, 'up', 5, 70);
-      act.finish(4200);
+      T.after(2600, () => TT.Act.washUp(st, () => act.finish(TT.Act.recap(st, ['🧼', '🍽️', '😋', '🧽']))));
     }
 
     /* ---------- hints & idle ---------- */
@@ -756,7 +756,9 @@
     st.addEventListener('pointerdown', onDown);
 
     A.SCENES.eat = {
-      enter() {
+      // clean hands before eating
+      enter() { this.start(); if (!TT.Act.handsClean()) { T.clear(); TT.Act.washHands(st, () => this.start()); } },
+      start() {
         T.clear(); TT.Act.unhint();
         if (E0) E0.slots.forEach(it => it && it.t && it.t.remove());
         st.querySelectorAll('.k-float').forEach(f => f.remove());
@@ -1009,7 +1011,7 @@
             const a = Math.atan2(ny, nx);
             if (prevA !== null) {
               let da = a - prevA; da = ((da + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
-              acc += Math.abs(da); B.swirl += da; B.mix = clamp(acc / (Math.PI * 2 * 5), 0, 1);
+              acc += Math.abs(da); B.swirl += da; B.mix = clamp(acc / (Math.PI * 2 * 3), 0, 1);
               if (nTick++ % 4 === 0) K.whisk();
               if (Math.random() < .06) { const F = FLAV[B.flav] || FLAV.van; fly(layer, 'k-dot', tip.x, bg.sy, tip.x + rnd(-60, 60), bg.sy - rnd(30, 70), 420, 'ease-out', `background:${F.bat}`); }
               later(draw);
@@ -1086,6 +1088,7 @@
         c.fill = Math.min(1, c.fill + .04); cases[target].innerHTML = cupSvg(c, B.flav);
         if (Math.random() < .3) K.pour();
         if (c.fill >= 1) {
+          { const q = cases[target].getBoundingClientRect(), r = st.getBoundingClientRect(); TT.count(st, B.cups.filter(k => k.fill >= 1).length, q.left - r.left + q.width / 2, q.top - r.top); }
           Sfx.pop(); stream.classList.remove('on'); bowl.querySelector('.k-ti').innerHTML = bowlSvg(B, bid, left()); react(cases[target], 'pop', 360); vanish(ghosts[target]);
           TT.sparkle(r.cx + st.getBoundingClientRect().left, r.top + r.w * .5 + st.getBoundingClientRect().top, 6);
           if (B.cups.every(k => k.fill >= 1)) { T.stop(iv); iv = 0; bowl.classList.add('off'); bowl.classList.remove('tilt'); done(2); }
@@ -1428,7 +1431,7 @@
             TT.Needs.bump('food', 30); TT.Needs.bump('fun', 20);
             S().bake = { flav: B.flav, cups: B.cups.map(c => ({ fr: c.fr, fc: c.fc.slice(), spr: c.spr.slice(0, 40), top: c.top, liner: c.liner })), t: Date.now() };
             A.save();
-            T.after(900, () => { D.setExpr('love', 3000); D.pose('cheer', 2000); D.say('😍💖', { ms: 2400 }); D.float('💖', 150, 80, 'up', 6, 80); act.finish(3000); });
+            T.after(900, () => { D.setExpr('love', 3000); D.pose('cheer', 2000); D.say('😍💖', { ms: 2400 }); D.float('💖', 150, 80, 'up', 6, 80); T.after(2200, () => TT.Act.washUp(st, () => act.finish(TT.Act.recap(st, ['🧼', '🥣', '🧁', '🔥', '🎨', '😋', '🧽'])))); });
           } else T.after(700, () => { D.busy = false; });
         }));
       }
@@ -1457,7 +1460,9 @@
       enter() {
         B = { flour: 0, sugar: 0, egg: 0, milk: 0, col: 0, flav: null, mix: 0, swirl: 0, cups: LINERS.map(l => ({ fill: 0, rise: 0, bake: 0, fr: 0, fc: [], spr: [], top: null, liner: l })) };
         st.removeEventListener('pointerdown', tickle);
-        requestAnimationFrame(() => go(0));
+        layer.innerHTML = '';
+        // clean hands before cooking
+        TT.Act.washHands(st, () => requestAnimationFrame(() => go(0)));
       },
       leave() { T.clear(); TT.Act.unhint(); layer.innerHTML = ''; st.classList.remove('k-swap'); step = -1; st.removeEventListener('pointerdown', tickle); if (raf) cancelAnimationFrame(raf); raf = 0; },
       render() { if (step === 4) D.render(); },

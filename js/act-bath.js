@@ -55,6 +55,7 @@
       };
     },
   };
+  TT.Noise = Noise; // shared with act-wash.js
   const giggle = () => [0, .12, .24].forEach((w, i) => Sfx.tone(820 + i * 130, .09, 'triangle', .07, w, 1.25));
 
   // timers and frame loops that die when the scene is left
@@ -183,7 +184,7 @@
      paste on the brush -> scrub every tooth clean -> rinse and spit -> sparkly smile
      ===================================================================== */
   (function () {
-    const act = TT.Act.scene('teeth', { back: 'house', steps: ['🧴', '🪥', '🥤'] });
+    const act = TT.Act.scene('teeth', { back: 'house', steps: ['🧴', '🪥', '🥤', '🚰'] });
     const stage = act.stage, sec = act.sec;
     stage.innerHTML = `<div class="tb-mirror"></div>` +
       `<svg class="tb-svg m-open" viewBox="78 54 144 174" preserveAspectRatio="xMidYMid meet"><g class="tb-head"><g class="tb-char"></g><g class="tb-face"></g><g class="tb-foam"></g><g class="tb-shine"></g></g></svg>` +
@@ -195,7 +196,7 @@
     const MOUTH = 'M118,174 Q150,168 182,174 Q180,197 150,198 Q120,197 118,174Z';
     const UPW = [8.5, 9, 10.5, 10.5, 9, 8.5], LOW = [7.5, 8, 8.5, 8.5, 8, 7.5];
     let teeth = [], foam = [], paste = 0, ses = deadSession, lastAct = 0, held = null;
-    let rub, lastNope = 0, scrubbed = 0, done = false, nearHead = false, nearCup = false, sip = 0, dirt0 = 1, sqT = 0;
+    let rub, lastNope = 0, scrubbed = 0, done = false, nearHead = false, nearCup = false, overSink = false, rinT = 0, sip = 0, dirt0 = 1, sqT = 0;
     const prog = bar(stage);
 
     const face = faceCtl(e => { charG.innerHTML = TT.renderCharacter(S(), { expr: e }); });
@@ -273,8 +274,8 @@
     oTube.move = p => { look(p); nearHead = act.cur === 0 && nearBrushHead(p); tube.classList.toggle('near', nearHead); };
     oTube.up = () => { held = null; nearHead = false; tube.classList.remove('near', 'sq'); return false; };
     oBrush.down = p => { held = 'brush'; brush.classList.remove('glow'); rub = rubber(() => Noise.burst(rnd(3200, 4200), .13, .045, 1.4)); look(p); };
-    oBrush.move = (p, d) => { look(p); brushAt(p, d); };
-    oBrush.up = () => { held = null; return false; };
+    oBrush.move = (p, d) => { look(p); if (act.cur === 3) overSink = TT.Act.over(p, sink, 26); else brushAt(p, d); };
+    oBrush.up = () => { held = null; overSink = false; return false; };
     oCup.down = p => { held = 'cup'; cup.classList.remove('glow'); look(p); };
     // hold the cup to her lips: the water level goes down as she sips
     oCup.move = p => { look(p); nearCup = act.cur === 2 && !done && nearMouth(p, 80); cup.classList.toggle('near', act.cur === 2 && !done && nearMouth(p, 110)); cup.classList.toggle('sip', nearCup); };
@@ -295,6 +296,7 @@
     const tubeTo = () => { const h = headPt(); return { x: h.x + tube.offsetWidth * (.5 - .06), y: h.y - squeezeLift() }; };
     const brushTo = () => { const m = mouthPt(); return { x: m.x + brush.offsetWidth * (.5 - .145), y: m.y + brush.offsetHeight * (.5 - .4) }; };
     const cupTo = () => { const m = mouthPt(); return { x: m.x + cup.offsetWidth * .12, y: m.y + cup.offsetHeight * (.5 - .2) }; };
+    const sinkTo = () => { const m = stagePt(stage, sink, .5, .5); return { x: m.x + brush.offsetWidth * (.5 - .145), y: m.y }; };
     const cleanF = () => 1 - teeth.reduce((a, t) => a + t.dirt, 0) / dirt0;
     // things that run every frame: squeezing the tube, sipping
     function frame(dt) {
@@ -304,6 +306,13 @@
         if (now() - sqT > 260) { sqT = now(); Noise.burst(600, .2, .035, 1.2); Sfx.tone(260 + paste * 200, .12, 'sine', .05, 0, 1.3); }
         if (paste >= 1) squeezed();
       } else if (held === 'tube') tube.classList.remove('sq');
+      // last step: the brush is rinsed under the running tap, then goes back in its place
+      if (held === 'brush' && overSink && act.cur === 3 && !done) {
+        rinT -= dt;
+        if (rinT <= 0) { rinT = .05; const h = headPt(); fly(stage, h.x + rnd(-12, 12), h.y - 50, { dy: 80, dx: rnd(-6, 6), ms: 380 }); Noise.burst(1000, .12, .04, 1); }
+        setPaste(Math.max(0, paste - dt * .6));
+        if (paste <= 0) { done = true; TT.Act.unhint(); brush.classList.remove('glow'); Sfx.sparkle(); act.step(4); ses.later(shine, 500); }
+      }
       if (held === 'cup' && nearCup && !done && act.cur === 2) {
         setSip(Math.min(1, sip + dt / 1.3));
         if (now() - sqT > 320) { sqT = now(); Sfx.tone(380 + sip * 160, .1, 'sine', .05, 0, .8); }
@@ -323,7 +332,7 @@
 
     // step 2: real back-and-forth scrubbing cleans the teeth under the brush and makes foam
     function brushAt(p, d) {
-      if (done || !svg.classList.contains('m-open')) return;
+      if (done || act.cur > 1 || !svg.classList.contains('m-open')) return;
       const q = TT.Act.stageToSvg(svg, p.x, p.y);
       if (q.x < 110 || q.x > 190 || q.y < 160 || q.y > 206) return;
       const t = now();
@@ -394,7 +403,10 @@
       Sfx.tone(420, .14, 'triangle', .08, 0, .5);
       for (let i = 0; i < 16; i++) ses.later(() => fly(stage, m.x + rnd(-3, 3), m.y, { dx: s.x - m.x + rnd(-12, 12), dy: s.y - m.y, ms: 380 }), i * 28);
       ses.later(() => splash(stage, s.x, s.y, 9), 430);
-      ses.later(shine, 1250);
+      ses.later(() => {
+        svg.classList.remove('m-spit'); face.base('happy'); setPaste(Math.max(.5, paste));
+        done = false; act.step(3); brush.classList.remove('off'); brush.classList.add('glow'); emote('🪥🚰', { think: true }); hintNext();
+      }, 1000);
     }
     function shine() {
       svg.classList.remove('m-spit'); svg.classList.add('m-open');
@@ -407,7 +419,7 @@
       const p = TT.Act.svgToStage(svg, 150, 160);
       for (let i = 0; i < 5; i++) ses.later(() => TT.floaty(stage, i % 2 ? '💖' : '✨', p.x + rnd(-90, 90), p.y + rnd(-20, 40), 'up'), i * 160);
       TT.Needs.set('teeth', 100);
-      act.finish(); ses.later(() => A.go(act.back), 2500); // own timer, so leaving early never kicks a later visit out
+      act.finish(); let ms = 0; ses.later(() => { ms = TT.Act.recap(stage, ['🧴', '🪥', '🥤', '🚰', '😁']); ses.later(() => A.go(act.back), ms); }, 1200); // own timer, so leaving early never kicks a later visit out
     }
 
     // tap her face for a giggle
@@ -419,7 +431,7 @@
     // any touch counts as "busy", so the pointing hand only shows when she is left alone
     stage.addEventListener('pointerdown', () => { lastAct = now(); }, true);
     stage.addEventListener('pointermove', e => { if (e.buttons) lastAct = now(); }, true);
-    function hintNext() { if (!done) TT.Act.hint(act.cur === 0 ? tube : act.cur === 1 ? brush : cup, stage, act.cur === 0 ? tubeTo : act.cur === 1 ? brushTo : cupTo); }
+    function hintNext() { if (!done) TT.Act.hint(act.cur === 0 ? tube : act.cur === 2 ? cup : brush, stage, act.cur === 0 ? tubeTo : act.cur === 1 ? brushTo : act.cur === 2 ? cupTo : sinkTo); }
     function hintTick() {
       if (!done && !held && now() - lastAct > 4000 && !TT.Guide.cur) { hintNext(); lastAct = now() + 4000; }
       ses.later(hintTick, 500);
@@ -443,7 +455,8 @@
     window.addEventListener('resize', () => { if (sec.classList.contains('active')) layout(); });
 
     A.SCENES.teeth = {
-      enter() {
+      enter(from) {
+        act.back = from === 'sleep' ? 'sleep' : 'house'; overSink = false;
         ses.end(); ses = session();
         done = false; held = null; foam = []; scrubbed = 0; lastNope = -1e9; lastAct = now();
         stage.querySelectorAll('.bb-p,.emote').forEach(x => x.remove());
@@ -516,7 +529,7 @@
      fill the tub -> bubble bath -> sponge off the mud -> rinse the soap -> towel dry
      ===================================================================== */
   (function () {
-    const act = TT.Act.scene('bath', { back: 'house', steps: ['🚰', '🫧', '🧽', '🚿', '✨'] });
+    const act = TT.Act.scene('bath', { back: 'house', steps: ['🚰', '🫧', '🧽', '🚿', '🌀', '✨'] });
     const stage = act.stage, sec = act.sec;
     const OPEN = { cx: 150, cy: 282, rx: 172, ry: 22 }; // the tub's top opening
     const EMPTY = 304, FULL = 272;
@@ -543,11 +556,12 @@
       `<g clip-path="url(#btIn)"><rect class="bt-water" x="-30" y="${EMPTY}" width="360" height="60" fill="#8ad4ff" opacity=".62"/><path class="bt-surf" fill="none" stroke="#ffffff" stroke-width="2.4" opacity=".75"/>` +
       `<path class="bt-fullg" d="M-30,${FULL} Q150,${FULL + 7} 330,${FULL}" fill="none" stroke="#3d9fe0" stroke-width="3" stroke-dasharray="7 6"/></g>` +
       `<path class="bt-stream" d="M244,247 L244,300" fill="none" stroke="#8fd3ff" stroke-width="5" stroke-linecap="round" stroke-dasharray="6 5"/>` +
-      `<g class="bt-bubs"></g><g class="bt-towel"></g><g class="bt-front">${tubFront}</g>${tapArt}<g class="bt-shine"></g></svg>`;
+      `<g class="bt-bubs"></g><g class="bt-towel"></g><g class="bt-front">${tubFront}</g>${tapArt}<g class="bt-plug"><path class="bt-chain" d="M38,298 V336" stroke="#8f9bb5" stroke-width="4" stroke-dasharray="4 3" fill="none"/><circle cx="38" cy="346" r="11" fill="#ffe066" stroke="#c99a1e" stroke-width="4"/><circle cx="38" cy="340" r="32" fill="transparent"/></g><g class="bt-shine"></g></svg>`;
     const svg = stage.querySelector('.bt-svg'), charG = svg.querySelector('.bt-char'), mudG = svg.querySelector('.bt-mud'), soapG = svg.querySelector('.bt-soap'),
       water = svg.querySelector('.bt-water'), surf = svg.querySelector('.bt-surf'), stream = svg.querySelector('.bt-stream'), bubG = svg.querySelector('.bt-bubs'),
       towelG = svg.querySelector('.bt-towel'), shineG = svg.querySelector('.bt-shine'), tapG = svg.querySelector('.bt-tapg'),
-      knob = svg.querySelector('.bt-knob'), dropsG = svg.querySelector('.bt-drops');
+      knob = svg.querySelector('.bt-knob'), dropsG = svg.querySelector('.bt-drops'), plugG = svg.querySelector('.bt-plug');
+    let plugY = null, draining = false;
     const turnRing = document.createElement('div'); turnRing.className = 'bb-turn'; stage.appendChild(turnRing);
     const prog = bar(stage), fullG = svg.querySelector('.bt-fullg');
     const showBar = f => { prog.set(f); prog.show(true); };
@@ -674,7 +688,7 @@
       return false;
     };
     const bottle = TT.Act.tool(stage, oBottle), sponge = TT.Act.tool(stage, oSponge), shower = TT.Act.tool(stage, oShower), towel = TT.Act.tool(stage, oTowel), duck = TT.Act.tool(stage, oDuck);
-    const STEP_TOOL = [null, bottle, sponge, shower, towel];
+    const STEP_TOOL = [null, bottle, sponge, shower, plugG, towel];
 
     function squeak() {
       Sfx.tone(1250, .12, 'square', .035, 0, 1.45); Sfx.tone(1650, .1, 'square', .03, .13, .7);
@@ -719,7 +733,7 @@
       wet = WET.map(([x, y], i) => ({ x, y, w: 1, el: dropsG.children[i] }));
     }
     function towelAt(c, d) {
-      if (act.cur !== 4 || done || !wet.length) return;
+      if (act.cur !== 5 || done || !wet.length) return;
       const len = Math.hypot(d.dx, d.dy); if (len < .5) return;
       let any = false;
       wet.forEach(w => {
@@ -759,7 +773,7 @@
         const p = TT.Act.svgToStage(svg, 150, 150);
         for (let i = 0; i < 6; i++) ses.later(() => TT.floaty(stage, i % 2 ? '💖' : '✨', p.x + rnd(-110, 110), p.y + rnd(-30, 60), 'up'), i * 150);
         TT.Needs.set('clean', 100);
-        act.finish(); ses.later(() => A.go(act.back), 2500); // own timer, so leaving early never kicks a later visit out
+        act.finish(); ses.later(() => { const ms = TT.Act.recap(stage, ['🚰', '🫧', '🧽', '🚿', '🌀', '✨']); ses.later(() => A.go(act.back), ms); }, 1200); // own timer, so leaving early never kicks a later visit out
       }, 2000);
     }
 
@@ -791,6 +805,21 @@
     });
     const tapUp = () => { tapDrag = null; };
     tapG.addEventListener('pointerup', tapUp); tapG.addEventListener('pointercancel', tapUp);
+    // pull the plug up by its chain to let the water out
+    const plugTo = () => TT.Act.svgToStage(svg, 38, 268);
+    plugG.addEventListener('pointerdown', e => {
+      if (act.cur !== 4 || draining) return;
+      e.preventDefault(); e.stopPropagation(); Sfx.init(); TT.Act.unhint(); plugG.classList.remove('glow'); plugG.style.transition = '';
+      try { plugG.setPointerCapture(e.pointerId); } catch (_) { } plugY = e.clientY;
+    });
+    plugG.addEventListener('pointermove', e => {
+      if (plugY === null) return;
+      const st = stage.getBoundingClientRect(), k = Math.abs(TT.Act.stageToSvg(svg, 0, 100).y - TT.Act.stageToSvg(svg, 0, 0).y) / 100, up = clamp((plugY - e.clientY) * k, 0, 60);
+      plugG.style.transform = `translateY(${-up.toFixed(1)}px)`;
+      if (up > 42) { plugY = null; draining = true; Sfx.pop(); Sfx.tone(220, .3, 'sine', .1, 0, 1.8); plugG.classList.remove('on'); face.flash('surprised', 700); }
+    });
+    const plugUp = () => { if (plugY === null) return; plugY = null; plugG.style.transition = 'transform .3s ease'; plugG.style.transform = ''; };
+    plugG.addEventListener('pointerup', plugUp); plugG.addEventListener('pointercancel', plugUp);
     function stopFill() { filling = false; tapG.classList.remove('on'); waterSnd.stop(); setKnob(0, true); }
     // tap her face for a giggle
     svg.addEventListener('pointerdown', e => {
@@ -846,10 +875,21 @@
           if (!washed && soap.some(b => b.life < 1)) { washed = true; face.flash('happy', 1500); emote('💦😊'); }
           showBar(1 - soap.reduce((a, b) => a + Math.max(0, b.life), 0) / soapN);
           if (!soap.length) {
-            act.step(4); Sfx.sparkle(); face.flash('happy', 1000); addDrops(); TT.Act.unhint(); showBar(0);
+            act.step(4); Sfx.sparkle(); face.flash('happy', 1000); TT.Act.unhint(); prog.show(false);
             [bottle, sponge, shower].forEach(t => t.classList.add('off'));
-            ses.later(() => { emote('🥶', { think: true }); towel.classList.remove('off'); towel.classList.add('glow'); }, 600);
+            ses.later(() => { emote('🛁🌀', { think: true }); plugG.classList.add('on', 'glow'); TT.Act.hint(plugG, stage, plugTo); }, 600);
           }
+        }
+      }
+
+      // plug out: the water swirls away and takes the bubbles with it
+      if (draining) {
+        level = Math.min(EMPTY, level + dt * 16); drawWater(); waterSnd.vol(.05);
+        if (bubG.children.length && Math.random() < .7) { bubG.children[Math.floor(Math.random() * bubG.children.length)].remove(); bubbles--; }
+        if (level >= EMPTY) {
+          draining = false; waterSnd.stop(); bubG.innerHTML = ''; bubbles = 0; Sfx.tone(300, .4, 'sine', .08, 0, .4);
+          act.step(5); addDrops(); showBar(0);
+          ses.later(() => { emote('🥶', { think: true }); towel.classList.remove('off'); towel.classList.add('glow'); }, 500);
         }
       }
 
@@ -868,6 +908,7 @@
           () => TT.Act.svgToStage(svg, 232, 262),
           () => { const m = muds.find(q => q.dirt > .05); return m ? TT.Act.svgToStage(svg, m.x, m.y) : null; },
           () => { const b = soap.find(q => q.life > 0), p = TT.Act.svgToStage(svg, b ? b.x : 150, b ? b.y - 40 : 150); return { x: p.x + shower.offsetWidth * .04, y: p.y + shower.offsetHeight * .2 }; },
+          plugTo,
           () => { const w = wet.find(q => q.w > 0); return TT.Act.svgToStage(svg, w ? w.x : 150, w ? w.y : 150); }][act.cur];
         if (tgt) { if (act.cur === 0) { TT.Act.hint(tgt, stage); tapG.classList.add('glow'); turnRing.classList.add('on'); } else TT.Act.hint(tgt, stage, dest); }
         lastAct = now() + 4000;
@@ -904,6 +945,7 @@
       enter() {
         ses.end(); ses = session();
         done = false; held = null; filling = false; pouring = false; washed = false; nozzle = null;
+        draining = false; plugY = null; plugG.classList.remove('on', 'glow'); plugG.style.transform = '';
         level = EMPTY; foamAmt = 0; bubDebt = 0; bubbles = 0; soap = []; soapDebt = 0; lastAct = now();
         stage.querySelectorAll('.bb-p,.emote').forEach(x => x.remove());
         bubG.innerHTML = ''; soapG.innerHTML = ''; towelG.innerHTML = ''; shineG.innerHTML = ''; dropsG.innerHTML = ''; wet = [];
@@ -920,7 +962,7 @@
         ses.later(() => { if (act.cur === 0 && !filling && !tapDrag) TT.Act.hint(knob, stage); }, 1600);
         ses.later(hintTick, 500);
       },
-      leave() { ses.end(); filling = false; tapDrag = null; waterSnd.stop(); showerSnd.stop(); TT.Act.unhint(); face.reset(); },
+      leave() { ses.end(); filling = false; draining = false; tapDrag = null; waterSnd.stop(); showerSnd.stop(); TT.Act.unhint(); face.reset(); },
       render() { const e = face.cur; face.reset(); face.show(e === undefined ? null : e); },
     };
 
@@ -933,6 +975,7 @@
 .act.bath .bt-plank { display: none; position: absolute; height: 16px; border-radius: 8px; background: #ffffff; box-shadow: 0 5px 0 #f0c5dc; z-index: 3; }
 .act.bath.land .bt-plank { display: block; }
 .act.bath .bt-tapg { cursor: pointer; }
+.act.bath .bt-plug { opacity: 0; pointer-events: none; transition: opacity .4s ease; } .act.bath .bt-plug.on { opacity: 1; pointer-events: auto; cursor: grab; }
 @media (max-width: 430px) { .act.bath .steps { gap: 6px; margin-left: 2px; } .act.bath .steps i { width: 40px; height: 40px; font-size: 21px; } }
 .act.bath .bt-knob { transform-box: fill-box; transform-origin: 50% 70%; }
 .act.bath .bt-tapg.glow .bt-knob { animation: btGlow 1s ease-in-out infinite; }

@@ -772,7 +772,8 @@
     later(() => {
       drowsy = 0; setExpr('happy', 0); emote(morning ? '☀️😊' : '😊', 2200); Sfx.sparkle(); sparkleAt(HEADX, HEADY - 40, 18);
       if (morning) TT.Needs.set('energy', 100);
-      setPhase('done'); act.finish(3000);
+      setPhase('done');
+      if (morning) later(() => act.finish(TT.Act.recap(stage, ['🪥', '👚', '🛏️', '📖', '💡', '😴', '☀️'])), 1500); else act.finish(3000);
     }, 1900);
   }
   function wakeEarly() {
@@ -784,7 +785,7 @@
   }
 
   /* ================= touch ================= */
-  let drag = null;
+  let drag = null, brushFirst = false;
   svg.addEventListener('pointerdown', ev => {
     Sfx.init(); lastAct = performance.now(); TT.Act.unhint();
     const hit = ev.target.closest('[data-hit]'); if (!hit) return;
@@ -928,6 +929,8 @@
     }, () => {
       walkAmt = 0; face = 1; gy = GY; drawChars(); placeGirl();
       setExpr('happy', 900); anim(girlG.querySelector('.bd-act'), 'jump', 520); Sfx.pop();
+      // teeth first, then pyjamas and bed (coming back from the bathroom carries straight on)
+      if (brushFirst) { later(() => emote('🪥❓', 1900, true), 500); later(() => A.go('teeth'), 2300); return; }
       later(() => { yawn(); }, 700);
       later(() => { setPhase('pj'); nudge(true); }, 1900);
     });
@@ -937,7 +940,8 @@
   window.addEventListener('resize', onResize);
 
   A.SCENES.sleep = {
-    enter() {
+    enter(from) {
+      brushFirst = from !== 'teeth' && TT.Needs.get('teeth') < 96;
       reset(); layout(); drawChars(); placeGirl();
       requestAnimationFrame(layout);
       walkIn();

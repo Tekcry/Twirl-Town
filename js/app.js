@@ -78,6 +78,7 @@
   let current = null;
   function go(name) {
     if (!SCENES[name]) name = 'home';
+    if (TT.Act && TT.Act.washStop) TT.Act.washStop();
     if (location.hash.slice(1) !== name) history.replaceState(null, '', '#' + name);
     document.querySelectorAll('.scene').forEach(s => s.classList.toggle('active', s.id === 's-' + name));
     TT.Toolbar.hide(); document.getElementById('toast').classList.remove('show');
@@ -952,6 +953,8 @@
       setExpr(u[4] || 'happy', 1500); bounce(u[0] === 'squash' ? 'jump' : 'wiggle');
       if (it.id === 'trampoline') [0, 450, 900].forEach(t => setTimeout(() => bounce('jump'), t));
       TT.Needs.bump('fun', 2);
+      // after the toilet: wash your hands
+      if (it.id === 'toilet') setTimeout(() => { if (current === 'house') go('hands'); }, 1700);
     }
     // the beach ball rolls away when she kicks it
     function kick(it) {

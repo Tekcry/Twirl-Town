@@ -86,6 +86,7 @@
     { id: 'add', icon: '➕', bg: '#fff3cf' },
     { id: 'pattern', icon: '🎨', bg: '#f1e6ff' },
     { id: 'music', icon: '🎵', bg: '#ffe9dc' },
+    { id: 'order', icon: '👣', bg: '#dff6f4' },
   ];
 
   /* ---------- classroom DOM ---------- */
@@ -256,7 +257,7 @@
     }
     place(wall, 0, 0, W, fl); place(floor, 0, fl, W, H - fl);
     place(board, ...bd);
-    const cw = (bd[2] - 28) / 3, ch = (bd[3] - 34) / 2;
+    const cw = (bd[2] - 34) / 4, ch = (bd[3] - 34) / 2; // four cards, then three
     cardsEl.style.setProperty('--ci', Math.min(cw * .5, ch * .52) + 'px');
     cardsEl.style.setProperty('--cs', Math.min(cw * .2, ch * .22, 26) + 'px');
     place(teachEl, tch[0], tch[1], tch[2], tch[2] * 530 / 220);
@@ -629,8 +630,16 @@
     add: p => `${p.em}➕${p.em}❓`,
     pattern: p => `${p.seq.join('')}❓`,
     music: () => '👀🎵',
+    order: p => `${p.seq[0]}❓`,
+  };
+  // everyday jobs, in the order they are really done
+  const ORDERS = {
+    easy: [['🥚', '🐣', '🐥'], ['🌱', '🌿', '🌻'], ['🌅', '☀️', '🌙']],
+    day: [['🧴', '🪥', '😁'], ['🚰', '🧼', '🙌'], ['🧦', '👟', '🚪'], ['🧼', '🍽️', '🧽'], ['🥣', '🔥', '🧁'], ['👙', '🧴', '🏊‍♀️']],
+    long: [['🥕', '🔪', '🍳', '😋'], ['🛁', '🪥', '📖', '😴'], ['⏰', '👗', '🎒', '🏫']],
   };
   const PLANS = {
+    order: () => [pick(ORDERS.easy), ...shuffle(ORDERS.day).slice(0, 2), ...shuffle(ORDERS.long).slice(0, 2)].map(seq => ({ seq })),
     count: () => { const em = shuffle(['🍎', '⭐', '🍓', '🌸', '🐞', '🧁', '🎈']); return [[2, 3], [3, 4], [4, 6], [5, 8], [6, 10]].map(([a, b], k) => ({ n: rint(a, b), em: em[k] })); },
     letters: () => shuffle(Object.keys(LETTERS)).slice(0, 5),
     shapes: () => { const pics = shuffle(Object.keys(PICS)); return [['circle', 'square'], ['triangle', 'star', 'circle'], ['heart', 'square', 'star']].map(s => ({ sort: shuffle(s) })).concat([{ pic: pics[0] }, { pic: pics[1] }]); },
@@ -998,6 +1007,39 @@
     ses.later(() => { G.wiggle(q); want({ el: right, wait: true, think: ans }); }, 300 + 5 * 260);
   };
 
+  // ---------- 👣 order: what comes first, next, last? Tap the pictures in the order they happen ----------
+  ROUNDS.order = (k, p) => {
+    play.className = 'sc-play pc-order';
+    play.innerHTML = `<div class="sc-row"></div><div class="sc-slots"></div>`;
+    const row = play.querySelector('.sc-row'), slots = play.querySelector('.sc-slots');
+    const seq = p.seq, n = seq.length, pw = play.clientWidth, cs = Math.min(land ? 120 : 84, (pw - 40) / n - 8), ts = Math.min(land ? 110 : 80, (pw - 40) / n - 8);
+    const cells = seq.map((_, i) => { const c = mk('div', 'sc-cell' + (i ? '' : ' q'), row, `<b class="sc-onum">${i + 1}</b><span class="sc-bob"></span>`); c.style.width = c.style.height = cs + 'px'; c.style.fontSize = cs * .58 + 'px'; c.style.animationDelay = i * 80 + 'ms'; return c; });
+    let order = shuffle(seq); if (order.every((e, i) => e === seq[i])) order = [...seq.slice(1), seq[0]];
+    let pos = 0; const pcs = {};
+    order.forEach(e => {
+      const s = mk('div', 'sc-slot tile', slots, `<span class="sc-ghost">${e}</span>`); s.style.width = s.style.height = ts + 'px'; s.style.fontSize = ts * .62 + 'px'; pcs[e] = s;
+    });
+    order.forEach(e => {
+      const s = pcs[e], t = pcs[e] = tapPiece(`<div class="sc-pc">${e}</div>`, s, ts, () => {
+        if (e !== seq[pos]) { oops(t); return; }
+        const c = cells[pos], i = pos++; s.classList.add('used'); R.g = null;
+        flyInto(t, c, () => {
+          if (!R) return;
+          c.querySelector('.sc-bob').textContent = e; c.classList.remove('q'); c.classList.add('ok'); Sfx.tone(note(i * 2 + 2), .2, 'triangle', .1);
+          if (pos < n) { if (pos === i + 1) { cells[pos].classList.add('q'); ask(); } return; }
+          if (i < n - 1) return;
+          good(c, 10); R.busy = true;
+          // the whole story once more, in order
+          cells.forEach((x, j) => ses.later(() => { x.classList.remove('sing'); void x.offsetWidth; x.classList.add('sing'); Sfx.tone(note(j * 2 + 2), .2, 'triangle', .09); }, 300 + j * 320));
+          ses.later(win, 300 + n * 320);
+        });
+      });
+      t.style.fontSize = ts * .62 + 'px';
+    });
+    const ask = () => want({ el: pcs[seq[pos]], wait: true, think: seq[pos] });
+    ask();
+  };
+
   // ---------- 🎵 music: watch the bars light up, then tap them in the same order ----------
   ROUNDS.music = (k, p) => {
     play.className = 'sc-play pc-music';
@@ -1092,7 +1134,9 @@
 .act.school .sc-board { z-index: 2; background: #fff; border: 8px solid #c9a7ff; border-radius: 20px; box-shadow: 0 6px 0 rgba(140, 100, 200, .25), inset 0 0 0 3px #f1e8ff; }
 .act.school .sc-tray-b { position: absolute; left: 12%; right: 12%; bottom: -16px; height: 10px; border-radius: 6px; background: #b08ee8; }
 .act.school .sc-tray-b::before { content: ''; position: absolute; left: 14%; top: -6px; width: 30px; height: 7px; border-radius: 3px; background: #ff5fa2; box-shadow: 40px 0 0 #4dabf7, 80px 0 0 #5fc87a; }
-.act.school .sc-cards { position: absolute; inset: 8px; display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(2, 1fr); gap: 6px; }
+.act.school .sc-cards { position: absolute; inset: 8px; display: grid; grid-template-columns: repeat(12, 1fr); grid-template-rows: repeat(2, 1fr); gap: 6px; }
+.act.school .sc-card { grid-column: span 3; } .act.school .sc-card:nth-child(n+5) { grid-column: span 4; }
+.act.school .sc-onum { position: absolute; top: -13px; left: 50%; margin-left: -13px; width: 26px; height: 26px; border-radius: 50%; background: #ff6fb5; color: #fff; font-size: 17px; line-height: 26px; text-align: center; z-index: 2; } .act.school .pc-order .sc-cell { position: relative; } .act.school .pc-order .sc-row { gap: 10px; padding-top: 14px; }
 .act.school .sc-card { position: relative; border: 3px solid rgba(160, 110, 200, .35); border-radius: 18px; padding: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; box-shadow: 0 4px 0 rgba(150, 90, 170, .25); min-width: 0; min-height: 0; }
 .act.school .sc-card:active { transform: translateY(3px); box-shadow: 0 1px 0 rgba(150, 90, 170, .25); }
 .act.school .sc-ci { font-size: var(--ci, 40px); line-height: 1.05; pointer-events: none; }

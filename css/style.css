@@ -587,3 +587,11 @@ svg { display: block; }
 .act.school .sc-tapc.press .sc-in { transform: scale(.9); transition: transform .1s ease; }
 .act.school .sc-mdeco { pointer-events: none; }
 .act.school .sc-bar, .act.school .sc-hole { cursor: pointer; touch-action: none; }
+/* long jobs have many steps: on phones the row shrinks to fit beside the back and sound buttons */
+@media (max-width: 480px) {
+  .act .topbar .steps { flex: 0 1 auto; min-width: 0; }
+  .act .topbar .steps i { flex: 0 1 auto; min-width: 0; height: auto !important; aspect-ratio: 1; position: relative; }
+  .act .topbar .steps i:first-child:nth-last-child(n+6), .act .topbar .steps i:first-child:nth-last-child(n+6) ~ i { font-size: 16px; }
+  .act .topbar .steps i:first-child:nth-last-child(n+6)::after, .act .topbar .steps i:first-child:nth-last-child(n+6) ~ i::after { margin: 0; right: -2px; bottom: -4px; font-size: 11px; }
+  .act .topbar .btn-round { flex: none; }
+}

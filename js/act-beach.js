@@ -635,11 +635,13 @@
   // the nearest thing she has not done yet (the hut first if she wants to swim)
   function nextSpot() {
     if (wantSwim && !TT.isSwim(S())) return 'hut';
+    if (wantSwim && !done.has('sun')) return 'sun';
+    if (wantSwim && zone === 'land' && !seaDone.size) return 'sea'; // ready: now the swim she asked for
     let best = null, bd = 1e9;
     STEP_IDS.forEach(id => {
       if (done.has(id)) return;
       if (id === 'hut' && TT.isSwim(S())) return;
-      if (id === 'sea' && !TT.isSwim(S())) return;
+      if (id === 'sea' && (!TT.isSwim(S()) || !done.has('sun'))) return; // costume, then sunscreen, then the sea
       const d = Math.abs(SPOT[id] - me.x); if (d < bd) { bd = d; best = id; }
     });
     if (!best && !done.has('sea')) best = TT.isSwim(S()) ? 'sea' : 'hut';
@@ -673,9 +675,16 @@
     updateUI(); updateSteps();
     ses.later(() => { if (!busy && !cur && !TT.isSwim(S())) { hglow.classList.add('on'); hintWorld(true); } }, 900);
   }
+  // sunscreen goes on before swimming
+  function askSun() {
+    wantSwim = true; think(me, '☀️🧴❓', 3000); flash(me, 'listen', 1000); Sfx.nope(); updateUI(); updateSteps();
+    ses.later(() => { if (!lgWalk) { whistle(); guardThink('🧴', SPOT.sun, 2600); } }, 500);
+    ses.later(() => { if (!busy && !cur && !done.has('sun')) hintWorld(true); }, 900);
+  }
   async function toSea() {
     if (zone === 'sea') return;
     if (!TT.isSwim(S())) { await walkTo(EDGE_X - 30); me.face = 1; askSuit(); return false; }
+    if (!done.has('sun')) { await walkTo(EDGE_X - 30); me.face = 1; askSun(); return false; }
     await walkTo(EDGE_X - 30); me.face = 1; follow = true;
     // wade in: the water climbs up her legs
     let sp = 0;

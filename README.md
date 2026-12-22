@@ -14,15 +14,17 @@ There are no menus to read. Press ▶️ and you're in your character's house.
 * **Emoji, not words:** she shows what she wants or thinks in emoji thought bubbles (🍓 hungry, 🛁 muddy, 🪥 teeth, 😴 tired, 🎈 bored). The spot she needs bounces so kids can find it.
 * **Do things where they happen:** every activity lives at a spot in the house. Tap it and she walks there.
 * **Hands-on, never stuck:** every step is done by dragging something onto her or onto an object: scrub, pour, stir, turn a dial, pull a lever, turn a page. Nothing is just a button. Picking a look (clothes, hair styles, eye colour, skin, nail shapes, stickers) is a tap; only tools (brushes, polish, eyeliner, knives...) and placing things need dragging. Progress shows as you go (dirt fades, colour builds stroke by stroke, levels rise). Half a second after a step starts, the item to use wiggles, a faded copy of it appears where it has to go, and a helping hand shows the drag; the help fades in and out and keeps coming back until the step is done. Nothing snaps: every change fades or slides. Picked-up items float above the finger so kids can see them.
+* **Real life, in order:** everyday jobs follow the steps they have in real life: wash hands before cooking and eating and after the toilet, wash vegetables before cutting, turn the tap and the stove off, wash up afterwards, teeth before bed, costume then sunscreen then swim. When a job is finished the steps pop up as numbered pictures (1, 2, 3...) to look at.
 * **One way back:** the bold pink arrow in the top-left corner always goes back one place.
 
 | Spot | Activity |
 | --- | --- |
-| 🪥 Bathroom sink | Brush teeth: close-up of her dirty teeth, put toothpaste on the brush, scrub back and forth until it foams and the teeth are clean, then rinse. |
-| 🛁 Bathtub | Bath time: fill the tub, pour bubble bath, scrub the mud off with a sponge, rinse with the shower, dry with a towel. |
+| 🪥 Bathroom sink | Brush teeth: close-up of her dirty teeth, put toothpaste on the brush, scrub back and forth until it foams and the teeth are clean, rinse her mouth, then rinse the brush. |
+| 🛁 Bathtub | Bath time: fill the tub, pour bubble bath, scrub the mud off with a sponge, rinse with the shower, pull the plug, dry with a towel. |
 | 🍓 Fridge | Snack time: open the fridge, put food on her plate and feed her bite by bite. She reacts to every food. |
 | 🍳 Stove | Cook: pizza (wood-fired oven: stretch, sauce, toppings, feed the fire), pancakes, spaghetti, salad, smoothie, toastie, cookies, or bake cupcakes. Uses the stove, oven, pizza oven, chopping board, sink, blender and toaster. |
-| 😴 Bed | Bedtime: pyjamas, tuck her in, teddy, a picture storybook, lights out, dreams, then the morning alarm. |
+| 🚽 Toilet | Flush, then wash hands: tap on, soap and rub, rinse, tap off, dry. |
+| 😴 Bed | Bedtime: brush teeth first, then pyjamas, tuck her in, teddy, a picture storybook, lights out, dreams, then the morning alarm. |
 | 👗 Wardrobe | Dress up: 12 drawers with over 300 pieces, including 👙 swimwear. Swipe the drawer and tap to put something on (dragging onto her works too). |
 | 💄 Vanity | Makeup: cleanse, moisturise, then brush on eyeshadow, blush and lipstick. |
 | 💬 Sofa | Hang out: tickles, toys, a dance party, photos, and a 🎤 that repeats what you say in a silly voice. |
@@ -32,9 +34,9 @@ There are no menus to read. Press ▶️ and you're in your character's house.
 **Town:** walk down the street and go into:
 
 * 💇‍♀️ **Hair Salon:** wash, shampoo, rinse, towel, blow-dry, style, then a hand mirror.
-* 💅 **Nail Spa:** soak, clean, file, choose from 9 nail shapes, brush on any of 45 polishes, fan dry, then 26 art designs and 16 gems.
+* 💅 **Nail Spa:** old polish off, file, choose from 9 nail shapes, soak, brush on any of 45 polishes, fan dry, then 26 art designs and 16 gems.
 * 📱 **Phone Shop:** paint and sticker a phone case.
-* 🏫 **School:** sit with six friends and the teacher. Six drag-and-learn lessons (counting, letters, shapes and colours, adding, patterns, music), each with stars. The teacher and a friend help when she's stuck. The back door leads to the school playground: swings, slide, monkey bars, climbing wall, see-saw, roundabout, sandpit, hopscotch and catch, with friends playing and a teacher on duty.
+* 🏫 **School:** sit with six friends and the teacher. Seven lessons (counting, letters, shapes and colours, adding, patterns, music, and what comes first, next and last), each with stars. The teacher and a friend help when she's stuck. The back door leads to the school playground: swings, slide, monkey bars, climbing wall, see-saw, roundabout, sandpit, hopscotch and catch, with friends playing and a teacher on duty.
 * 🎡 **Park:** four drag games: Bubble Sort (drag bubbles into matching jars), Memory Match (drag a card onto its pair), Star Catcher (slide her basket) and Copy Me (drag the mallet onto the xylophone in order).
 * 🏊‍♀️ **Pool:** needs a swimsuit from the changing room first. Jump in, swim, bounce on the diving board, go down the slide, dive for rings, float, play ball with friends, towel dry. A lifeguard watches and scores dives.
 * 🏝️ **Beach:** needs a swimsuit from the beach hut to swim. Sunscreen, ice cream, sandcastles with a moat, beach ball, shell hunt, swimming, wave jumping, a rubber ring and snorkelling for treasure. A lifeguard watches from her tower.
@@ -102,6 +104,7 @@ js/act-school.js      classroom and lessons
 js/act-yard.js        school playground
 js/act-pool.js        swimming pool
 js/act-beach.js       beach
+js/act-wash.js        washing hands, vegetables and plates, the picture recap
 js/act-cook.js        cooking kitchen
 js/act-bath.js        brushing teeth, bath time
 js/act-kitchen.js     snack time, cupcake baking

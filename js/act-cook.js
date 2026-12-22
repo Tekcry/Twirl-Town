@@ -212,6 +212,7 @@
   @keyframes ckin { from { transform: scale(.3) translateY(-30px); opacity: 0; } }
   .ck-knob, .ck-lever, .ck-switch, .ck-ohand { cursor: grab; touch-action: none; }
   .karr { opacity: 0; transition: opacity .4s ease; }
+  .ck-knob.rev > svg { transform: scaleX(-1); }
   .ck-knob.ckg .karr { opacity: 1; animation: ckarr 1.4s ease-in-out infinite; transform-box: view-box; transform-origin: 30px 30px; }
   @keyframes ckarr { 0% { transform: rotate(-40deg); opacity: 0; } 30% { opacity: 1; } 100% { transform: rotate(40deg); opacity: 0; } }
   .ck-knob.ckg .kw { animation: ckknob 1.4s ease-in-out infinite; transform-box: view-box; transform-origin: 30px 30px; }
@@ -917,11 +918,13 @@
 
   /* ---------- mini game: turn a knob round with a finger ---------- */
   function knob(k, onDone) {
-    let ang = 0, dd = null, fin = false;
+    let ang = 0, dd = null, fin = false, rev = false;
+    // the same knob later turns the flame off again
+    k._off = cb => { rev = true; fin = false; onDone = cb; k.classList.add('rev'); set(ang); };
     k.innerHTML = knobSvg(); k.classList.add('ck-knob');
     // the hint is a tap on the knob; its curved arrow shows which way to turn
-    const set = a => { ang = a; k.querySelector('.kd').setAttribute('transform', `rotate(${a.toFixed(0)} 30 30)`); };
-    const turn = da => { if (fin) return; set(Math.min(170, ang + da)); if (Math.random() < .5) K.tick(1); if (ang >= 150) { fin = true; k.classList.remove('ckg'); K.click(); onDone(); } };
+    const set = a => { ang = a; k.querySelector('.kd').setAttribute('transform', `rotate(${(rev ? -a : a).toFixed(0)} 30 30)`); };
+    const turn = da => { if (fin) return; set(clamp(ang + (rev ? -da : da), 0, 170)); if (Math.random() < .5) K.tick(1); if (rev ? ang <= 12 : ang >= 150) { fin = true; k.classList.remove('ckg'); K.click(); onDone(); } };
     k.addEventListener('pointerdown', e => {
       e.preventDefault(); e.stopPropagation(); Sfx.init(); TT.Act.unhint();
       if (fin || !isCur(k)) { if (cur) hintNow(); return; }
@@ -971,6 +974,9 @@
       T.after(280, () => { build(); void layer.offsetWidth; layer.classList.remove('fade'); });
     }
   }
+
+  // vegetables are washed before they are cut
+  const vegPhase = foods => ({ st: 'sink', icon: '💦', build: () => TT.Act.washVeg(st, foods.map(k => FOOD[k].art()), () => next(100)) });
 
   /* ---------- CUTTING BOARD: put the food on the board, cut it, carry the pieces ---------- */
   // dest: { html(), aspect, add(key) }
@@ -1163,9 +1169,9 @@
     D.busy = true; D.setExpr('love', 3200); D.pose(true, 2600); D.fx('hop', 500); D.say('🥰💖', { ms: 2400 });
     D.float('💖', 150, 80, 'up', 6, 70); confetti(st); Sfx.sparkle(); K.yum();
     TT.Needs.bump('food', 40); TT.Needs.bump('fun', 15);
-    act.finish();
-    const visit = act.visit;
-    T.after(3300, () => { if (act.visit === visit && act.sec.classList.contains('active')) A.go('house'); });
+    // all eaten: wash up, then see the whole job again in order
+    const icons = ['🧼', ...R0.rec.phases.map(p => p.icon), '🧽'];
+    T.after(2600, () => TT.Act.washUp(st, () => act.finish(TT.Act.recap(st, icons))));
   }
 
   /* ======================================================================
@@ -1208,7 +1214,8 @@
     const rec = RECIPES[id];
     R0.rec = rec; R0.z = rec.init();
     act.steps(rec.phases.map(p => p.icon));
-    go(0);
+    TT.Act.unhint();
+    TT.Act.washHands(st, () => go(0)); // clean hands before cooking
   }
 
   /* ======================================================================
@@ -1332,9 +1339,9 @@
             const d = disk(), dx = (p.x - d.cx) / d.ri, dy = (p.y - d.cy) / d.ri, n = Math.hypot(dx, dy);
             if (n > 1.25 || placed >= 14) return false;
             z.tops.push({ k, x: n > .92 ? dx * .92 / n : dx, y: n > .92 ? dy * .92 / n : dy, r: rnd(0, 360) }); placed++;
-            draw(); K.pop(); sparkAt(st, p, 4);
-            if (placed === 6) { want(null); chef.setExpr('love', 1500); chef.say('🍕😍'); next(1700); }
-            else if (placed < 6) want(dishes[placed % dishes.length], spot(), dishes);
+            draw(); K.pop(); sparkAt(st, p, 4); TT.count(st, placed, p.x, p.y - 20);
+            if (placed === 4) { want(null); chef.setExpr('love', 1500); chef.say('🍕😍'); next(1700); }
+            else if (placed < 4) want(dishes[placed % dishes.length], spot(), dishes);
             return false;
           },
         });
@@ -1435,6 +1442,7 @@
     emo: '🍕',
     init: () => ({ roll: 0, sauce: 0, cheese: 0, tops: [], bake: 0, chopped: [] }),
     phases: [
+      vegPhase(['mushroom', 'pepper']),
       { st: 'board', icon: '🔪', build: z => chopPhase(['mushroom', 'pepper'], { aspect: 2, html: () => dishSvg(z.chopped), add: k => z.chopped.push(k) }, () => next()) },
       { st: 'board', icon: '🫓', build: z => pizzaBoard(z, 'roll') },
       { st: 'board', icon: '🍅', build: z => pizzaBoard(z, 'sauce') },
@@ -1495,9 +1503,9 @@
     function toPlate() {
       carrying = false; state = 'pour'; z.n++; spat.innerHTML = spatHtml(false);
       stack.innerHTML = stackSvg(z.n); stack.classList.remove('ck-in'); void stack.offsetWidth; stack.classList.add('ck-in');
-      K.pop(); sparkAt(st, mid(plB), 10); chef.happy(z.n >= 3 ? '🥞😍' : '😋', z.n >= 3);
+      K.pop(); sparkAt(st, mid(plB), 10); TT.count(st, z.n, mid(plB).x, plB.y); chef.happy(z.n >= 2 ? '🥞😍' : '😋', z.n >= 2);
       pb.show(false);
-      if (z.n >= 3) { state = 'done'; T.stop(iv); sv.light(1, false); next(1500); }
+      if (z.n >= 2) { state = 'done'; T.after(700, () => { chef.think('🔥🚫', 2000); knob0._off(() => { T.stop(iv); sv.light(1, false); chef.happy('👍'); next(1000); }); want(knob0); }); }
       else { pk = null; drawCake(); T.after(700, newCake); }
     }
     // the hob cooks whatever is in the pan
@@ -1586,13 +1594,15 @@
       art: ART.spoon(), w: 50, h: 160, grab: [.5, .12], tip: .78, turns: 3, big: 1.25,
       area: () => ({ cx: pc.x, cy: pc.y, rx: pc.r * .8, ry: pc.r * .8 }),
       prog(f) { z.pot.cook = f; later(drawPot); if (Math.random() < .2) K.bubble(); },
-      done() { z.pot.cook = 1; drawPot(); chef.happy('😋'); T.after(600, () => { vanish(spoon); spoon2.classList.remove('gone'); unhide(spoon2); relayout(); want(knob1); chef.think('🍅🔥', 2000); }); },
+      done() { z.pot.cook = 1; drawPot(); chef.happy('😋'); T.after(600, () => { knob0._off(() => { sv.light(0, false); heatP = false; toSauce(); }); want(knob0); chef.think('🔥🚫', 2000); }); },
     });
+    // pasta is cooked and its flame is off: now the sauce
+    const toSauce = () => T.after(400, () => { vanish(spoon); spoon2.classList.remove('gone'); unhide(spoon2); relayout(); want(knob1); chef.think('🍅🔥', 2000); });
     const spoon2 = stirrer({
       art: ART.spoon(), w: 50, h: 160, grab: [.5, .12], tip: .78, turns: 2, big: 1.25,
       area: () => ({ cx: sc.x, cy: sc.y, rx: sc.r * .8, ry: sc.r * .8 }),
       prog(f) { z.sp.sauce = Math.max(z.sp.sauce, f); later(drawSp); if (Math.random() < .2) K.squish(); },
-      done() { z.sp.sauce = 1; drawSp(); chef.happy('🍝😍', true); next(1500); },
+      done() { z.sp.sauce = 1; drawSp(); chef.happy('🍝😍', true); T.after(600, () => { knob1._off(() => { sv.light(1, false); heatS = false; next(900); }); want(knob1); chef.think('🔥🚫', 2000); }); },
     });
     spoon2.classList.add('gone');
     const knob0 = knob(sv.kn[0], () => { flameOn(0, sv); heatP = true; want(null); chef.think('🫧❓', 2600); });
@@ -1680,7 +1690,8 @@
     emo: '🍝',
     init: () => ({ pot: { water: 1, hot: 0, pasta: 0, cook: 0 }, sp: { sauce: 0, toms: 0 }, pl: { sauce: 0, cheese: 0 } }),
     phases: [
-      { st: 'board', icon: '🔪', build: z => chopPhase(['tomato', 'tomato'], { aspect: 1.2, html: () => potSvg(z.sp, true), add: () => { z.sp.toms += 5; } }, () => next()) },
+      vegPhase(['tomato']),
+      { st: 'board', icon: '🔪', build: z => chopPhase(['tomato'], { aspect: 1.2, html: () => potSvg(z.sp, true), add: () => { z.sp.toms += 10; } }, () => next()) },
       { st: 'stove', icon: '🍳', build: spagStove },
       { st: 'sink', icon: '🚰', build: spagSink },
       { st: 'board', icon: '🍅', build: spagSauce },
@@ -1709,8 +1720,9 @@
     return { b, cx: b.x + bw / 2, sy: b.y + 44 * s, rx: 80 * s, ry: 19 * s };
   }
   function saladToss(z) {
-    const B = saladB(z), bowl = el(''), bid = uid('bw');
-    const draw = () => { bowl.innerHTML = bowlSvg(B, bid); };
+    const B = saladB(z), plate = el(plateSvg()), bid = uid('bw');
+    const bowl = tool({ html: `<div class="ck-ti">${bowlSvg(B, bid)}</div>`, w: 200, h: 160, keep: true, big: 2.6 });
+    const draw = () => { bowl.querySelector('.ck-ti').innerHTML = bowlSvg(B, bid); };
     let bg = null, acc = 0;
     const tb0 = bar();
     const spoons = stirrer({
@@ -1722,26 +1734,24 @@
         bowl.classList.toggle('ck-buzz', true); T.after(150, () => bowl.classList.remove('ck-buzz'));
         tb0.show(true); tb0.set(f);
       },
-      done() { tb0.set(1); T.after(400, () => tb0.show(false)); bowl.classList.remove('ck-buzz'); draw(); sparkAt(st, { x: bg.cx, y: bg.sy }, 14); chef.happy('🥗😋', true); next(); },
+      done() { tb0.set(1); T.after(400, () => tb0.show(false)); bowl.classList.remove('ck-buzz'); draw(); sparkAt(st, { x: bg.cx, y: bg.sy }, 14); chef.happy('🥗😋', true); const dishH = () => `<svg viewBox="0 -30 200 190">${bowlSvg(B, uid('bw')).replace(/<\/?svg[^>]*>/g, '')}</svg>`; T.after(600, () => serveTo(bowl, plate, () => onPlate(plate, dishH()), dishH())); },
     });
-    draw();
-    relayout = () => { bg = bowlBox(G.work); box(bowl, bg.b); tb0.at(bg.cx, bg.b.y + bg.b.h + 16); shelf([spoons]); };
+    relayout = () => { bg = bowlBox(sub(G.work, 0, 0, 1, .66), .85); placeTool(bowl, bg.b); box(plate, fitIn(sub(G.work, .12, .68, .76, .32), 200 / 88, .95)); tb0.at(bg.cx, bg.b.y + bg.b.h + 10); shelf([spoons]); };
     want(spoons, spoons.stirTo);
     T.after(500, () => chef.think('🥗🔄', 2000));
   }
   function saladDress(z) {
-    const B = saladB(z), plate = el(plateSvg()), bid = uid('bw');
+    const B = saladB(z), bid = uid('bw');
     const bowlT = tool({ html: `<div class="ck-ti">${bowlSvg(B, bid)}</div>`, w: 200, h: 160, keep: true, big: 2.6 });
     let bg = null;
     const bottle = pourer({
       art: ART.bottle('#ffe27a', '#7de3c4', C(40, 76, 5, '#7de3c4')), w: 80, h: 110, tilt: -130, kind: 'drops', col: '#ffe27a', big: 1.1,
       mouth: () => ({ cx: bg.cx, y: bg.sy - bg.ry * 2, rx: bg.rx * .8 }),
       onPour() { B.dress = Math.min(1, (B.dress || 0) + .04); later(() => { bowlT.querySelector('.ck-ti').innerHTML = bowlSvg(B, bid); }); return B.dress >= 1; },
-      done() { chef.happy('😋'); const dishH = () => `<svg viewBox="0 -30 200 190">${bowlSvg(B, uid('bw')).replace(/<\/?svg[^>]*>/g, '')}</svg>`; T.after(600, () => serveTo(bowlT, plate, () => onPlate(plate, dishH()), dishH())); },
+      done() { chef.happy('😋'); next(); },
     });
     relayout = () => {
-      bg = bowlBox(sub(G.work, 0, 0, 1, .66), .85); placeTool(bowlT, bg.b);
-      box(plate, fitIn(sub(G.work, .12, .68, .76, .32), 200 / 88, .95));
+      bg = bowlBox(G.work); placeTool(bowlT, bg.b);
       shelf([bottle]);
     };
     want(bottle, bottle.pourTo);
@@ -1751,9 +1761,10 @@
     emo: '🥗',
     init: () => ({ B: { adds: [], bc: '#a6f0d8', pcs: [], dress: 0 } }),
     phases: [
+      vegPhase(['cucumber', 'tomato', 'carrot']),
       { st: 'board', icon: '🔪', build: z => { const B = saladB(z); const id = uid('bw'); chopPhase(['cucumber', 'tomato', 'carrot'], { aspect: 1.25, html: () => bowlSvg(B, id), add: k => { for (let i = 0; i < 5; i++) B.pcs.push({ k, x: rnd(38, 162), y: rnd(10, 40), r: rnd(0, 360) }); } }, () => next()); } },
-      { st: 'bowl', icon: '🥗', build: saladToss },
       { st: 'bowl', icon: '🫒', build: saladDress },
+      { st: 'bowl', icon: '🥗', build: saladToss },
       { st: 'table', icon: '😋', build: buildEat },
     ],
     eat: () => ({ col: '#8be07a', pieces: [0, 1, 2].map(() => forkSalad) }),
@@ -2063,7 +2074,7 @@
       up(p) {
         const fr = free(); if (!fr.length || !inB(p, trB, 20)) return false;
         let best = fr[0], bd = 1e9; fr.forEach(i => { const q = spotXY(i), d = Math.hypot(q.x - p.x, q.y - p.y); if (d < bd) { bd = d; best = i; } });
-        z.cookies[best] = { spr: [] }; tray.innerHTML = traySvg(z.cookies, 0); K.squish(); sparkAt(st, spotXY(best), 5);
+        z.cookies[best] = { spr: [] }; tray.innerHTML = traySvg(z.cookies, 0); K.squish(); sparkAt(st, spotXY(best), 5); TT.count(st, z.cookies.filter(Boolean).length, spotXY(best).x, spotXY(best).y - 10);
         if (!free().length) { vanish(ball); want(null); chef.happy('😍', true); next(); }
         else { bump(ball); if (free().length === 3) chef.happy(); want(ball, () => spotXY(free()[0])); }
         return false;
@@ -2229,7 +2240,7 @@
   // a peek for automated tests: what should happen next (screen px)
   TT._cook = {
     // jump straight to a step of a recipe (tests only): jump('cookies', 2, { cookies: [...] })
-    jump(id, ph, patch) { if (!R0) return; T.clear(); layer.innerHTML = ''; startRecipe(id); if (patch) Object.assign(R0.z, typeof patch === 'function' ? patch(R0.z) : patch); if (ph) go(ph); },
+    jump(id, ph, patch) { if (!R0) return; S().handsT = Date.now(); T.clear(); layer.innerHTML = ''; startRecipe(id); if (patch) Object.assign(R0.z, typeof patch === 'function' ? patch(R0.z) : patch); if (ph) go(ph); },
     state() {
       if (!R0) return null;
       const sr = st.getBoundingClientRect(), c = e => { const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; };

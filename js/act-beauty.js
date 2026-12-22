@@ -381,7 +381,7 @@
     const handSvg = () => stage.querySelector('.hand-svg:not(.bt-xf)');
     // the fingertips, in stage px (where tools need to go)
     const tips = () => { const h = handSvg(); if (!h) return null; const st = stage.getBoundingClientRect(), r = h.getBoundingClientRect(); return { x: r.left - st.left + r.width * .52, y: r.top - st.top + r.height * .3 }; };
-    const STEPS = ['🫧', '🧽', '💅', '🖌️', '💨', '✨'];
+    const STEPS = ['🧽', '💅', '🫧', '🖌️', '💨', '✨'];
     const T = timers();
     const dots = dotsIn(sec, STEPS, i => toStep(i));
     const L = () => S().nails.list;
@@ -484,8 +484,8 @@
         const i = e.n.i;
         e.wet.style.opacity = F.wetOn ? '1' : '0';
         e.clean.style.opacity = F.had[i] ? F.clean[i].toFixed(2) : '0';
-        e.rough.style.opacity = step === 2 && !F.filed[i] ? (1 - F.file[i] * .85).toFixed(2) : '0';
-        e.badge.style.opacity = step === 2 && F.filed[i] ? '1' : '0';
+        e.rough.style.opacity = step === 1 && !F.filed[i] ? (1 - F.file[i] * .85).toFixed(2) : '0';
+        e.badge.style.opacity = step === 1 && F.filed[i] ? '1' : '0';
         const c = F.covC[i];
         if (c && F.cov[i] > 0) {
           if (e.col !== c) { e.col = c; e.pol.setAttribute('fill', TT.base(c)); e.pol.setAttribute('stroke', ol(c)); }
@@ -520,12 +520,12 @@
       sec.style.setProperty('--bt-dh', drawer.el.offsetHeight + 'px');
       const was = sec.classList.contains('bt-nodrawer');
       sec.classList.toggle('bt-nodrawer', i !== 5);
-      requestAnimationFrame(() => { if (step !== i || !F) return; drawOv(); [stSoak, stClean, stFile, stPolish, stDry, stDeco][i](); if (was !== (i !== 5)) settle(() => { if (step === i) { drawOv(); relayout(); } }); });
+      requestAnimationFrame(() => { if (step !== i || !F) return; drawOv(); [stClean, stFile, stSoak, stPolish, stDry, stDeco][i](); if (was !== (i !== 5)) settle(() => { if (step === i) { drawOv(); relayout(); } }); });
     }
     const next = (ms = 1100) => { const s0 = step; T.later(() => { if (step === s0) toStep(s0 + 1); }, ms); };
     function relayout() { if (F && F.layout) F.layout(zone()); }
 
-    // 1. soak in warm soapy water
+    // 3. soak in warm soapy water: washes the filing dust away
     function stSoak() {
       const bowl = tool(stage, {
         cls: 'bt-bowl', html: ART.bowl(), x: 0, y: 0, w: 160, h: 112, grab: [.5, .4],
@@ -596,7 +596,7 @@
       };
     }
 
-    // 2. old polish off with a cotton pad
+    // 1. old polish off with a cotton pad
     function stClean() {
       F.had = L().map(n => !!(n.c || n.art || n.gem));
       F.clean = [0, 0, 0, 0, 0]; F.cs = NI.map(() => Act.scrubber());
@@ -629,7 +629,7 @@
       T.later(() => { feel('🧽', { think: true }); Act.hint(pad, stage, tips); }, 350);
     }
 
-    // 3. file each nail smooth, then choose a shape
+    // 2. file each nail smooth, then choose a shape
     function stFile() {
       F.file = [0, 0, 0, 0, 0]; F.filed = [false, false, false, false, false]; F.fs = NI.map(() => Act.scrubber());
       drawOv();
@@ -671,7 +671,7 @@
         grid.querySelectorAll('.bt-tile').forEach(b => b.classList.toggle('on', b === t));
         NI.forEach(n => { const q = nailStage(n, .2); sparkleAt(stage, q.x, q.y, 3); });
         feel('😍');
-        clearTimeout(goT); goT = T.later(() => toStep(3), 2600);
+        clearTimeout(goT); goT = T.later(() => toStep(2), 2000);
         return true;
       }));
       F.layout = z => {
