@@ -450,16 +450,16 @@
     hintSoon(bottle);
     later(() => emote('🧴❓', 226, 112, 2000, true), 300);
     V.tick = () => {
-      const h = V.held; if (!h || V.step !== 1 || V.dols >= 3) return;
+      const h = V.held; if (!h || V.step !== 1 || V.dols >= 1) return;
       const q = toSvg(h.p);
       if (!inHair(q.x, q.y)) { sq = 0; return; }
       sq++;
       if (sq % 8 === 4) { // squeeeeze: a blob of shampoo plops on her hair
         bottle.classList.remove('squeeze'); void bottle.offsetWidth; bottle.classList.add('squeeze');
         Sfx.tone(260, .18, 'sine', .12, 0, .55); Sfx.tone(520, .06, 'sine', .05, .14, 1.5);
-        el('g', { class: 'hv-dol' }, dolG).innerHTML = `<g transform="translate(${q.x.toFixed(1)} ${q.y.toFixed(1)})"><path d="M-14,4 C-16,-6 -6,-8 -4,-14 C-2,-20 6,-18 6,-12 C14,-12 18,-2 12,6 C6,12 -10,12 -14,4Z" fill="#ffb8f0" stroke="#e07ac8" stroke-width="2"/><ellipse cx="-4" cy="-4" rx="4" ry="2.6" fill="#fff" opacity=".8"/><circle cx="6" cy="2" r="2" fill="#fff" opacity=".7"/></g>`;
+        el('g', { class: 'hv-dol' }, dolG).innerHTML = `<g transform="translate(${q.x.toFixed(1)} ${q.y.toFixed(1)}) scale(1.5)"><path d="M-14,4 C-16,-6 -6,-8 -4,-14 C-2,-20 6,-18 6,-12 C14,-12 18,-2 12,6 C6,12 -10,12 -14,4Z" fill="#ffb8f0" stroke="#e07ac8" stroke-width="2"/><ellipse cx="-4" cy="-4" rx="4" ry="2.6" fill="#fff" opacity=".8"/><circle cx="6" cy="2" r="2" fill="#fff" opacity=".7"/></g>`;
         V.dols++;
-        if (V.dols >= 3) {
+        if (V.dols >= 1) { // one squirt is enough
           later(() => { bottle.classList.add('gone'); V.held = null; }, 250);
           later(() => { dropTools(); scrubTime(); }, 700);
         }

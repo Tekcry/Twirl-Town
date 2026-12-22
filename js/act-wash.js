@@ -19,7 +19,8 @@
 
   /* ---------- the sink: tap, water, a basin, and whatever is being washed ---------- */
   const TAP = { x: 262, y: 84 }; // the tap's handle
-  function sink(stage, icons) {
+  let flowAt = 0; // when a job left the tap running for the next one
+  function sink(stage, icons, running) {
     TT.Act.washStop(); TT.Act.unhint();
     const ov = document.createElement('div'); ov.className = 'ws-ov';
     ov.innerHTML = `<div class="ws-steps">${icons.map(i => `<i>${i}</i>`).join('')}</div><svg class="ws-svg" viewBox="0 0 360 440" preserveAspectRatio="xMidYMid meet">
@@ -75,6 +76,8 @@
         item.onpointerup = item.onpointercancel = () => { d = null; if (o.canCarry && o.rehint) o.rehint(); };
       },
       glide(x, y) { item.style.transition = 'transform .5s ease'; o.at = { x, y }; put(); o.later(() => { item.style.transition = ''; }, 520); },
+      // the water keeps running: the next job at the sink opens over this one
+      handOver(done) { o.later(() => { flowAt = Date.now(); o.end(); ov.style.pointerEvents = 'none'; ov.classList.add('ws-old'); if (cur === o) cur = null; setTimeout(() => ov.remove(), 1500); done && done(); }, 700); },
       close(done) { o.later(() => { o.end(); ov.classList.add('out'); if (cur === o) cur = null; setTimeout(() => ov.remove(), 380); done && done(); }, 900); },
     };
     const put = () => { item.style.transform = `translate(${o.at.x.toFixed(1)}px, ${o.at.y.toFixed(1)}px)`; };
@@ -83,6 +86,7 @@
     const tick = () => { if (!alive) return; const t = performance.now(), dt = Math.min(.05, (t - last) / 1000); last = t; o.frame && o.frame(dt, t); raf = requestAnimationFrame(tick); };
     raf = requestAnimationFrame(tick);
     o.lay = lay; cur = o; o.step(0);
+    if (running) { o.on = true; ov.style.setProperty('--w', '1'); knob.style.transform = 'rotate(100deg)'; snd.vol(.06); }
     return o;
   }
   // a tool on the shelf under the sink
@@ -106,9 +110,9 @@
 
   /* ---------- washing hands: tap on -> soap and rub -> rinse -> tap off -> dry ---------- */
   TT.Act.handsClean = () => Date.now() - (S().handsT || 0) < RECENT;
-  TT.Act.washHands = function (stage, onDone, { force = false } = {}) {
+  TT.Act.washHands = function (stage, onDone, { force = false, keepOn = false } = {}) {
     if (!force && TT.Act.handsClean()) { onDone && onDone(); return false; }
-    const o = sink(stage, ['🚰', '🧼', '💦', '🙌']);
+    const o = sink(stage, keepOn ? ['🚰', '🧼', '💦'] : ['🚰', '🧼', '💦', '🙌']);
     const DIRT = [[-76, -20, 9], [-48, 30, 13], [-74, 62, 10], [48, -28, 8], [72, 34, 13], [44, 64, 10]];
     o.item.innerHTML = `<rect x="-125" y="-75" width="250" height="200" fill="transparent"/>` + handsArt() + `<g class="ws-dirt">${DIRT.map(([x, y, r]) => `<path d="M${x - r},${y} q2,${-r} ${r},${-r * .8} q${r * 1.1},0 ${r},${r * .9} q0,${r} ${-r},${r * .8} q${-r},0 ${-r},${-r * .9}Z" fill="#8b5a2b" stroke="#6b4220" stroke-width="1.5"/>`).join('')}</g><g class="ws-foam"></g><g class="ws-wet"></g>`;
     const dirtEls = [...o.item.querySelectorAll('.ws-dirt path')], dirt = DIRT.map(([x, y], i) => ({ x, y, v: 1, el: dirtEls[i] }));
@@ -153,6 +157,7 @@
         foam.forEach((f, i) => { if (f.v > 0) { f.v -= dt * (.7 + (i % 5) * .2); f.el.style.opacity = Math.max(0, f.v).toFixed(2); } });
         if (foam.every(f => f.v <= 0)) {
           phase = 3; foamG.innerHTML = ''; o.canCarry = false; o.glide(180, 280); Sfx.sparkle();
+          if (keepOn) { o.step(3); TT.Act.unhint(); S().handsT = Date.now(); A.save(); TT.Needs.bump('clean', 6); o.spark(180, 250, 14); o.handOver(onDone); return; } // the vegetables are next under the same water
           const W = [[-70, -10], [-42, 40], [-66, 74], [44, -14], [70, 40], [46, 76]];
           wetG.innerHTML = W.map(([x, y]) => `<path d="M${x},${y - 11} Q${x + 9},${y + 3} ${x},${y + 7} Q${x - 9},${y + 3} ${x},${y - 11}Z" fill="#7cc8ff" stroke="#3d9fe0" stroke-width="1.6"/>`).join('');
           wet = W.map(([x, y], i) => ({ x, y, v: 1, el: wetG.children[i] }));
@@ -168,7 +173,8 @@
   /* ---------- washing vegetables: tap on -> hold them under the water -> tap off ---------- */
   // foods: inner svg art drawn in a 200 x 140 box starting at (0, -20)
   TT.Act.washVeg = function (stage, foods, onDone) {
-    const o = sink(stage, ['🚰', '💦', '✨']), n = foods.length, w = Math.min(120, 210 / n);
+    const running = Date.now() - flowAt < 3000; flowAt = 0;
+    const o = sink(stage, running ? ['💦', '✨'] : ['🚰', '💦', '✨'], running), k0 = running ? 0 : 1, n = foods.length, w = Math.min(120, 210 / n);
     const spots = foods.flatMap((_, i) => { const cx = (i - (n - 1) / 2) * w * .85; return [[cx - w * .2, -28], [cx + w * .16, -40], [cx + w * .05, -16]]; });
     o.item.innerHTML = `<ellipse cx="0" cy="0" rx="116" ry="24" fill="#bfe6ff" stroke="#4f9ad6" stroke-width="4"/>` +
       foods.map((f, i) => `<svg x="${((i - (n - 1) / 2) * w * .85 - w / 2).toFixed(0)}" y="${(-28 - w * .35).toFixed(0)}" width="${w}" height="${w * .7}" viewBox="0 -20 200 140" overflow="visible">${f}</svg>`).join('') +
@@ -183,12 +189,13 @@
       if (Math.random() < dt * 16) o.fly(o.at.x + rnd(-70, 70), o.at.y + 60, Math.random() < .5 && mud.some(m => m.v > .3) ? 'mud' : '');
       mud.forEach((m, i) => { m.v -= dt * (.45 + (i % 4) * .12); m.el.style.opacity = Math.max(0, m.v).toFixed(2); });
       if (mud.every(m => m.v <= 0)) {
-        phase = 2; o.canCarry = false; o.step(2); Sfx.sparkle(); o.glide(180, 300); o.spark(180, 270, 14);
-        o.later(() => o.turnTap(() => { o.step(3); o.close(onDone); }), 500);
+        phase = 2; o.canCarry = false; o.step(k0 + 1); Sfx.sparkle(); o.glide(180, 300); o.spark(180, 270, 14);
+        o.later(() => o.turnTap(() => { o.step(k0 + 2); o.close(onDone); }), 500);
       }
     };
     o.later(() => { const s = o.pt(84, 178); TT.emote(o.ov, '🥕🚿', s.x, s.y, { think: true, ms: 2000 }); }, 250);
-    o.turnTap(() => { phase = 1; o.step(1); o.canCarry = true; o.later(o.rehint, 300); });
+    const wash = () => { phase = 1; o.step(k0); o.canCarry = true; o.later(o.rehint, 300); };
+    if (running) wash(); else o.turnTap(wash);
   };
 
   /* ---------- washing up: scrub the plate, it rinses and goes on the rack ---------- */

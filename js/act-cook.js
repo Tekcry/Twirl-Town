@@ -976,7 +976,7 @@
   }
 
   // vegetables are washed before they are cut
-  const vegPhase = foods => ({ st: 'sink', icon: '💦', build: () => TT.Act.washVeg(st, foods.map(k => FOOD[k].art()), () => next(100)) });
+  const vegPhase = foods => ({ veg: true, st: 'sink', icon: '💦', build: () => TT.Act.washVeg(st, foods.map(k => FOOD[k].art()), () => next(100)) });
 
   /* ---------- CUTTING BOARD: put the food on the board, cut it, carry the pieces ---------- */
   // dest: { html(), aspect, add(key) }
@@ -1215,7 +1215,7 @@
     R0.rec = rec; R0.z = rec.init();
     act.steps(rec.phases.map(p => p.icon));
     TT.Act.unhint();
-    TT.Act.washHands(st, () => go(0)); // clean hands before cooking
+    TT.Act.washHands(st, () => go(0), { keepOn: !!rec.phases[0].veg }); // clean hands before cooking (then the vegetables go under the same water)
   }
 
   /* ======================================================================

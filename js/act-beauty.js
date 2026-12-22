@@ -372,7 +372,7 @@
 `);
 
   /* =====================================================================
-     NAIL SALON: soak -> clean -> file (+ shape) -> polish -> dry -> decorate
+     NAIL SALON: clean -> file (+ shape) -> polish -> dry -> decorate
      ===================================================================== */
   (function nails() {
     const orig = A.SCENES.nails; if (!orig) return;
@@ -381,7 +381,7 @@
     const handSvg = () => stage.querySelector('.hand-svg:not(.bt-xf)');
     // the fingertips, in stage px (where tools need to go)
     const tips = () => { const h = handSvg(); if (!h) return null; const st = stage.getBoundingClientRect(), r = h.getBoundingClientRect(); return { x: r.left - st.left + r.width * .52, y: r.top - st.top + r.height * .3 }; };
-    const STEPS = ['🧽', '💅', '🫧', '🖌️', '💨', '✨'];
+    const STEPS = ['🧽', '💅', '🖌️', '💨', '✨'];
     const T = timers();
     const dots = dotsIn(sec, STEPS, i => toStep(i));
     const L = () => S().nails.list;
@@ -519,82 +519,11 @@
       clearStep(); step = i; dots.set(i);
       sec.style.setProperty('--bt-dh', drawer.el.offsetHeight + 'px');
       const was = sec.classList.contains('bt-nodrawer');
-      sec.classList.toggle('bt-nodrawer', i !== 5);
-      requestAnimationFrame(() => { if (step !== i || !F) return; drawOv(); [stClean, stFile, stSoak, stPolish, stDry, stDeco][i](); if (was !== (i !== 5)) settle(() => { if (step === i) { drawOv(); relayout(); } }); });
+      sec.classList.toggle('bt-nodrawer', i !== 4);
+      requestAnimationFrame(() => { if (step !== i || !F) return; drawOv(); [stClean, stFile, stPolish, stDry, stDeco][i](); if (was !== (i !== 4)) settle(() => { if (step === i) { drawOv(); relayout(); } }); });
     }
     const next = (ms = 1100) => { const s0 = step; T.later(() => { if (step === s0) toStep(s0 + 1); }, ms); };
     function relayout() { if (F && F.layout) F.layout(zone()); }
-
-    // 3. soak in warm soapy water: washes the filing dust away
-    function stSoak() {
-      const bowl = tool(stage, {
-        cls: 'bt-bowl', html: ART.bowl(), x: 0, y: 0, w: 160, h: 112, grab: [.5, .4],
-        move(p) { const q = Act.stageToSvg(handSvg(), p.x, p.y); bowl.classList.toggle('glow', q.y < 420 && q.x > 0 && q.x < 380); },
-        up(p) {
-          const q = Act.stageToSvg(handSvg(), p.x, p.y);
-          if (q.y < 440 && q.x > -10 && q.x < 390) { bowl.classList.add('done'); soak(); return true; }
-          return false;
-        },
-      });
-      F.layout = z => {
-        const w = z.U * 1.8, h = w * .7;
-        if (z.land) bowl.home(z.side / 2 - w / 2, z.h * .55 - h / 2, w, h);
-        else bowl.home(z.w / 2 - w / 2, z.h - h - 12, w, h);
-      };
-      relayout();
-      T.later(() => { feel('🥣', { think: true }); Act.hint(bowl, stage, tips); }, 350);
-    }
-    function soak() {
-      Sfx.whoosh();
-      // the bowl, fitted around the fingertips, in the hand's own coordinates
-      const pts = NI.map(nailInHand);
-      const xs = pts.map(p => p.x), ys = pts.map(p => p.y);
-      const cx = (Math.min(...xs) + Math.max(...xs)) / 2, cy = (Math.min(...ys) + Math.max(...ys)) / 2 + 4;
-      const rx = (Math.max(...xs) - Math.min(...xs)) / 2 + 58, ry = (Math.max(...ys) - Math.min(...ys)) / 2 + 52;
-      const vb = handSvg().getAttribute('viewBox');
-      const under = `<svg class="bt-layer bt-under in" viewBox="${vb}"><ellipse cx="${cx}" cy="${cy + 10}" rx="${rx + 6}" ry="${ry + 6}" fill="#000" opacity=".08"/><ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="#ffe6f3" stroke="#d98fb8" stroke-width="5"/><ellipse cx="${cx}" cy="${cy}" rx="${rx - 16}" ry="${ry - 16}" fill="#7fcdf5"/></svg>`;
-      let bubs = '';
-      for (let k = 0; k < 16; k++) { const a = rnd(0, Math.PI * 2), rr = Math.sqrt(Math.random()) * .8; bubs += `<circle class="bub" cx="${(cx + Math.cos(a) * (rx - 20) * rr).toFixed(1)}" cy="${(cy + Math.sin(a) * (ry - 20) * rr).toFixed(1)}" r="${rnd(4, 10).toFixed(1)}" fill="#fff" fill-opacity=".55" stroke="#fff" stroke-width="2" style="animation-delay:${rnd(0, 1.5).toFixed(2)}s"/>`; }
-      let rips = ''; for (let k = 0; k < 3; k++) rips += `<ellipse class="rip" cx="${(cx + rnd(-rx, rx) * .4).toFixed(1)}" cy="${(cy + rnd(-ry, ry) * .4).toFixed(1)}" rx="${rx * .35}" ry="${ry * .2}" fill="none" stroke="#fff" stroke-width="3" style="animation-delay:${k * .6}s"/>`;
-      let waves = ''; for (let k = 0; k < 4; k++) { const y = cy - ry * .45 + k * ry * .32, x = cx - rx * .55 + (k % 2) * rx * .2; waves += `<path d="M${x.toFixed(1)},${y.toFixed(1)} q${rx * .12},-8 ${rx * .24},0 t${rx * .24},0" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".7"/>`; }
-      let foam = ''; for (let k = 0; k < 22; k++) { const a = k / 22 * Math.PI * 2; foam += `<circle class="fm" cx="${(cx + Math.cos(a) * (rx - 18)).toFixed(1)}" cy="${(cy + Math.sin(a) * (ry - 18)).toFixed(1)}" r="${rnd(6, 11).toFixed(1)}" fill="#fff" opacity=".9" style="opacity:${k % 4 ? 0 : 1}"/>`; }
-      const top = `<svg class="bt-layer bt-top in" viewBox="${vb}"><clipPath id="btNwater"><ellipse cx="${cx}" cy="${cy}" rx="${rx - 16}" ry="${ry - 16}"/></clipPath><g clip-path="url(#btNwater)"><ellipse cx="${cx}" cy="${cy}" rx="${rx - 16}" ry="${ry - 16}" fill="#7fd3ff" opacity=".08"/>${waves}${rips}${bubs}</g>${foam}<ellipse cx="${cx - rx * .35}" cy="${cy - ry * .55}" rx="${rx * .25}" ry="7" fill="#fff" opacity=".5"/></svg>`;
-      const hs = handSvg();
-      hs.insertAdjacentHTML('beforebegin', under); hs.insertAdjacentHTML('afterend', top);
-      T.later(() => { sec.classList.add('bt-dip'); Sfx.tone(300, .25, 'sine', .08, 0, .5); }, 250);
-      const r0 = () => { const a = Act.svgToStage(hs, cx - rx * .7, cy - ry * .5), b = Act.svgToStage(hs, cx + rx * .7, cy + ry * .5); return { x: rnd(a.x, b.x), y: rnd(a.y, b.y) }; };
-      T.every(() => { bubbleSnd(); const p = r0(); TT.floaty(stage, '🫧', p.x, p.y, 'up', 1500); }, 260);
-      T.later(() => feel('😌🫧'), 700);
-      // swish the water round her fingers: bubbles, and the soak is done
-      const spot = div(stage, 'bt-spot'), sw = { last: null, len: 0, t0: performance.now() };
-      const swishTo = () => { const q = Act.svgToStage(hs, cx + rx * .55, cy - ry * .1); return q; };
-      const placeSpot = () => { const q = Act.svgToStage(hs, cx - rx * .55, cy + ry * .1); spot.style.left = q.x + 'px'; spot.style.top = q.y + 'px'; };
-      placeSpot(); F.layout = placeSpot;
-      T.later(() => Act.hint(spot, stage, swishTo), 1400);
-      // the more she swishes, the more foam froths up round the bowl (that is the progress)
-      const fms = [...stage.querySelectorAll('.bt-top .fm')].filter((f, k) => k % 4).sort(() => Math.random() - .5);
-      let shown = 0;
-      F.onRub = (p, first) => {
-        if (first || !sw.last) { sw.last = p; Act.unhint(); return; }
-        const d = Math.hypot(p.x - sw.last.x, p.y - sw.last.y); sw.last = p; sw.len += d;
-        const want = Math.round(clamp(sw.len / 650) * fms.length);
-        while (shown < want) fms[shown++].style.opacity = '1';
-        once('swish', 90, () => { bubbleSnd(); TT.floaty(stage, '🫧', p.x, p.y, 'up', 1400); });
-        if (sw.len > 650 && performance.now() - sw.t0 > 1800) soaked();
-      };
-      F.onRubEnd = () => { sw.last = null; if (F && F.onRub) T.later(() => { if (F && F.onRub && !stage.querySelector('.tool.held')) Act.hint(spot, stage, swishTo); }, 2500); };
-      let fin = false;
-      const soaked = () => {
-        if (fin) return; fin = true; Act.unhint(); spot.remove(); F.onRubEnd = null; F.layout = null;
-        sec.classList.remove('bt-dip'); Sfx.whoosh();
-        stage.querySelectorAll('.bt-layer').forEach(l => { l.classList.remove('in'); l.classList.add('out'); });
-        F.onRub = null; F.wetOn = true; F.E && F.E.forEach(e => { e.wet.style.transition = 'opacity .4s ease'; }); upd();
-        T.later(() => { if (!F) return; F.wetOn = false; F.E && F.E.forEach(e => { e.wet.style.transition = 'opacity 3.6s ease'; }); upd(); }, 900);
-        NI.forEach(n => { const p = nailStage(n); sparkleAt(stage, p.x, p.y, 4); });
-        Sfx.sparkle(); feel('✨💧');
-        next(1500);
-      };
-    }
 
     // 1. old polish off with a cotton pad
     function stClean() {
@@ -683,7 +612,7 @@
       T.later(() => { feel('🤔💅', { think: true }); Act.hint(firstTile(), stage, tips); }, 200);
     }
 
-    // 4. polish: hold a bottle and drag; the brush comes out loaded with that colour and paints nail by nail
+    // 3. polish: hold a bottle and drag; the brush comes out loaded with that colour and paints nail by nail
     function stPolish() {
       F.cov = [0, 0, 0, 0, 0]; F.covC = [null, null, null, null, null]; F.painted = 0;
       const panel = div(stage, 'bt-panel bt-bottles');
@@ -763,7 +692,7 @@
       T.later(() => { feel('🎨', { think: true }); Act.hint(panel.children[1], stage, tips); }, 350);
     }
 
-    // 5. dry with a little fan
+    // 4. dry with a little fan
     function stDry() {
       if (!F.wet.some((w, i) => w && F.dry[i] < 1)) { feel('✨'); next(800); return; }
       let whir = 0;
@@ -797,7 +726,7 @@
       T.later(() => { feel('💨', { think: true }); Act.hint(fan, stage, tips); }, 350);
     }
 
-    // 6. art and gems from the drawer, then show it off
+    // 5. art and gems from the drawer, then show it off
     function stDeco() {
       sec.classList.add('bt-deco');
       let first = -1;
@@ -817,9 +746,12 @@
           if (shone.every(Boolean)) { coat.classList.add('off'); coat.classList.remove('glow'); celebrate(); }
         },
       });
-      const wake = () => { if (step !== 5 || !coat.classList.contains('off') || shone.some(Boolean)) return; coat.classList.remove('off'); coat.classList.add('glow'); Act.hint(coat, stage, tips); };
-      F.wake = wake;
-      T.later(wake, 15000); // nothing is locked: the top coat wakes up on its own too
+      // the first decoration finishes her nails; the top coat is an extra for those who want it (never asked for)
+      const wake = () => { if (step !== 4 || !coat.classList.contains('off') || shone.some(Boolean)) return; coat.classList.remove('off'); };
+      let cheered = false;
+      const decorated = () => { wake(); if (!cheered && step === 4) { cheered = true; celebrate(); } };
+      F.wake = decorated;
+      T.later(wake, 15000); // nothing is locked: the top coat can be used without decorating too
       F.layout = z => { const h = clamp(z.U * 1.3, 100, 150), w = h * .4; if (z.land) coat.home(z.side / 2 - w / 2, z.h * .5 - h / 2, w, h); else coat.home(12, z.h * .3, w, h); };
       relayout();
       T.later(() => { feel('💎', { think: true }); const it = [...drawer.car.querySelectorAll('.item')][1]; if (it) Act.hint(it, stage, tips); }, 300);
@@ -830,17 +762,17 @@
       const r = stRect();
       for (let i = 0; i < 6; i++) T.later(() => TT.sparkle(r.left + rnd(.15, .85) * r.width, r.top + rnd(.1, .7) * r.height, 12), i * 140);
       feel('😍💅', { ms: 2600 });
-      T.later(() => { if (step === 5) dots.set(5); }, 2800);
+      T.later(() => { if (step === 4) dots.set(4); }, 2800);
     }
 
     // tickle the hand: it wiggles and she giggles
     stage.addEventListener('click', e => {
       if (!F || !e.target.closest('.hand-svg') || stage.querySelector('.tool.held')) return;
-      if (step === 5) return; // decorating: taps are for the drawer
+      if (step === 4) return; // decorating: taps are for the drawer
       const hs = handSvg(); hs.classList.remove('bt-wiggle'); void hs.getBoundingClientRect(); hs.classList.add('bt-wiggle');
       Sfx.init(); giggleSnd(); feel('🤭');
     });
-    // rubbing the stage (used by the soak)
+    // rubbing the stage
     let rub = null;
     stage.addEventListener('pointerdown', e => {
       if (!F || !F.onRub || e.target.closest('.tool, .bt-btn, .bt-panel')) return;
@@ -864,10 +796,10 @@
         sec.classList.remove('bt-on', 'bt-nodrawer', 'bt-deco', 'bt-dip');
         orig.leave && orig.leave();
       },
-      render() { orig.render(); if (F) { drawOv(); if (step === 5 && F.wake) T.later(F.wake, 1500); } },
+      render() { orig.render(); if (F) { drawOv(); if (step === 4 && F.wake) T.later(F.wake, 1500); } },
     });
     // art and gems are carried onto the nails
-    dragOnlyDrawer(drawer, () => !!F && step === 5, tips, stage, handSvg);
+    dragOnlyDrawer(drawer, () => !!F && step === 4, tips, stage, handSvg);
   })();
 
   /* =====================================================================
@@ -884,7 +816,7 @@
     const M = () => S().makeup;
     let F = null, step = -1, partId = 0;
     const DIRT = [[106, 184], [194, 181], [150, 198], [150, 108], [137, 169]];
-    const DABS = [[150, 106], [110, 173], [190, 173], [150, 196]];
+    const DABS = [[110, 173], [190, 173]];
     const FOAM = [[150, 104], [112, 172], [188, 172], [150, 197], [150, 158]];
     const ZONES = { shadow: [[127, 139, 19, 15], [173, 139, 19, 15]], blush: [[112, 171, 19, 14], [188, 171, 19, 14]], lips: [[150, 184, 19, 12]] };
     const LIPS_D = 'M136,179 Q143,174 150,177 Q157,174 164,179 Q158,192 150,192 Q142,192 136,179Z';

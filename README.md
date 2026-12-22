@@ -34,7 +34,7 @@ There are no menus to read. Press ▶️ and you're in your character's house.
 **Town:** walk down the street and go into:
 
 * 💇‍♀️ **Hair Salon:** wash, shampoo, rinse, towel, blow-dry, style, then a hand mirror.
-* 💅 **Nail Spa:** old polish off, file, choose from 9 nail shapes, soak, brush on any of 45 polishes, fan dry, then 26 art designs and 16 gems.
+* 💅 **Nail Spa:** old polish off, file, choose from 9 nail shapes, brush on any of 45 polishes, fan dry, then 26 art designs and 16 gems.
 * 📱 **Phone Shop:** paint and sticker a phone case.
 * 🏫 **School:** sit with six friends and the teacher. Seven lessons (counting, letters, shapes and colours, adding, patterns, music, and what comes first, next and last), each with stars. The teacher and a friend help when she's stuck. The back door leads to the school playground: swings, slide, monkey bars, climbing wall, see-saw, roundabout, sandpit, hopscotch and catch, with friends playing and a teacher on duty.
 * 🎡 **Park:** four drag games: Bubble Sort (drag bubbles into matching jars), Memory Match (drag a card onto its pair), Star Catcher (slide her basket) and Copy Me (drag the mallet onto the xylophone in order).

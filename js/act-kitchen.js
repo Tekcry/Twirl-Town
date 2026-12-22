@@ -701,7 +701,10 @@
     }
     function checkFull() {
       if (E0.full || E0.done) return;
-      if (TT.Needs.get('food') >= 100 && E0.bites >= 6) {
+      if (!E0.eaten || E0.slots.some(Boolean)) return; // the snack is over when the plate she was given is empty
+      if (D.wantDrink) { if (E0.cup.level <= 0 && !E0.open) { hintDoor(); D.say('🥛❓', { think: true, ms: 2400 }); } return; } // something spicy: a drink first
+      {
+        TT.Needs.bump('food', 100);
         E0.full = D.full = true;
         D.setExpr('happy', 1600); D.say('😌🍽️', { ms: 2000 }); D.fx('hop', 500);
         T.after(2300, () => {
@@ -727,8 +730,8 @@
       const food = E0.slots.find(Boolean);
       if (E0.full) { if (D.messy()) TT.Act.hint(napT, st, () => D.toStage(118, 178)); return; }
       if (D.wantDrink && E0.cup.level > 0 && !E0.open) { TT.Act.hint(cupT, st, () => D.toStage(150, 190)); return; }
-      if (!E0.open && !food && E0.cup.level <= 0) { hintDoor(); D.say(pick(['🍓❓', '😋❓', '🍕❓']), { think: true }); return; }
-      if (E0.open && !food) { const cells = grid.children, k = Math.max(0, [0, 1, 2].findIndex(j => !E0.slots[j])); TT.Act.hint(cells[Math.floor(Math.random() * cells.length)], st, () => { const xy = slotXY(k); return { x: xy.x + G.fs / 2, y: xy.y + G.fs / 2 }; }); return; }
+      if (!E0.open && !food && E0.cup.level <= 0) { hintDoor(); D.say(D.wantDrink ? '🥛❓' : pick(['🍓❓', '😋❓', '🍕❓']), { think: true }); return; }
+      if (E0.open && !food) { const cells = grid.children, k = Math.max(0, [0, 1, 2].findIndex(j => !E0.slots[j])); TT.Act.hint(cells[D.wantDrink ? Math.max(0, TT.BUDDY_ART.FOOD.findIndex(f => f[0] === 'milk')) : Math.floor(Math.random() * cells.length)], st, () => { const xy = slotXY(k); return { x: xy.x + G.fs / 2, y: xy.y + G.fs / 2 }; }); return; }
       if (!E0.open && food) { TT.Act.hint(food.t, st, () => D.toStage(150, 190)); return; }
       if (!E0.open && E0.cup.level > 0) TT.Act.hint(cupT, st, () => D.toStage(150, 190));
     }
