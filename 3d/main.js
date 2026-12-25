@@ -14,11 +14,11 @@
     ctx: null, on: true, live: 0, nb: null,
     init() { try { this.ctx = this.ctx || new (window.AudioContext || window.webkitAudioContext)(); if (this.ctx.state === 'suspended') this.ctx.resume(); } catch (e) { } },
     tone(f, d, type = 'sine', vol = .12, when = 0, slide = 0) {
-      const c = this.ctx; if (!c || !this.on || this.live > 16) return; const t = c.currentTime + when, o = c.createOscillator(), g = c.createGain(); this.live++;
+      const c = this.ctx; if (!c || !this.on || this.hush || this.live > 16) return; const t = c.currentTime + when, o = c.createOscillator(), g = c.createGain(); this.live++;
       o.type = type; o.frequency.setValueAtTime(f, t); if (slide) o.frequency.exponentialRampToValueAtTime(f * slide, t + d);
       g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .012); g.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + d + .03); o.onended = () => { this.live--; o.disconnect(); g.disconnect(); };
     },
-    noise(d, f, vol = .06, q = 1, slide = 1) { const c = this.ctx; if (!c || !this.on || this.live > 16) return; if (!this.nb) { this.nb = c.createBuffer(1, c.sampleRate, c.sampleRate); const a = this.nb.getChannelData(0); for (let i = 0; i < a.length; i++) a[i] = Math.random() * 2 - 1; } const t = c.currentTime, s = c.createBufferSource(), b = c.createBiquadFilter(), g = c.createGain(); s.buffer = this.nb; s.loop = true; b.type = 'bandpass'; b.frequency.setValueAtTime(f, t); b.frequency.exponentialRampToValueAtTime(f * slide, t + d); b.Q.value = q; g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .02); g.gain.exponentialRampToValueAtTime(.0001, t + d); s.connect(b); b.connect(g); g.connect(c.destination); this.live++; s.start(t, Math.random() * .5); s.stop(t + d + .02); s.onended = () => { this.live--; s.disconnect(); b.disconnect(); g.disconnect(); }; },
+    noise(d, f, vol = .06, q = 1, slide = 1) { const c = this.ctx; if (!c || !this.on || this.hush || this.live > 16) return; if (!this.nb) { this.nb = c.createBuffer(1, c.sampleRate, c.sampleRate); const a = this.nb.getChannelData(0); for (let i = 0; i < a.length; i++) a[i] = Math.random() * 2 - 1; } const t = c.currentTime, s = c.createBufferSource(), b = c.createBiquadFilter(), g = c.createGain(); s.buffer = this.nb; s.loop = true; b.type = 'bandpass'; b.frequency.setValueAtTime(f, t); b.frequency.exponentialRampToValueAtTime(f * slide, t + d); b.Q.value = q; g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .02); g.gain.exponentialRampToValueAtTime(.0001, t + d); s.connect(b); b.connect(g); g.connect(c.destination); this.live++; s.start(t, Math.random() * .5); s.stop(t + d + .02); s.onended = () => { this.live--; s.disconnect(); b.disconnect(); g.disconnect(); }; },
     giggle() { const b = rnd(560, 640); for (let i = 0; i < 5; i++) { this.tone(b * (1 + .10 * (i % 2)) * (1 - i * .025), .085, 'triangle', .13, i * .115, 1.28); this.tone(b * 2.02, .06, 'sine', .035, i * .115, 1.2); } },
     hi() { this.tone(520, .13, 'triangle', .12, 0, 1.35); this.tone(700, .22, 'triangle', .12, .13, .82); }, pop() { this.tone(480, .09, 'sine', .15, 0, 1.9); }, tap() { this.tone(760, .05, 'triangle', .07); },
     boing(k = 1) { this.tone(190 * k, .24, 'sine', .15, 0, 2.1); }, thud(v = 1) { this.tone(150, .10, 'sine', .14 * v, 0, .5); }, whoosh() { this.noise(.3, 700, .06, .8, 2.4); }, squeak() { this.tone(880, .09, 'triangle', .10, 0, 1.5); this.tone(1250, .11, 'triangle', .09, .10, .7); },
@@ -78,6 +78,7 @@
   function camera(dt) {
     if (mode === 'pan' && P.a) { if (hold) { camV = hold * Math.min(3.4, 1.2 + (now - P.a.still) * 1.1); camX += camV * dt; } else camV = 0; }
     else { camX += camV * dt; camV *= Math.exp(-3.4 * dt); if (Math.abs(camV) < .02) camV = 0; }
+    if (follow && (own || Math.abs(girl.pos.x - camX) > halfW(girl.pos.z) + .3)) follow = false; // the view is yours: she never pulls it along
     if (follow && mode !== 'pan') { const hw = halfW(girl.pos.z), m = Math.max(.12, Math.min(hw - .95, hw * .5)), dx = girl.pos.x - camX; if (Math.abs(dx) > m) camX = damp(camX, girl.pos.x - Math.sign(dx) * m, 5, dt); }
     camX = lim(camX); const v = VW.on; VW.f = damp(VW.f, v ? 1 : 0, 5, dt); if (!v && VW.f < .002) VW.f = 0;
     if (v) { const top = Math.min(v.top, H * .14), pad = v.pad || (v.drawer ? drawerH : 0), fh = (H - pad - top) / H, d = Math.max(v.h / 2 / TAN / fh, v.w / 2 / TAN / cam.aspect, .55) * (act ? 1.1 : 1), py = (pad - top) / H * TAN * d, k = VW.f < .02 ? 1 : 1 - Math.exp(-5 * dt); ['x', 'z', 'el', 'az'].forEach(n => { VW[n] = lerp(VW[n], v[n], k); }); VW.y = lerp(VW.y, v.y - py, k); VW.d = lerp(VW.d, d, k); if (v.free) camX = damp(camX, lim(girl.pos.x), 3, dt); }
@@ -115,7 +116,7 @@
   const go = G.go = (x, z, done, o = {}) => {
     if (!o.quiet) follow = true; x = clamp(x, X0 + .15, X1 - .1); z = o.free ? z : clamp(z, o.near ? -1.72 : HO.z0, HO.z1); NAV.build(X0 + .1, X1); const r = NAV.path(girl.pos.x, girl.pos.z, x, z, !!act || o.free);
     if (!r || Math.abs(HO.roomAt(x) - HO.roomAt(girl.pos.x)) > 2) { const p = act || o.free ? [x, z] : NAV.free(x, z) || [x, z]; return poof(p[0], p[1], done, o.yaw); }
-    const e = r.pts[r.pts.length - 1]; girl.goal = { x: e[0], z: e[1], path: r.pts, i: 0, done, v: o.run || r.len > 1.8 ? clamp(2.1 + r.len * .14, 2.3, 3.0) : 1.65, fol: o.fol, yaw: o.yaw, t: now };
+    const e = r.pts[r.pts.length - 1]; girl.goal = { x: e[0], z: e[1], path: r.pts, i: 0, done, v: own ? 1.6 : o.run || r.len > 1.8 ? clamp(2.1 + r.len * .14, 2.3, 3.0) : 1.65, yaw: o.yaw, t: now };
   };
   /* POOF: a cloud here, a cloud there, and she needs a moment because everything spins */
   let pf = null; const CL = [], dizzy = () => pf || girl.act && girl.act.name === 'dizzy', stars = new THREE.Group(); stars.visible = false; scene.add(stars);
@@ -144,7 +145,7 @@
   const standAt = e => { const f = e.f, b = e.box || boxOf(e.h), side = girl.pos.x < e.h.getWorldPosition(tmp).x ? -1 : 1, gap = K.nav.r(f.h * e.q.s) + .03, z = b.max.z + gap; if (z > 1.35) return [side < 0 ? b.min.x - gap : b.max.x + gap, clamp((b.min.z + b.max.z) / 2, .2, 1.4), side < 0 ? PI / 2 : -PI / 2]; const x = clamp(tmp.x + (b.max.x - b.min.x) * .28 * side, X0 + .2, X1); return [x, Math.max(z, f.mount === 'wall' ? HO.z0 : -1.7), f.mount === 'wall' ? PI : side < 0 ? 1.8 : -1.8]; };
   /* what happens with each thing. e = the furniture; g = its model */
   const U = {
-    seat: e => { sitOn(e); later(1.4, () => girl.do(pick(['curl', 'wave', 'wink']), 1200)); },
+    seat: e => { sitOn(e); later(1.4, () => girl.do(pick(['curl', 'sway', 'wink']), 1200)); },
     bed: e => G.start('bed', e),
     petbed: e => { const t = TOYS.filter(q => q.pet && q !== held).sort((a, b) => Math.abs(a.pos.x - e.h.getWorldPosition(tmp).x) - Math.abs(b.pos.x - tmp.x))[0]; if (!t) return; girl.do('reach', 700); later(.4, () => { const p = e.h.getWorldPosition(V()); t.fly = { a: t.pos.clone(), b: V(p.x, .16 + t.r * .8, p.z + .02), t: 0 }; t.nap = 14; Snd.boing(1.4); later(.9, () => { t.id === 'puppy' ? Snd.woof() : Snd.meow(); girl.do('curl', 1300); burst(p.add(V(0, .4, .2)), 8, .8); }); }); },
     trampoline: e => { busyWith = 'bed'; const p = e.h.localToWorld(V(...e.f.bounce)); hop(p, () => { girl.do('bounce', 6050); girl.act.o.mat = e; for (let i = 1; i < 11; i++) later(i * .604, () => { Snd.boing(1 + .1 * (i % 4)); burst(girl.pos, 4, 1, .3); }); later(6.15, () => { busyWith = null; e.press = 0; standUp(() => girl.do('cheer', 900)); }); }); },
@@ -186,13 +187,13 @@
     if (e.f.mount === 'rug') { const f = e.h.getWorldPosition(V()); return go(clamp(f.x, X0, X1), clamp(f.z, HO.z0, 1.3), () => girl.do('dance', 1900), { yaw: 0 }); } if (id === 'slide' || id === 'picnic') return go(x, z, () => fn(e), { yaw: 0 }); go(x, z, () => fn(e), { yaw, near: 1 });
   }
   function useToy(t) {
-    done.add(t.id); if (t.id === 'ball') return go(t.pos.x - .06, Math.max(HO.z0, t.pos.z - .30), () => { girl.turn = 0; girl.do('kick', 900); later(.36, () => { const s = girl.pos.x > camX ? -1 : 1; t.v.set(s * rnd(1.4, 2.4), rnd(2.4, 3.2), rnd(.1, .6)); Snd.thud(); Snd.boing(1.5); burst(t.pos, 8, 1); }); later(1, () => girl.do('cheer', 1100)); }, { yaw: 0 });
+    done.add(t.id); if (t.id === 'ball') return go(t.pos.x - .06, Math.max(HO.z0, t.pos.z - .30), () => { girl.turn = 0; girl.do('kick', 900); later(.36, () => { const s = girl.pos.x > (own ? HO.R[HO.roomAt(girl.pos.x)].X : camX) ? -1 : 1; t.v.set(s * rnd(1.4, 2.4), rnd(2.4, 3.2), rnd(.1, .6)); Snd.thud(); Snd.boing(1.5); burst(t.pos, 8, 1); }); later(1, () => girl.do('cheer', 1100)); }, { yaw: 0 });
     t.mine = now + 6; t.hop = 9; go(t.pos.x + .02, Math.max(HO.z0, t.pos.z - .30), () => { if (t.obj.position.y < .5) pickUp(t); else give(t); }, { yaw: 0 });
   }
   function useFix(k, e) {
     const X = HO.roomAt(e.h.getWorldPosition(tmp).x) * HO.w;
     if (k === 'wardrobe') { busyWith = k; return go(X + 2.22, -.62, () => { openWardrobe(); }, { yaw: 0, free: 1 }); } if (k === 'dressmirror') return useFix('wardrobe', e); if (k === 'vanity') { busyWith = k; return go(X + .45, .1, () => openVanity(), { yaw: 0 }); }
-    if (k === 'door') { busyWith = k; return go(X + 2.35, -.9, () => { e.h.want = 1; Snd.creak(); girl.turn = PI; later(.9, () => { girl.turn = 0; girl.do('wave', 1600); Snd.hi(); flyIn(V(X + 2.35, 1.6, -2)); }); later(5, () => { e.h.want = 0; Snd.creak(); }); later(2.8, () => { busyWith = null; }); }, { yaw: PI, free: 1 }); }
+    if (k === 'door') { busyWith = k; return go(X + 2.35, -.9, () => { e.h.want = 1; Snd.creak(); girl.turn = PI; later(.9, () => { girl.turn = 0; girl.do('cheer', 1000); flyIn(V(X + 2.35, 1.6, -2)); }); later(5, () => { e.h.want = 0; Snd.creak(); }); later(2.8, () => { busyWith = null; }); }, { yaw: PI, free: 1 }); }
     if (k === 'fridge') return G.start('snack'); if (k === 'pizzaoven') return G.start('cook', 'pizza'); if (k === 'toaster') return G.start('cook', G.morning() ? 'toast' : 'toastie'); if (k === 'blender') return G.start('cook', 'smoothie');
     if (k === 'island') { const lx = e.at.x - e.h.getWorldPosition(tmp).x; if (Math.abs(lx - K.ST.sink) < .44) return G.start('hands', 'kitchen'); const q = scr(e.at); return G.start('menu', G.menu.hit(q.x, q.y)); }
     // at the basin: teeth. The soap pump is for hands, the mirror for her face
@@ -266,7 +267,7 @@
     if (m === 'turn') { spinV = now - (a.lm || 0) < .09 ? clamp(a.vx * .6, -6, 6) : 0; return; } if (m === 'spin') return; if (m === 'bst') return bagDrop(a); if (m === 'press' && open === 'bag') { if (e.type !== 'pointercancel') bagTap(a); return; }
     if (m === 'lift') return putGirl(); if (m === 'carry') return letGo(); if (m === 'stick') return dropStick(a.stick); if (m === 'furn') { a.furn.held = false; putDown(a.furn); return; } if (m === 'pan') { camV = now - (a.lm || 0) < .09 ? clamp(a.vx * .5, -5, 5) : 0; return; } if (m !== 'press' || e.type === 'pointercancel') return;
     if (deco) { select(a.furn || null); Snd.tap(); return; } if (open === 'vanity') { if (a.part) touch(a.part === 'nose' ? 'nose' : 'head'); return; } if (open === 'wardrobe') { if (a.part) touch(a.part); else if (a.place) openPlace(a.place); return; }
-    if (a.toy) return a.toy === held ? squeeze() : use({ toy: a.toy }); if (a.part) return touch(a.part);
+    if (a.toy) return a.toy === held ? squeeze() : use({ toy: a.toy }); if (a.part) { if (own && girl.goal) stop(); return touch(a.part); }
     if (a.thing) { if (a.thing === seatOn && own) { own = null; done.add(a.thing.f.id); a.thing.wob = .6; Snd.tap(); girl.do('cheer', 900); return; } if (a.thing === seatOn) return stop(); return use(a.thing); }
     stop(); const p = aim(a.x, a.y).intersectPlane(floorP, V()); if (p && p.z > -.9 && !tween) { const x = clamp(p.x, X0 + .2, X1), z = clamp(p.z, -.1, 1.4); go(x, z, null, { yaw: 0 }); burst(V(x, .06, z), 6, .6, .08); Snd.tap(); }
   };
@@ -436,13 +437,15 @@
   function clearDoor(e) { const f = e.f; if (f.mount === 'rug') return; const hw2 = f.w * e.q.s / 2, B = { 2: [[2.35, 1.12, 2.2]], 1: [[3.22, .96, .95], [.62, .60, .9], [1.62, .42, 1.1]], 3: [[-.35, 2.5, 1.5], [-3.50, .62, 1.2], [2.95, .72, 1.2]], 0: [[-2.55, 1.0, 1.4], [-.90, .55, 1.4], [1.15, .7, 1.5], [3.12, .4, 1.2]] }[e.R.i]; if (!B) return; if (f.mount === 'wall') { if (e.R.i === HO.BED && e.q.x + hw2 > 1.25 && e.q.y - f.h * e.q.s / 2 < 2.48) e.q.y = 2.52 + f.h * e.q.s / 2; const b = e.R.i === HO.LIVING ? B[0] : null; if (b && Math.abs(e.q.x - b[0]) < b[1] + hw2) e.q.x = clamp(b[0] - (b[1] + hw2 + .05), -3.6, 3.6); } else B.forEach(([x, w, d]) => { const zf = HO.back + d; if (Math.abs(e.q.x - x) < w + hw2 * .8 && e.q.z - f.d * e.q.s / 2 < zf) { const l = x - w - hw2, r = x + w + hw2, can = v => v > -3.7 + hw2 && v < 3.8 - hw2; if (d > 1.3 && e.R.i !== HO.LIVING) e.q.z = Math.max(e.q.z, zf + f.d * e.q.s / 2 * .6); if (can(l) && (e.q.x <= x || !can(r))) e.q.x = l; else if (can(r)) e.q.x = r; else e.q.z = zf + f.d * e.q.s / 2; } }); HO.sync(e); }
 
   /* ---------- her thoughts, and a helping hand if nothing is happening ---------- */
-  const cloud = $('#cloud'), hand = G.hand = $('#hand'), done = new Set(); let thought = null, hint = null, nextThought = 5;
+  const cloud = $('#cloud'), hand = G.hand = $('#hand'), done = new Set(); let thought = null, hint = null, nextThought = 5, findAt = 0;
   const wants = () => { const R = HO.roomAt(girl.pos.x), a = save.at, old = (k, m) => !a[k] || Date.now() - a[k] > m * 6e4, L0 = [{ id: 'tickle', icon: '🤗' }], up = G.morning(), fx = (r, k, icon, top = 1.2) => { const o = HO.R[r].fix[k]; L0.push({ id: k, icon, p: () => o.getWorldPosition(V()).add(V(0, top, .4)) }); };
     if (up) { L0.length = 0; if (up === 'eat') fx(HO.KITCHEN, 'island', pick([['🥣', '🍞'], ['🥞', '🍳'], ['🍳', '🥓']]), .7); else if (up === 'teeth') fx(HO.BATH, 'basin', '🪥', .8); else fx(HO.BED, 'wardrobe', '👗'); L0[0].id = 'am-' + up; L0[0].keep = 1; return L0; } // a new day: breakfast, teeth, then clothes
     if (R === HO.BED) { fx(R, 'wardrobe', '👗'); fx(R, 'vanity', '💄'); } if (R === HO.LIVING) fx(R, 'door', '🦋'); if (R === HO.KITCHEN) { if (old('eat', 6)) fx(R, 'fridge', '🍓'); fx(R, 'island', '🍕', .7); } if (R === HO.BATH) { if (old('bath', 15)) { fx(R, 'shower', '🚿', 1.1); fx(R, 'bathtub', '🛁', .5); } else if (old('teeth', 10)) { L0.length = 0; done.delete('basin'); fx(R, 'basin', '🪥', .8); return L0; } }
     HO.R[R].items.forEach(e => { const ic = { daybed: '😴', canopy: '😴', bunk: '😴', cloudbed: '😴', radio: '🎵', sofa: '🛋️', piano: '🎹', easel: '🎨', tree: '🍎', flowerbed: '🌷', swing: '😄', trampoline: '🤸‍♀️', plant: '🌸', tvstand: '📺', aquarium: '🐠', fishbowl: '🐠', dollhouse: '🏠', toychest: '🎁' }[e.f.id]; if (ic) L0.push({ id: e.f.id, icon: ic, p: () => e.h.localToWorld(V(0, e.f.h * .6, e.f.d * .4)) }); }); TOYS.forEach(t => { if (t !== held && t.obj.visible && HO.roomAt(t.pos.x) === R) L0.push({ id: t.id, icon: { teddy: '🧸', ball: '⚽', cat: '🐱', puppy: '🐶', bunny: '🐰', unicorn: '🦄', duck: '🦆', book: '📖', apple: '🍎' }[t.id], t, p: () => t.obj.position }); }); return L0; };
   function think(dt) {
-    if (!act && open !== 'bag' && idle > nextThought && !thought && !own && !busyWith && !girl.goal && mode === null) { const list = wants(), fresh = list.filter(t => !done.has(t.id)), t = pick(fresh.length ? fresh.slice(0, 4) : list); const two = Array.isArray(t.icon); thought = { icon: t.icon, until: now + (t.keep ? 9 : 7), keep: t.keep }; cloudB.textContent = two ? t.icon.join('') : t.icon; cloud.classList.toggle('two', two); if (!girl.busy) girl.do('think', 2400); Snd.pop(); hint = Object.assign({}, t, { at: now + 2.2 }); nextThought = idle + (t.keep ? 6 : 13); }
+    if (!act && open !== 'bag' && idle > nextThought && !thought && !own && !busyWith && !girl.goal && mode === null && now > still && inView()) { const list = wants(), fresh = list.filter(t => !done.has(t.id)), t = pick(fresh.length ? fresh.slice(0, 4) : list); const two = Array.isArray(t.icon); thought = { icon: t.icon, until: now + (t.keep ? 9 : 7), keep: t.keep }; cloudB.textContent = two ? t.icon.join('') : t.icon; cloud.classList.toggle('two', two); if (!girl.busy) girl.do('think', 2400); Snd.pop(); hint = Object.assign({}, t, { at: now + 2.2 }); nextThought = idle + (t.keep ? 6 : 13); }
+    if (!act && !open && !deco && mode === null && idle > 12 && !hint && !inView(-.2) && now > findAt) { findAt = now + 22; hint = { id: 'find', at: now, p: () => girl.headPos() }; } // where is she? the hand shows which way to swipe
+    if (hint && hint.id === 'find' && (inView() || mode !== null || act || open)) hint = null;
     if (thought && (now > thought.until || (!thought.say && (busyWith || mode === 'carry' || idle < .1 && !thought.keep)))) { thought = null; if (idle < .1) hint = null; } if (idle < .1) nextThought = G.morning() === 'teeth' && Date.now() - save.at.eat < 60000 ? .3 : G.morning() ? 1.4 : 7; /* straight from breakfast to her toothbrush */ if (hint && now > hint.at + 5.5) hint = null;
     const cw = cloud.classList.contains('two') ? 164 : 118, q = scr(bone('head', .30, .66, 0)), left = q.x > W - cw; cloud.classList.toggle('flip', left); if (left) q.x = scr(bone('head', -.30, .66, 0)).x; cloud.style.transform = `translate(${clamp(q.x, left ? cw - 8 : 0, W - (left ? 0 : cw - 10)).toFixed(1)}px,${Math.max(cw - 6, q.y).toFixed(1)}px)`; cloud.classList.toggle('on', !!thought && q.x > -40 && q.x < W + 40);
     if (act) act.guide(dt); else if (open === 'bag') bagGuide(); else if (open === 'wardrobe' || open === 'vanity') closetGuide(); else if (hint && now > hint.at && !busyWith) { const p = hint.id === 'tickle' ? bone('spine', 0, .08, .15) : hint.t ? hint.t.obj.position : hint.p(), s = scr(p), off = s.x < 26 ? -1 : s.x > W - 26 ? 1 : 0; const x = off ? W / 2 : s.x, y = off ? H * .78 : s.y; hand.style.transform = `translate(${(x - 18).toFixed(1)}px,${y.toFixed(1)}px)`; hand.className = 'on' + (off ? ' swipe' + (off > 0 ? ' r' : '') : hint.id === 'tickle' ? ' rub' : ''); } else hand.classList.remove('on');
@@ -481,7 +484,7 @@
   $('#back').addEventListener('click', e => { if (act) { e.preventDefault(); Snd.tap(); act.quit(); } else if (open === 'bag') { e.preventDefault(); Snd.tap(); bagDone(); } else if (open || deco) { e.preventDefault(); Snd.tap(); stop(); } });
 
   /* ---------- she keeps herself busy: until you choose something, she wanders about and does what she likes with what is around her ---------- */
-  let own = null, nextOwn = 3.2; const ownLast = []; // own = { t0, max, toy }
+  let own = null, ownAt = 3, still = 0, sat = 0, close = false; const ownLast = []; // own = { t0, max, toy, at }
   const OWNF = { seat: 3, radio: 2, tvstand: 1, fish: 2, plant: 1.5, sing: 1.5, clock: .7, mirror: 1.5, balloons: 1, dollhouse: 2, toychest: 1, trampoline: 2, tree: 1, fountain: 1.5, telescope: 1.5, petbed: 1, umbrella: 1, gift: 1, slide: 1.5, picnic: 2, pinkcar: 1.5 };
   // small things she does with what is otherwise an activity
   const OWNU = {
@@ -491,31 +494,40 @@
     mic: () => { girl.turn = 0; girl.do('sway', 2600); [0, 2, 4, 5, 7, 5, 4].forEach((n, i) => later(.2 + i * .32, () => Snd.tone(587 * Math.pow(2, n / 12), .26, 'sine', .09))); say('🎵', 2.6); later(2.7, () => girl.do('cheer', 900)); },
   };
   const OWNX = { // built-in things: [x, z, which way she faces, what she does]
-    vanity: [.42, -1.08, PI, () => { girl.do('hair', 2400, { side: 1 }); later(2.5, () => { girl.turn = 0; girl.do('wink', 1000); }); }],
-    dressmirror: [1.52, -.70, PI, () => { girl.do('sway', 1800); later(1.9, () => girl.do('proud', 1400)); later(3.3, () => { girl.turn = 0; girl.do('curl', 1100); }); }],
-    island: [.55, -.10, PI, () => { girl.do('curl', 1300); say('😋', 2.4); later(1.4, () => { girl.turn = 0; girl.do('cheer', 900); }); }],
-    fridge: [-3.10, -.80, PI, () => { girl.do('think', 1900); later(2, () => { girl.turn = 0; girl.do('wave', 1200); }); }],
-    bathtub: [-1.95, -.62, PI, () => { girl.do('reach', 1300); [.4, .8].forEach(w => later(w, () => { Snd.water(); emit('bub', bone('handR', 0, -.05, .1), 5, { up: 1 }); })); later(1.4, () => { girl.turn = 0; girl.do('giggle', 1000); }); }],
-    basin: [1.15, -.30, PI, () => { girl.do('wave', 1300); later(1.4, () => { girl.turn = 0; girl.do('wink', 900); }); }],
-    door: [1.55, -1.0, 2.4, () => { girl.do('think', 1500); later(1.6, () => { girl.turn = 0; flyIn(V(girl.pos.x + .8, 1.8, -1.6)); girl.do('wave', 1300); }); }],
+    vanity: [.42, -1.08, PI, () => { girl.do('hair', 2400, { side: 1 }); later(2.5, () => girl.do('sway', 1300)); }],
+    dressmirror: [1.52, -.70, PI, () => { girl.do('sway', 1800); later(1.9, () => girl.do('proud', 1400)); later(3.3, () => girl.do('curl', 1100)); }],
+    island: [.55, -.10, PI, () => { girl.do('curl', 1300); say('😋', 2.4); later(1.4, () => girl.do('sway', 1200)); }],
+    fridge: [-3.10, -.80, PI, () => { girl.do('think', 1900); later(2, () => girl.do('curl', 1200)); }],
+    bathtub: [-1.95, -.62, PI, () => { girl.do('reach', 1300); [.4, .8].forEach(w => later(w, () => { Snd.water(); emit('bub', bone('handR', 0, -.05, .1), 5, { up: 1 }); })); later(1.4, () => girl.do('giggle', 1000)); }],
+    basin: [1.15, -.30, PI, () => { girl.do('hair', 2200, { side: -1 }); later(2.3, () => girl.do('curl', 1100)); }],
+    door: [1.55, -1.0, 2.4, () => { girl.do('think', 1500); later(1.6, () => { flyIn(V(girl.pos.x + .8, 1.8, -1.6)); girl.do('curl', 1300); }); }],
   };
+  const inView = (m = 0) => Math.abs(girl.pos.x - camX) < halfW(girl.pos.z) - m;
+  // something to do in the room she is in, sooner what is close to her. Where the camera looks does not matter to her
   function ownPick() {
-    const hw2 = halfW(girl.pos.z) - .3, near = x => Math.abs(x - camX) < hw2, L0 = [], R = HO.R[HO.roomAt(camX)], add = (k, w, f, max = 14) => L0.push({ k, w, f, max }), free = !held && !girl.carry;
-    nearRooms().forEach(R => R.items.forEach(e => { const id = e.f.id, p = e.h.getWorldPosition(tmp); if (!near(p.x) || e.f.mount === 'rug') return; const u = U[id] ? id : WHO[id], w = OWNU[id] ? 2 : OWNF[u]; if (!w || e.q.y > 1.6 && u !== 'sing' && u !== 'clock' && u !== 'mirror') return; if (held && u !== 'seat' && u !== 'radio' && u !== 'mirror') return; add(id, w, () => { const at = e.f; e.box = boxOf(e.h); const [x, z, yaw] = standAt(e), fn = OWNU[id] || U[u]; go(x, z, () => { if (own) fn(e); }, at.id === 'slide' || at.id === 'picnic' ? { yaw: 0, quiet: 1 } : { yaw, near: 1, quiet: 1 }); }, u === 'seat' || u === 'picnic' ? rnd(7, 11) : 16); }));
-    for (const k in OWNX) { const o = R.fix[k], [x, z, yaw, fn] = OWNX[k]; if (o && near(R.X + x) && free) add(k, 1.6, () => go(R.X + x, z, () => { if (own) fn(); }, { yaw, near: 1, quiet: 1 })); }
-    if (free) TOYS.forEach(t => { if (t.obj.visible && !t.eat && t.pos.y < .5 && near(t.pos.x) && !(t.nap > 0)) add(t.id, 2.2, () => { own.toy = t; useToy(t); follow = false; }, 18); });
-    if (held) add('hug', 2, () => squeeze(), 5);
-    add('walk', 1.6, () => { NAV.build(X0 + .1, X1); const f = FREE.filter(p => near(p[0]) && Math.abs(p[0] - girl.pos.x) > .8 && !NAV.hit(p[0], p[1])), p = f.length ? pick(f) : NAV.free(camX + rnd(-.6, .6) * hw2, rnd(.5, 1.3)); if (p) go(p[0], p[1], () => girl.do(pick(['wave', 'sway', 'curl']), 1300), { yaw: 0, quiet: 1 }); });
-    if (free) { add('dance', 1, () => { girl.do('dance', 4200); for (let i = 0; i < 8; i++) later(i * .5, () => Snd.tone([523, 659, 784, 659, 880, 784, 659, 523][i], .18, 'triangle', .06)); }); add('hop', .8, () => { girl.do('jump', 860); later(.9, () => girl.do('jump', 860)); later(1.8, () => girl.do('cheer', 900)); }); }
-    let c = L0.filter(q => !ownLast.includes(q.k)); if (!c.length) c = L0; let r = Math.random() * c.reduce((a, q) => a + q.w, 0), q = c[0]; for (const o of c) { q = o; if ((r -= o.w) <= 0) break; } return q;
+    const R = HO.R[HO.roomAt(girl.pos.x)], hw = HO.w / 2 - .25, near = x => Math.abs(x - R.X) < hw, L0 = [], free = !held && !girl.carry, seen = inView(), hv = halfW(.3) - .3;
+    const add = (k, x, w, f, max = 14, at = null) => { const d = Math.abs(x - girl.pos.x); L0.push({ k, d, w: w / (.8 + d * .45) * (seen && Math.abs(x - camX) > hv ? .35 : 1), f, max, at }); };
+    R.items.forEach(e => { const id = e.f.id; if (e.f.mount === 'rug') return; const u = U[id] ? id : WHO[id], w = OWNU[id] ? 2 : OWNF[u]; if (!w || e.q.y > 1.6 && u !== 'sing' && u !== 'clock' && u !== 'mirror') return; if (held && u !== 'seat' && u !== 'radio' && u !== 'mirror') return; const p = e.h.getWorldPosition(V()); if (!near(p.x)) return; p.y += e.f.mount === 'wall' ? 0 : e.f.h * .6; add(id, p.x, w, () => { const at = e.f; e.box = boxOf(e.h); const [x, z, yaw] = standAt(e), fn = OWNU[id] || U[u]; go(x, z, () => { if (own) fn(e); }, at.id === 'slide' || at.id === 'picnic' ? { yaw: 0, quiet: 1 } : { yaw, near: 1, quiet: 1 }); }, u === 'seat' || u === 'picnic' ? rnd(7, 11) : 16, p); });
+    for (const k in OWNX) { const o = R.fix[k], [x, z, yaw, fn] = OWNX[k]; if (o && free) add(k, R.X + x, 1.6, () => go(R.X + x, z, () => { if (own) fn(); }, { yaw, near: 1, quiet: 1 }), 14, V(R.X + x, 1.1, -1.8)); }
+    if (free) TOYS.forEach(t => { if (t.obj.visible && !t.eat && t.pos.y < .5 && near(t.pos.x) && !(t.nap > 0) && !(carry && carry.t === t)) add(t.id, t.pos.x, 2.2, () => { own.toy = t; useToy(t); }, 18, t.obj.position); });
+    if (held) add('hug', girl.pos.x, 2, () => squeeze(), 5);
+    NAV.build(X0 + .1, X1); const F = FREE.filter(p => near(p[0]) && Math.abs(p[0] - girl.pos.x) > .8 && !NAV.hit(p[0], p[1])), p = F.length ? pick(F) : NAV.free(R.X + rnd(-.6, .6) * hw, rnd(.5, 1.3)); if (p) add('walk', p[0], 2, () => go(p[0], p[1], () => girl.do(pick(['sway', 'curl', 'think']), 1300), { yaw: rnd(-.8, .8), quiet: 1 }), 14, V(p[0], .9, p[1]));
+    if (free) { add('dance', girl.pos.x, .8, () => { girl.do('dance', 4200); for (let i = 0; i < 8; i++) later(i * .5, () => Snd.tone([523, 659, 784, 659, 880, 784, 659, 523][i], .18, 'triangle', .06)); }); add('hop', girl.pos.x, .5, () => { girl.do('jump', 860); later(.9, () => girl.do('jump', 860)); later(1.8, () => girl.do('cheer', 900)); }); }
+    let c = L0.filter(q => !ownLast.includes(q.k)); if (!c.length) c = L0; if (close) { const n = c.filter(q => q.d < 2.6 && q.k !== 'walk' && q.k !== 'dance' && q.k !== 'hop'); if (n.length) c = n; close = false; } // just put down here: the first thing is something right beside her
+    let r = Math.random() * c.reduce((a, q) => a + q.w, 0), q = c[0]; for (const o of c) { q = o; if ((r -= o.w) <= 0) break; } return q;
   }
-  function ownStart() { const q = ownPick(); if (!q) return; ownLast.push(q.k); if (ownLast.length > 5) ownLast.shift(); own = { k: q.k, t0: now, max: q.max, toy: null, h: 0, was: new Set(done) }; hint = null; q.f(); }
-  function ownEnd() { const o = own; own = null; if (!o) return; [...done].forEach(k => { if (!o.was.has(k)) done.delete(k); }); /* she has seen it, the child has not */ nextOwn = idle + rnd(1, 2.4); lastUse = now; }
+  function ownStart() { const q = ownPick(); if (!q) return; ownLast.push(q.k); if (ownLast.length > 5) ownLast.shift(); own = { k: q.k, t0: now, max: q.max, at: q.at, toy: null, h: 0, was: new Set(done) }; hint = null; q.f(); }
+  function ownEnd() { const o = own; own = null; if (!o) return; [...done].forEach(k => { if (!o.was.has(k)) done.delete(k); }); /* she has seen it, the child has not */ ownAt = now + rnd(.8, 2.2); lastUse = now; if (!seatOn && !tween) girl.turn = rnd(-.8, .8); }
   function ownTick(dt) {
-    if (idle < .1) nextOwn = 3.2;
-    if (!own) { if (T3D.calm || act || open || deco || busyWith || tween || seatOn || pf || dizzy() || lf || girl.goal || girl.busy || mode !== null || camV || idle < nextOwn || thought && now < thought.until - 2.5 || Math.abs(girl.pos.x - camX) > halfW(girl.pos.z) || girl.pos.y > .05) return; return ownStart(); }
-    const t = now - own.t0; if (mode === 'pan' && Math.abs(girl.pos.x - camX) > halfW(girl.pos.z) - .1) { stop(); return; } // you look elsewhere: she comes along
-    if (own.toy && held === own.toy) { const h = own.h; own.h += dt; if (h < 2.4 && own.h >= 2.4) squeeze(); if (h < 5.6 && own.h >= 5.6) { const q = held; girl.poser = SQUAT; later(.42, () => { if (held === q) { drop(q); q.v.set(0, 0, .35); } }); later(.62, () => { if (girl.poser === SQUAT) girl.poser = null; girl.do('wave', 1100); }); } return; }
+    if (!own) {
+      if (T3D.calm) return; if (now < still) return;
+      if (seatOn && busyWith === 'seat' && !act && !open && !deco && !lf && !tween && mode === null) { if ((sat += dt) > (close ? .1 : 14)) { sat = 0; stop(); ownAt = now + 1.4; } return; } sat = 0; // she has sat long enough
+      if (act || open || deco || busyWith || tween || seatOn || pf || dizzy() || lf || girl.goal || girl.busy || mode !== null && mode !== 'pan' || girl.pos.y > .05) { ownAt = Math.max(ownAt, now + 1.8); return; }
+      if (now < ownAt || thought && now < thought.until - 2.5) return; return ownStart();
+    }
+    if (mode === 'carry' && !seatOn && inView()) { stop(); girl.turn = 0; ownAt = now + 3; return; } // you bring her something: she waits for it
+    const t = now - own.t0;
+    if (own.toy && held === own.toy) { const h = own.h; own.h += dt; if (h < 2.4 && own.h >= 2.4) squeeze(); if (h < 5.6 && own.h >= 5.6) { const q = held; girl.poser = SQUAT; later(.42, () => { if (held === q) { drop(q); q.v.set(0, 0, .35); } }); later(.62, () => { if (girl.poser === SQUAT) girl.poser = null; girl.do('curl', 1000); }); } return; }
     if (seatOn && t > own.max) { const o = own; stop(); own = o; ownEnd(); return; }
     if (t > 1 && !seatOn && !girl.goal && !tween && !girl.busy && !music && !busyWith && !seq.length && !girl.poser || t > 26) { if (t > 26) { const o = own; stop(); own = o; } ownEnd(); }
   }
@@ -532,18 +544,21 @@
     const o = girl.pos, x = o.x, y = o.y; o.x = damp(o.x, clamp(p.x + q.gx, X0 + .2, X1), 12, dt); o.y = damp(o.y, clamp(p.y - q.gy + .24, .20, 2.0), 12, dt); o.z = damp(o.z, q.z, 8, dt); q.v.lerp(tmp.set((o.x - x) / dt, (o.y - y) / dt, 0), 1 - Math.exp(-9 * dt)); if ((q.w -= dt) < 0 && q.v.length() > 2.2) { q.w = 1.3; Snd.tone(520, .32, 'sine', .07, 0, 1.6); if (Math.random() < .5) Snd.giggle(); }
   }
   function putGirl() {
-    lf = null; busyWith = null; girl.poser = null; idle = 0; lastUse = now; const c = scr(bone('hips')), e = thingAt(c.x, c.y), id = e && e.f && e.f.id, u = id && (U[id] ? id : WHO[id]);
-    if (u === 'seat') { done.add(id); return sitOn(e); } if (u === 'trampoline') { done.add(id); return U.trampoline(e); } // over a seat she sits down, over the trampoline she bounces
-    NAV.build(X0 + .1, X1); const p = NAV.free(girl.pos.x, girl.pos.z) || [girl.pos.x, .85], h = girl.pos.y; girl.do('jump', 420 + h * 120, { h: .001 }); busyWith = 'lift'; tween = { a: girl.pos.clone(), b: V(p[0], 0, p[1]), t: 0, d: .24 + h * .16, h: .02, done: () => { busyWith = null; burst(V(p[0], .08, p[1] + .1), 8, .8, .2); lastUse = now; girl.do(pick(['giggle', 'cheer', 'wave']), 1000); } };
+    lf = null; busyWith = null; girl.poser = null; idle = 0; lastUse = now; still = now + 5; close = true; sat = 0; const kind = e => e && e.f && (U[e.f.id] ? e.f.id : WHO[e.f.id]); let e = null, bd = 1e9; // which seat or trampoline is she held over, as you see it on the screen
+    if (girl.pos.y > .24) { const pts = ['hips', 'footL', 'footR'].map(n => scr(bone(n))).map(p => ({ x: p.x, y: p.y })); HO.R[HO.roomAt(girl.pos.x)].items.forEach(q => { if (!/^(seat|trampoline)$/.test(kind(q))) return; const B = boxOf(q.h); let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (let i = 0; i < 8; i++) { const c = scr(V(i & 1 ? B.max.x : B.min.x, i & 2 ? B.max.y : B.min.y, i & 4 ? B.max.z : B.min.z)); x0 = Math.min(x0, c.x); x1 = Math.max(x1, c.x); y0 = Math.min(y0, c.y); y1 = Math.max(y1, c.y); } const up = 60 + (y1 - y0); if (!pts.some(p => p.x > x0 && p.x < x1 && p.y > y0 - up && p.y < y1 + 6)) return; /* over it, or just above it: she drops onto it */ const d = Math.abs((x0 + x1) / 2 - pts[0].x); if (d < bd) { bd = d; e = q; } }); }
+    const id = e && e.f.id, u = kind(e);
+    if (u === 'seat') { done.add(id); still = now + 9; ownLast.push(id); return sitOn(e); } if (u === 'trampoline') { done.add(id); return U.trampoline(e); } // over a seat she sits down, over the trampoline she bounces
+    NAV.build(X0 + .1, X1); const p = NAV.free(girl.pos.x, girl.pos.z) || [girl.pos.x, .85], h = girl.pos.y; girl.do('jump', 420 + h * 120, { h: .001 }); busyWith = 'lift'; tween = { a: girl.pos.clone(), b: V(p[0], 0, p[1]), t: 0, d: .24 + h * .16, h: .02, done: () => { busyWith = null; burst(V(p[0], .08, p[1] + .1), 8, .8, .2); lastUse = now; girl.do(pick(['giggle', 'cheer']), 1000); still = now + 4.5; } };
   }
 
   /* ---------- every frame ---------- */
-  let last = 0, acc = 0, frames = 0, slow = 0, stepPh = 0, moveAt = 0, waited = false, ready = false; const fps = $('#fps'), Q = [dpr, 1.5, 1.25, 1].filter((q, i) => !i || q < dpr); let ql = 0;
+  let last = 0, acc = 0, frames = 0, slow = 0, stepPh = 0, ready = false; const fps = $('#fps'), Q = [dpr, 1.5, 1.25, 1].filter((q, i) => !i || q < dpr); let ql = 0;
   let asideT = 0; function aside(dt) { // something was put down where she stands: she steps out of it
     if ((asideT -= dt) > 0 || act || busyWith || tween || seatOn || girl.goal || dizzy() || girl.pos.y > .05) return; asideT = .3; NAV.build(X0 + .1, X1); if (!NAV.hit(girl.pos.x, girl.pos.z, .8)) return; const p = NAV.free(girl.pos.x, Math.max(girl.pos.z, HO.z0)); if (p) go(p[0], p[1], null, { yaw: 0, quiet: 1, free: 1 });
   }
   function step(dt) {
     now += dt; G.now = now; if (mode === null) idle += dt; else idle = 0;
+    Snd.hush = !act && !inView(-.4);
     for (let i = 0; i < seq.length; i++) if (seq[i].at <= now) { const s = seq.splice(i--, 1)[0]; s.f(); }
     if (mode === 'pan' && P.a && P.a.panned && now - P.a.still > .28 && P.a.dir && (!open || deco)) hold = P.a.dir; if (spinV) { girl.turn += spinV * dt; spinV *= Math.exp(-3.2 * dt); if (Math.abs(spinV) < .05) spinV = 0; } if (dragPan) camX = lim(camX + dragPan * 1.6 * dt);
     if (mode === 'press' && P.a && P.a.part && !open && !deco && !pf && now - P.a.t > .34) liftUp(P.a); liftTick(dt); ownTick(dt); // hold her: up she goes
@@ -551,22 +566,18 @@
     if (ride) { const r = ride, x = Math.sin(r.t * 1.1) * .55; r.t += dt; r.e.h.position.x = clamp(r.x0 + x, -3.2, 3.2); r.e.to.x = r.e.h.position.x; r.e.roll = x; girl.pos.x = r.e.h.getWorldPosition(tmp).x + r.gx; girl.pos.y = r.y + Math.abs(Math.sin(r.t * 9)) * .012; if (Math.floor(r.t * 3) !== r.n) { r.n = Math.floor(r.t * 3); Snd.tone(160, .08, 'square', .03); } if (r.t > 5.7) { r.e.to.x = r.e.q.x; ride = null; busyWith = null; standUp(() => girl.do('cheer', 1000)); } }
     if (slideT) { const s = slideT; s.t = Math.min(1, s.t + dt * 1.15); const v = s.t * s.t, q = s.e.h.localToWorld(V(lerp(-.42, .95, v), 1.12 * Math.pow(1 - v, 1.25) + .12, 0)); girl.pos.set(q.x, q.y - .60, q.z); if (s.t >= 1) { slideT = null; busyWith = null; burst(q, 12); standUp(() => girl.do('cheer', 1000)); } }
     if (girl.act && girl.act.o.mat) girl.act.o.mat.press = clamp(1 - girl.lift / .12);
-    // you look somewhere else: she walks after you, also while you are still swiping. She never waits in front of things to press
-    if (!act && !busyWith && !tween && !dizzy() && (!girl.goal || girl.goal.fol) && (mode === null || mode === 'pan') && girl.pos.y < .05 && !(own && girl.goal)) {
-      const hw2 = halfW(girl.pos.z), rest = mode === null && !camV, out = x => Math.abs(x - camX) > hw2 - .25;
-      if (girl.goal ? out(girl.goal.x) : !follow && out(girl.pos.x)) {
-        if (!waited) { waited = true; moveAt = now + (girl.goal ? .2 : .35); }
-        if (now > moveAt && (rest || Math.abs(HO.roomAt(camX) - HO.roomAt(girl.pos.x)) < 3)) { waited = false; const sd = Math.sign(camX - girl.pos.x); NAV.build(X0 + .1, X1); const f = FREE.filter(p => Math.abs(p[0] - camX) < hw2 - .3 && !NAV.hit(p[0], p[1])), t = f.sort((a, b) => (Math.abs(a[0] - girl.pos.x) - Math.abs(b[0] - girl.pos.x)))[0] || NAV.free(lim(camX - sd * Math.max(0, hw2 - .6)), .85) || [camX, .85]; go(t[0], t[1], () => girl.do('wave', 1300), { yaw: 0, fol: 1 }); follow = false; } }
-      else if (girl.goal || !rest) waited = false;
-      else { waited = false; if (!own && now - lastUse > 2.6 && idle > 2.4 && !girl.busy && !FREE.some(p => Math.hypot(p[0] - girl.pos.x, p[1] - girl.pos.z) < .3)) { NAV.build(X0 + .1, X1); const f = FREE.filter(p => Math.abs(p[0] - camX) < hw2 - .25 && !NAV.hit(p[0], p[1])).sort((a, b) => Math.abs(a[0] - girl.pos.x) - Math.abs(b[0] - girl.pos.x))[0]; if (f) { go(f[0], f[1], null, { yaw: 0, quiet: 1 }); lastUse = now; } } }
-      if (idle > 3 && !own && !girl.busy && !girl.goal && Math.random() < dt * .10) { const n = pick(['curl', 'wave', 'cheer', 'sway', 'hair', 'hair']); girl.do(n === 'hair' && !(girl.soft && girl.soft.hair) ? 'sway' : n, n === 'hair' ? 2600 : 1300, { side: pick([-1, 1]) }); }
+    // she never waits in front of things to press
+    if (!act && !own && !busyWith && !tween && !dizzy() && !girl.goal && mode === null && girl.pos.y < .05 && now > still) {
+      if (now - lastUse > 2.6 && idle > 2.4 && !girl.busy && !FREE.some(p => Math.hypot(p[0] - girl.pos.x, p[1] - girl.pos.z) < .3)) { NAV.build(X0 + .1, X1); const rm = HO.roomAt(girl.pos.x), f = FREE.filter(p => HO.roomAt(p[0]) === rm && !NAV.hit(p[0], p[1])).sort((a, b) => Math.abs(a[0] - girl.pos.x) - Math.abs(b[0] - girl.pos.x))[0]; if (f) { go(f[0], f[1], null, { yaw: 0, quiet: 1 }); lastUse = now; } }
+      if (idle > 3 && !girl.busy && !girl.goal && Math.random() < dt * .10) { const n = pick(['curl', 'sway', 'hair', 'hair']); girl.do(n === 'hair' && !(girl.soft && girl.soft.hair) ? 'sway' : n, n === 'hair' ? 2600 : 1300, { side: pick([-1, 1]) }); }
     }
     if (open && open !== 'deco' && VW.on && VW.foc) { VW.on.x = girl.pos.x + VW.foc[0]; VW.on.z = girl.pos.z + VW.foc[2]; }
     if (girl.vel > .5) { const ph = Math.floor(girl.phase / PI + .5); if (ph !== stepPh) { stepPh = ph; Snd.step(); } }
     if (flyT) { flyT += dt; const f = flyT, k = smooth(0, 1.6, f), out = smooth(7.5, 9, f); fly.position.set(lerp(lerp(flyFrom.x, girl.pos.x + Math.sin(f * 1.4) * .62, k), flyFrom.x, out), lerp(lerp(flyFrom.y, 1.95 + Math.sin(f * 2.3) * .14, k), flyFrom.y, out), lerp(lerp(flyFrom.z, girl.pos.z + Math.cos(f * 1.4) * .5 + .15, k), flyFrom.z, out)); fly.rotation.y = Math.sin(f * 1.4) * 1.2; wings.forEach((w, i) => { w.rotation.z = (i ? -1 : 1) * (.2 + Math.abs(Math.sin(f * 13)) * 1.1); }); if (f > 9) { flyT = 0; fly.visible = false; } }
     // eyes: on the thing in your hand, the butterfly, your finger, or you
-    const look = act && act.see ? act.see : carry ? carry.t.obj.position : flyT > .6 ? fly.position : now - seeT < 1.6 ? see : cam.position; girl.lookAt = (girl.lookAt || V(0, 1.4, 5)).lerp(look, 1 - Math.exp(-9 * dt));
+    const look = act && act.see ? act.see : carry ? carry.t.obj.position : flyT > .6 ? fly.position : now - seeT < 1.6 ? see : own && own.at ? own.at : cam.position; girl.lookAt = (girl.lookAt || V(0, 1.4, 5)).lerp(look, 1 - Math.exp(-9 * dt));
     if (act) act.tick(dt); aside(dt); poofs(dt); girl.update(dt); HO.tick(dt, now, G.camAt || camX, halfW(-2)); toys(dt); bagTick(dt); band(dt); tickParts(dt); camera(dt); girl.group.updateMatrixWorld(true); if (act && act.after) act.after(dt); if (!act && G.life) G.life.step(dt); if (G.phys) G.phys(dt); if (Math.abs((save.x || 0) - girl.pos.x) > 1.5) { save.x = +girl.pos.x.toFixed(1); keep(); }
+    Snd.hush = false;
   }
   // the picture, and her reflection when the tall mirror is in view
   let liteMir = false; // on a slow device only she is reflected, not the room

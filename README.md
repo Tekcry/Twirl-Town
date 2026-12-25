@@ -139,10 +139,10 @@ At bedtime she sits on the edge, swings her legs up and lies down (the bunk bed 
 
 Water, towel and blanket are simulated (`3d/phys.js`): drops run down her, bath water makes waves, cloth drapes over her body. Her hands hold the tools and turn the taps. After a shower or bath the child picks her pyjamas, and she keeps them on until she is dressed from the wardrobe. In the morning her thoughts lead the way: breakfast (only breakfasts are on the bench), teeth, then clothes.
 
-Left alone she keeps herself busy: she wanders, sits, dances, plays with toys and pets and uses what is around her, until the child chooses something. Hold her and she is lifted up and can be carried to any room and put down, on a seat or the trampoline too.
+Left alone she keeps herself busy in the room she is in: she wanders, sits, dances, plays with toys and pets and uses what is around her, until the child chooses something. The camera moves freely without her. Hold her and she is lifted up and can be carried to any room and put down, on a seat or the trampoline too: she stays still for a few seconds, then finds something to do close by.
 
 The bath has a duck, a boat, a squirting whale and a ball: tap one, carry it about, or give it to her to play with. After washing her hair she combs it with her fingers and does it again the way it was.
 
 Hair, skirts, capes and scarves hang on small chains that swing and rest on her body, and every finger has its own joints that close around whatever she really holds or touches (`3d/soft.js`). She crouches to pick toys up with both hands. After breakfast she always wants her toothbrush.
 
-She finds her own way around furniture and walls (`3d/nav.js`), follows the view at a walk or a light jog, and only arrives in a cloud - dizzy for a moment - from more than two rooms away or when the way is blocked. One press on a thing starts one task, never a menu: the bed starts the bedtime routine (shower, teeth, bed), the basin is for teeth, the soap pump for hands, the bathroom mirror for her face, and the playroom has a microphone and a camera.
+She finds her own way around furniture and walls (`3d/nav.js`), comes at a walk or a light jog when something is pressed, and only arrives in a cloud - dizzy for a moment - from more than two rooms away or when the way is blocked. One press on a thing starts one task, never a menu: the bed starts the bedtime routine (shower, teeth, bed), the basin is for teeth, the soap pump for hands, the bathroom mirror for her face, and the playroom has a microphone and a camera.
