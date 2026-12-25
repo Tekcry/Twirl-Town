@@ -1,5 +1,5 @@
 /* Twirl Town 3D service worker: keeps only this folder for offline play. The main game's cache is never touched. */
-const CACHE = 'twirl3d-v3';
+const CACHE = 'twirl3d-v4';
 const FILES = ['./', 'index.html', 'three.min.js', 'kit.js', 'items.js', 'clothes.js', 'girl.js', 'furniture.js', 'fixtures.js', 'props.js', 'house.js', 'main.js', 'play.js', 'book.js', 'games.js'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => n.startsWith('twirl3d-') && n !== CACHE).map(n => caches.delete(n)))).then(() => self.clients.claim())));

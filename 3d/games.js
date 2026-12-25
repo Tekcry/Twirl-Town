@@ -23,9 +23,9 @@
     kitchen: () => { const I = G.thing('island'), c = I.localToWorld(V(K.ST.sink, .80, .02)); return { o: I, tap: I.tap, water: I.water, c, stand: V(c.x, 0, -1.40) }; },
     bath: () => { const I = G.thing('basin'), c = I.localToWorld(V(0, .80, 0)); return { o: I, tap: I.tap, water: I.water, c, stand: V(c.x, 0, -1.35) }; },
   };
-  const ISL = 2 * HW - .35, inBack = (x, w) => girl.pos.z < -1.05 && Math.abs(girl.pos.x - x) < w;
+  const ISL = K.HOUSE.KITCHEN * HW - .35, BAS = K.HOUSE.BATH * HW + 1.15, inBack = (x, w) => girl.pos.z < -1.05 && Math.abs(girl.pos.x - x) < w;
   const behind = (P, x) => { const s = near([ISL - 2.12, ISL + 2.23]); if (P.back || inBack(ISL, 2.3)) { P.back = 1; P.leave = P.leave || [[s, -1.35], [s, .55]]; return P.go([[x, -1.40]]); } P.back = 1; P.leave = [[s, -1.35], [s, .55]]; return P.go([[s, .2], [s, -1.35], [x, -1.40]]); };
-  const basinIn = P => { if (P.back) return; const s = near([3 * HW - .42, 3 * HW + 1.72]); P.back = 1; P.leave = [[s, -1.35], [s, .55]]; return P.go(inBack(3 * HW + .75, 1.2) ? [[3 * HW + .75, -1.35]] : [[s, .2], [s, -1.35], [3 * HW + .75, -1.35]]); };
+  const basinIn = P => { if (P.back) return; const s = near([BAS - 1.10, BAS + .97]); P.back = 1; P.leave = [[s, -1.35], [s, .55]]; return P.go(inBack(BAS, 1.2) ? [[BAS, -1.35]] : [[s, .2], [s, -1.35], [BAS, -1.35]]); };
   const seeSink = (P, S, o) => P.look(V(S.c.x + .04, 1.10, S.c.z - .05), .98, 1.18, Object.assign({ el: .30, tray: false, pad: 40 }, o));
   const spout = (S, y = .06) => () => S.tap.localToWorld(V(0, y, S.tap.R));
   // the water comes and goes by itself
@@ -63,22 +63,42 @@
     }, off: P => { girl.grin = 0; girl.U.uFoam.value = 0; girl.U.uDirt.value.fill(0); if (P.S) shut(P.S); }
   };
 
-  /* ---------- bath time ---------- */
+  /* ---------- a bath or a shower: soap the mud off, shampoo, rinse, dry ---------- */
+  const swim = P => P.wear({ dress: /^swim/.test(G.L.outfit.dress || '') ? G.L.outfit.dress : 'swim_classic_0' }, /long|wavy|mermaid|curlylong|lob|half/.test(G.L.hair.style) ? 'bun' : null);
+  async function sponge(P) {
+    const AT = [['head', .20, .22, .27], ['chest', .04, .04, .155], ['armR', -.02, -.12, .055]], spots = AT.map(([b, x, y, z]) => { const m = K.PROP.mud(); m.position.set(x, y, z); if (b === 'head') { const f = K.faceAt(x, y - .36); m.position.set(f.p.x, f.p.y + .36, f.p.z + .004); m.lookAt(m.position.clone().add(f.n)); } m.sz = 1.15; P.junk.push(m); girl.B[b].add(m); return m; });
+    const suds = foam(P, [['head', .17, .25, .30], ['chest', .05, .04, .17], ['armR', -.02, -.12, .07]], 6, .075, .85); P.mud = spots; await P.wait(.05); const t = P.tool('puff');
+    await P.rubMany(t, spots.map(m => () => m.getWorldPosition(V())), { r: .13, per: .45, each: (i, l) => { spots[i].scale.setScalar(Math.max(.001, spots[i].sz * l)); suds.L.slice(i * 6, i * 6 + 6).forEach(o => o.scale.setScalar(Math.max(.001, o.sz * (1 - l)))); if (Math.random() < .4) { Snd.scrub(); G.emit('bub', spots[i].getWorldPosition(V()), 1, { up: .6 }); } }, done: (i, at) => { G.burst(at, 8, .8, .05); Snd.good(); } }); P.finish(t); return suds;
+  }
+  async function shampoo(P) {
+    const hair = () => bone('head', 0, .74, .12), cap = foam(P, [['head', 0, .70, .10]], 16, .30, 1.7); cap.L.forEach((o, i) => { const a = i * 2.4, r = Math.sqrt((i + .5) / 16), th = r * 1.05; o.position.set(sin(a) * sin(th) * .42, .36 + Math.cos(th) * .43, Math.cos(a) * sin(th) * .40); }); const t = P.tool('shampoo', { tip: [0, .15] }); await P.pick([t], { goal: hair }); await P.auto(t, hair, .5, { rz: 1.9, show: p => cap.set(p * .4) }); await P.rub(null, hair, 1.1, { r: .3, show: p => cap.set(.4 + p * .6), fx: at => { if (Math.random() < .3) { Snd.scrub(); G.emit('bub', at, 1, { up: .7 }); } } }); return cap;
+  }
+  async function dryOff(P) {
+    const wet = [['head', .20, .28, .28], ['head', -.16, .50, .33], ['chest', 0, .06, .15], ['armL', .02, -.12, .05]].map(([b, x, y, z]) => P.add(K.mk(a => a(K.ball(.022, .030, .014, 10), '#8fdcff'), '#fff', '#fff', { shadow: false }), V(x, y, z), 1, girl.B[b])), t = P.tool('towel', { s: 1.1 }); await P.rubMany(t, wet.map(m => () => m.getWorldPosition(V())), { r: .20, per: .26, each: (i, l) => { wet[i].scale.setScalar(Math.max(.001, l)); if (Math.random() < .2) Snd.scrub(); }, done: () => Snd.pop() }); P.finish(t); P.wear(null); did('bath'); girl.poser = null; girl.do('cheer', 1200); G.burst(G.pal(), 26, 1.8);
+  }
+  // all clean: now her teeth, if they still need it
+  const thenTeeth = P => { if (since('teeth') > 10) P.next = () => G.start('teeth'); };
   A.bath = {
     run: async P => {
-      const B = P.B = G.thing('bathtub'), c = B.getWorldPosition(V()), top = y => V(c.x, y, c.z + .1); P.leave = null; P.dots(6, 0); B.tap.stream.on = 1; let full = 0; P.tween(3.2, k => { B.level = k * .95; if (Math.random() < .08) Snd.water(); }, 0).then(() => { full = 1; B.tap.stream.on = 0; }).catch(() => 0); const lk = P.look(V(c.x + .26, .86, c.z + .2), 2.2, 1.6, { el: .28 }); girl.busyHands = true; girl.apply(); await P.go([[c.x + 1.28, -.45]]); girl.turn = -.5; await lk;
-      const bubs = foam(P, [[B, 0, 0, 0]], 34, 1); bubs.L.forEach((o, i) => { const a = i * 2.4, r = Math.sqrt((i + .5) / 34); o.position.set(sin(a) * r * .74, .50 + (i % 3) * .015, Math.cos(a) * r * .33); o.sz = rnd(1.0, 1.9); }); let t = P.tool('bubblebath', { tip: [0, .15] }); await P.pick([t], { goal: () => top(.7) }); await P.auto(t, () => top(.86), .9, { rz: 1.9, show: p => bubs.set(p), fx: at => { G.emit('drop', at, 1, { sp: .05, up: 0, g: 5, c: '#b79bff', s: [.02, .035], r: .01 }); } }); while (!full) await P.wait(.1); P.dots(6, 1);
+      const B = P.B = G.thing('bathtub'), c = B.getWorldPosition(V()), top = y => V(c.x, y, c.z + .1); P.leave = null; P.dots(5, 0); B.tap.stream.on = 1; let full = 0; P.tween(3.2, k => { B.level = k * .95; if (Math.random() < .08) Snd.water(); }, 0).then(() => { full = 1; B.tap.stream.on = 0; }).catch(() => 0); const lk = P.look(V(c.x + .26, .86, c.z + .2), 2.2, 1.6, { el: .28 }); girl.busyHands = true; girl.apply(); await P.go([[c.x + 1.28, -.45]]); girl.turn = -.5; await lk;
+      const bubs = foam(P, [[B, 0, 0, 0]], 34, 1); bubs.L.forEach((o, i) => { const a = i * 2.4, r = Math.sqrt((i + .5) / 34); o.position.set(sin(a) * r * .74, .50 + (i % 3) * .015, Math.cos(a) * r * .33); o.sz = rnd(1.0, 1.9); }); let t = P.tool('bubblebath', { tip: [0, .15] }); await P.pick([t], { goal: () => top(.7) }); await P.auto(t, () => top(.86), .9, { rz: 1.9, show: p => bubs.set(p), fx: at => { G.emit('drop', at, 1, { sp: .05, up: 0, g: 5, c: '#b79bff', s: [.02, .035], r: .01 }); } }); while (!full) await P.wait(.1); P.dots(5, 1);
       // in she goes
-      P.wear({ dress: /^swim/.test(G.L.outfit.dress || '') ? G.L.outfit.dress : 'swim_classic_0' }, /long|wavy|mermaid|curlylong|lob|half/.test(G.L.hair.style) ? 'bun' : null); await P.wait(.3); await P.hop(V(c.x, -.29, c.z), .7); girl.poser = null; pose(P, 'tub'); for (let i = 0; i < 3; i++) splash(V(c.x + rnd(-.5, .5), .6, c.z + .3), 8); Snd.water(); girl.do('giggle', 900); const duck = P.add(K.PROP.duck(), V(c.x - .55, .56, c.z + .12), .8); P.every = (dt, tt) => { duck.position.y = .555 + sin(tt * 2) * .012; duck.rotation.z = sin(tt * 1.6) * .1; duck.rotation.y = .5 + sin(tt * .5) * .5; }; girl.follow = .5;
-      const AT = [['head', .20, .22, .27], ['chest', .04, .04, .155], ['armR', -.02, -.12, .055]], spots = AT.map(([b, x, y, z]) => { const m = K.PROP.mud(); m.position.set(x, y, z); if (b === 'head') { const f = K.faceAt(x, y - .36); m.position.set(f.p.x, f.p.y + .36, f.p.z + .004); m.lookAt(m.position.clone().add(f.n)); } m.sz = 1.15; P.junk.push(m); girl.B[b].add(m); return m; });
-      await P.look(V(c.x, 1.0, c.z + .1), 1.25, 1.35, { el: .16 }); const suds = foam(P, [['head', .17, .25, .30], ['chest', .05, .04, .17], ['armR', -.02, -.12, .07]], 6, .075, .85); t = P.tool('puff'); await P.rubMany(t, spots.map(m => () => m.getWorldPosition(V())), { r: .13, per: .45, each: (i, l) => { spots[i].scale.setScalar(Math.max(.001, spots[i].sz * l)); suds.L.slice(i * 6, i * 6 + 6).forEach(o => o.scale.setScalar(Math.max(.001, o.sz * (1 - l)))); if (Math.random() < .4) { Snd.scrub(); G.emit('bub', spots[i].getWorldPosition(V()), 1, { up: .6 }); } }, done: (i, at) => { G.burst(at, 8, .8, .05); Snd.good(); } }); P.finish(t); P.dots(6, 2);
-      // shampoo, rub it in, rinse it all off
-      const hair = () => bone('head', 0, .74, .12), cap = foam(P, [['head', 0, .70, .10]], 16, .30, 1.7); cap.L.forEach((o, i) => { const a = i * 2.4, r = Math.sqrt((i + .5) / 16); const th = r * 1.05; o.position.set(sin(a) * sin(th) * .42, .36 + Math.cos(th) * .43, Math.cos(a) * sin(th) * .40); }); t = P.tool('shampoo', { tip: [0, .15] }); await P.pick([t], { goal: hair }); await P.auto(t, hair, .5, { rz: 1.9, show: p => cap.set(p * .4) }); await P.rub(null, hair, 1.1, { r: .3, show: p => cap.set(.4 + p * .6), fx: at => { if (Math.random() < .3) { Snd.scrub(); G.emit('bub', at, 1, { up: .7 }); } } }); P.dots(6, 3);
-      t = P.tool('shower', { tip: [0, .06], tilt: 2.3, rest: .3 }); await P.rub(t, () => bone('head', 0, .80, .15), 1.5, { r: .38, near: { rz: 2.6 }, show: p => { cap.set(1 - p); suds.set(1 - p * 1.2); }, fx: at => { G.emit('drop', at, 2, { sp: .25, up: 0, g: 6, s: [.02, .035], r: .06 }); if (Math.random() < .3) Snd.water(); girl.face.shut = 1; }, on: (dt, mv) => Math.max(mv, .014) }); P.finish(t); suds.set(0); P.dots(6, 4);
+      swim(P); await P.wait(.3); await P.hop(V(c.x, -.29, c.z), .7); girl.poser = null; pose(P, 'tub'); for (let i = 0; i < 3; i++) splash(V(c.x + rnd(-.5, .5), .6, c.z + .3), 8); Snd.water(); girl.do('giggle', 900); const duck = P.add(K.PROP.duck(), V(c.x - .55, .56, c.z + .12), .8); P.every = (dt, tt) => { duck.position.y = .555 + sin(tt * 2) * .012; duck.rotation.z = sin(tt * 1.6) * .1; duck.rotation.y = .5 + sin(tt * .5) * .5; }; girl.follow = .5;
+      await P.look(V(c.x, 1.0, c.z + .1), 1.25, 1.35, { el: .16 }); const suds = await sponge(P); P.dots(5, 2); const cap = await shampoo(P); P.dots(5, 3);
+      t = P.tool('shower', { tip: [0, .06], tilt: 2.3, rest: .3 }); await P.rub(t, () => bone('head', 0, .80, .15), 1.5, { r: .38, near: { rz: 2.6 }, show: p => { cap.set(1 - p); suds.set(1 - p * 1.2); }, fx: at => { G.emit('drop', at, 2, { sp: .25, up: 0, g: 6, s: [.02, .035], r: .06 }); if (Math.random() < .3) Snd.water(); girl.face.shut = 1; }, on: (dt, mv) => Math.max(mv, .014) }); P.finish(t); suds.set(0); P.dots(5, 4);
       // out she hops while the water runs away
-      P.every = null; P.tween(1.6, k => { B.level = .95 * (1 - k); bubs.set(1 - k); duck.position.y = .555 - k * .2; }, 0).then(() => P.fadeOut(duck)).catch(() => 0); Snd.water(); girl.poser = null; await P.hop(V(c.x + .55, 0, -.35), .6); pose(P, 'calm'); await P.look(() => V(girl.pos.x, 1.08, girl.pos.z), 1.0, 2.25, { el: .1, t: .4 }); const wet = [['head', .20, .28, .28], ['head', -.16, .50, .33], ['chest', 0, .06, .15], ['armL', .02, -.12, .05]].map(([b, x, y, z]) => P.add(K.mk(a => a(K.ball(.022, .030, .014, 10), '#8fdcff'), '#fff', '#fff', { shadow: false }), V(x, y, z), 1, girl.B[b]));
-      t = P.tool('towel', { s: 1.1 }); await P.rubMany(t, wet.map(m => () => m.getWorldPosition(V())), { r: .20, per: .26, each: (i, l) => { wet[i].scale.setScalar(Math.max(.001, l)); if (Math.random() < .2) Snd.scrub(); }, done: () => Snd.pop() }); P.finish(t); P.dots(6, 6); P.wear(null); did('bath'); girl.poser = null; girl.do('cheer', 1200); G.burst(G.pal(), 26, 1.8); await P.recap(['🫧', '🧽', '🧴', '🚿', '🧖‍♀️', '👗']);
+      P.every = null; P.tween(1.6, k => { B.level = .95 * (1 - k); bubs.set(1 - k); duck.position.y = .555 - k * .2; }, 0).then(() => P.fadeOut(duck)).catch(() => 0); Snd.water(); girl.poser = null; await P.hop(V(c.x + .55, 0, -.35), .6); pose(P, 'calm'); await P.look(() => V(girl.pos.x, 1.08, girl.pos.z), 1.0, 2.25, { el: .1, t: .4 }); await dryOff(P); P.dots(5, 5); thenTeeth(P); await P.recap(['🫧', '🧽', '🧴', '🚿', '🧖‍♀️', '👗']);
     }, off: P => { const B = P.B; if (B) { B.level = 0; B.tap.stream.on = 0; B.plug.visible = false; } if (girl.pos.y < -.05) girl.pos.set(girl.pos.x + .5, 0, -.3); }
+  };
+  A.shower = {
+    run: async P => {
+      const B = P.B = G.thing('shower'), c = B.getWorldPosition(V()); P.dots(4, 0); girl.busyHands = true; girl.apply(); const lk = P.look(V(c.x, 1.22, c.z), 1.5, 2.5, { el: .10 }); await P.go([[c.x, -.42]]); swim(P); await P.go([[c.x, c.z + .06]], 0); girl.turn = 0; await lk; pose(P, 'calm');
+      // the water starts by itself and gets her wet
+      B.on = 1; P.every = () => { if (B.on && Math.random() < .5) G.emit('drop', bone('head', rnd(-.25, .25), .78, .1), 1, { sp: .5, up: .5, g: 5, s: [.014, .026], r: .1 }); if (B.on && Math.random() < .03) Snd.water(); }; Snd.water(); girl.do('giggle', 900); await P.wait(.8); B.on = 0;
+      await P.look(V(c.x, 1.22, c.z + .1), 1.2, 1.55, { el: .10 }); const suds = await sponge(P); P.dots(4, 1); const cap = await shampoo(P); P.dots(4, 2);
+      B.on = 1; P.face = F => { F.shut = 1; F.happy = 1; F.smile = 1; }; Snd.water(); await P.tween(1.5, k => { cap.set(1 - k * 1.1); suds.set(1 - k * 1.3); }, 0); P.face = null; B.on = 0; P.every = null; P.good(bone('head', 0, .4, .3)); P.dots(4, 3); girl.poser = null;
+      await P.go([[c.x, -.30]], 0); pose(P, 'calm'); await P.look(() => V(girl.pos.x, 1.08, girl.pos.z), 1.0, 2.25, { el: .1, t: .4 }); await dryOff(P); P.dots(4, 4); thenTeeth(P); await P.recap(['🚿', '🧽', '🧴', '💦', '🧖‍♀️', '👗']);
+    }, off: P => { if (P.B) P.B.on = 0; if (girl.pos.z < -.6) girl.pos.z = -.3; }
   };
 
   /* ---------- going to the toilet ---------- */
@@ -223,7 +243,7 @@
   };
   const LENG = { pizza: 7, pancakes: 5, spaghetti: 6, salad: 5, smoothie: 5, toastie: 6, cookies: 5, cupcakes: 6 };
   A.cook = {
-    run: async (P, m) => { G.thing('island').book.want = 0; P.N = LENG[m]; const d = i => P.dots(P.N, i); d(0); girl.busyHands = true; girl.apply(); G.look(2 * HW - .35, 1.15, -.86, 1.9, 1.7, { el: .2 }); const pics = await R[m](P, d); P.dots(P.N, P.N); pose(P, 'counter'); G.look(girl.pos.x, 1.3, girl.pos.z, 1.2, 1.4, {}); girl.do('cheer', 1200); await P.recap(pics); },
+    run: async (P, m) => { G.thing('island').book.want = 0; P.N = LENG[m]; const d = i => P.dots(P.N, i); d(0); girl.busyHands = true; girl.apply(); G.look(ISL, 1.15, -.86, 1.9, 1.7, { el: .2 }); const pics = await R[m](P, d); P.dots(P.N, P.N); pose(P, 'counter'); G.look(girl.pos.x, 1.3, girl.pos.z, 1.2, 1.4, {}); girl.do('cheer', 1200); await P.recap(pics); },
     off: P => { const I = G.thing('island'); flame(); I.book.want = 1; I.hot = 0; I.oven.open = 0; if (P.S) shut(P.S); if (P.O) P.O.heat = .25; const B = G.thing('blender'); B.lid.position.set(0, .42, 0); B.lid.rotation.set(0, 0, 0); B.lid.quaternion.identity(); B.jar.visible = true; B.mix.scale.y = .001; if (P.bx) B.position.x = P.bx; G.thing('toaster').lever.position.y = .19; }
   };
 

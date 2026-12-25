@@ -123,13 +123,30 @@
       o = over(o, li, fill(min(length(vec2(abs(m.x) - w, m.y - cv * .55)) - .0052, 1.)));
       if (uGrin > .01) { // big toothy grin for brushing
         o = mix(o, vec4(o.rgb, 0.), step(length((p - vec2(0., -.19)) / vec2(.13, .09)), 1.));
-        vec2 g = p - vec2(0., -.196); float gw = .108, gh = .052 * uGrin; g.y -= .022 * (g.x * g.x / (gw * gw) - .5); vec2 q2 = abs(g) - vec2(gw, gh) + .034; float db = length(max(q2, 0.)) + min(max(q2.x, q2.y), 0.) - .034;
-        float cx = clamp(floor((g.x + gw) / (2. * gw) * 4.), 0., 3.); int ti = int(cx) + (g.y > 0. ? 0 : 4); float dirt = uDirt[ti];
-        vec2 tl = vec2(fract((g.x + gw) / (2. * gw) * 4.) - .5, abs(g.y) / gh - .5); vec3 tc = mix(vec3(1.), vec3(.93, .78, .36), dirt * .75);
-        float bl = min(length(tl - vec2(.18, .22)) - .17, min(length((tl - vec2(-.2, -.1)) * vec2(1., 1.4)) - .15, length(tl - vec2(.05, -.28)) - .10)); tc = mix(tc, vec3(.50, .30, .12), smoothstep(.02, -.03, bl) * dirt);
-        tc = mix(tc, vec3(.80, .84, .93), smoothstep(.40, .5, abs(tl.x)) * .7); tc = mix(tc, vec3(.72, .76, .88), fill(abs(g.y) - .0022));
-        float sp = smoothstep(.06, .0, length(tl - vec2(-.18, .15))) * (1. - dirt); tc = mix(tc, vec3(1.), sp);
-        o = over(o, tc, fill(db)); o = over(o, vec3(.55, .16, .22), fill(abs(db) - .0055));
+        // an open smile: lips, gums, two curved rows of rounded teeth and a dark gap between them
+        vec2 g = p - vec2(0., -.196); float gw = .116, u = g.x / gw, u2 = min(u * u, 1.), ax = abs(g.x);
+        float yT = mix(.004, .031, uGrin) + .017 * u2; vec2 er = vec2(.121, .012 + .084 * uGrin), eq = vec2(g.x, g.y - .032) / er; float el = length(eq), eb = (el - 1.) * el / max(length(eq / er), .5), et = (g.y - yT) * (1. - .04 * u2);
+        vec2 eR = vec2(et, eb) + .013; float db = length(max(eR, 0.)) + min(max(eR.x, eR.y), 0.) - .013, bite = -.0135 + .026 * u2;
+        float cx = clamp((g.x + .108) / .216 * 4. - .5, 0., 3.); int c0 = int(cx), c1 = min(c0 + 1, 3); float f01 = fract(cx); bool upr = g.y > bite - .002; int row = upr ? 0 : 4; float dirt = mix(uDirt[c0 + row], uDirt[c1 + row], f01);
+        // which tooth: big front ones, smaller to the sides
+        float a0, a1, tl2; if (upr) { a0 = ax < .0355 ? 0. : ax < .0640 ? .0355 : ax < .0890 ? .0640 : .0890; a1 = ax < .0355 ? .0355 : ax < .0640 ? .0640 : ax < .0890 ? .0890 : .110; tl2 = ax < .0355 ? 0. : ax < .0640 ? .0034 : ax < .0890 ? .0010 : .0030; }
+        else { a0 = ax < .0245 ? 0. : ax < .0480 ? .0245 : ax < .0710 ? .0480 : .0710; a1 = ax < .0245 ? .0245 : ax < .0480 ? .0480 : ax < .0710 ? .0710 : .093; tl2 = ax < .0245 ? .0014 : ax < .0710 ? 0. : .0020; }
+        float hw = (a1 - a0) * .5, lx = ax - (a0 + a1) * .5, gumY = upr ? yT - .0075 : -.0500 + .034 * u2, edgeY = upr ? bite + .0010 + tl2 : bite - .0022 - tl2;
+        float ty = (gumY + edgeY) * .5, hh = abs(gumY - edgeY) * .5, rr = min(hw * .62, hh * .7); vec2 tq = abs(vec2(lx, g.y - ty)) - vec2(hw - .0006, hh) + rr; float dt2 = length(max(tq, 0.)) + min(max(tq.x, tq.y), 0.) - rr;
+        vec3 tc = mix(vec3(.55, .16, .22), vec3(.36, .07, .13), smoothstep(.02, .0, abs(g.y - bite))); // inside of the mouth
+        float gumD = upr ? gumY - .0065 - g.y : g.y - gumY - .0055; vec3 gum = mix(vec3(.93, .50, .56), vec3(.80, .34, .42), smoothstep(-.012, .0, gumD)); tc = mix(tc, gum, fill(gumD));
+        // enamel: soft white, warmer at the gum, a cool shade round the edges and towards the cheeks
+        float inn = clamp(-dt2 / max(rr, .004), 0., 1.), toGum = clamp(upr ? (g.y - edgeY) / (gumY - edgeY) : (edgeY - g.y) / (edgeY - gumY), 0., 1.);
+        vec3 en = mix(vec3(1., 1., .995), vec3(1., .965, .90), toGum * .7); en = mix(en * vec3(.80, .83, .92), en, smoothstep(0., .75, inn)); en *= mix(1., .80, u2 * u2); if (!upr) en *= .95;
+        // plaque: yellow by the gums and between the teeth, a few soft crumbs
+        float wav = .5 + .5 * sin(g.x * 173. + sin(g.y * 140.) * 1.6), pl = clamp(toGum * 1.25 - .28 + wav * .34 + (1. - inn) * .30, 0., 1.);
+        en = mix(en, en * vec3(1., .90, .58), dirt * .62); en = mix(en, vec3(.80, .62, .24), dirt * pl * .62);
+        tc = mix(tc, en, fill(dt2));
+        tc = mix(tc, vec3(1.), (1. - smoothstep(-.02, .05, max((abs(lx + hw * .34 * sd) - hw * .15) * 9., abs(toGum - .50) - .22))) * (1. - dirt) * .95 * step(dt2, 0.));
+        float cr = 1.; for (int k = 0; k < 7; k++) { float n = float(k); vec2 cc = vec2(-.082 + n * .0268, (k % 2 == 0 ? .013 : -.026) + .006 * sin(n * 2.3)); cc.y += .016 * cc.x * cc.x / (gw * gw); vec2 cd = g - cc; float an = n * 1.7; cd = vec2(cos(an) * cd.x + sin(an) * cd.y, cos(an) * cd.y - sin(an) * cd.x); float d1 = length(cd * vec2(1., 1.7)) - (.0052 + .0022 * fract(n * .61)) * smoothstep(.05, .7, dirt); if (d1 < cr) { cr = d1; } }
+        float gr = step(.5, fract((g.x + .0954) / .0536)); tc = mix(tc, mix(vec3(.43, .24, .12), vec3(.36, .58, .22), gr), fill(cr) * step(.06, dirt));
+        tc *= mix(.62, 1., smoothstep(0., .016, yT - g.y)); // the top lip's shadow
+        o = over(o, tc, fill(db)); o = over(o, mix(uLip, vec3(.93, .52, .55), .55), fill(abs(db - .0022) - .0040)); o = over(o, vec3(.60, .24, .28), fill(abs(db - .0064) - .0012));
         float fo = 1.; for (int k = 0; k < 14; k++) { float a = float(k) * 2.4, rr = sqrt(float(k) / 14.); vec2 c2 = vec2(cos(a) * .118, sin(a) * .068) * rr; fo = min(fo, length(g - c2) - (.018 + .012 * fract(float(k) * .61)) * smoothstep(float(k) / 14. - .15, float(k) / 14. + .15, uFoam)); }
         o = over(o, mix(vec3(1.), vec3(.80, .90, 1.), smoothstep(-.012, .0, fo)), fill(fo) * step(.01, uFoam));
       }
