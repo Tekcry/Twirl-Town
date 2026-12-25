@@ -3,7 +3,7 @@
 'use strict';
 (function () {
   const G = window.G3, K = window.K3, { clamp, lerp, smooth, damp, rnd } = K, { Vector3, Quaternion } = THREE, PI = Math.PI, TAU = PI * 2, V = G.V, Snd = G.Snd, $ = s => document.querySelector(s), QUIT = { quit: 1 };
-  const dotsEl = $('#dots'), recapEl = $('#recap'), hand = G.hand, Z = new Vector3(0, 0, 1), q0 = new Quaternion(), q1 = new Quaternion(), m4 = new THREE.Matrix4();
+  const dotsEl = $('#dots'), hand = G.hand, Z = new Vector3(0, 0, 1), q0 = new Quaternion(), q1 = new Quaternion(), m4 = new THREE.Matrix4();
   // the tray at the bottom
   let trayM = null; const tray = () => { if (trayM) return trayM; trayM = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uA: { value: 0 }, uS: { value: new THREE.Vector2(200, 112) } }, vertexShader: 'varying vec2 vU; void main(){ vU=uv-.5; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: 'varying vec2 vU; uniform vec2 uS; uniform float uA; void main(){ vec2 q=abs(vU*uS)-uS*.5+30.; float d=length(max(q,0.))+min(max(q.x,q.y),0.)-30.; float a=smoothstep(1.,-1.,d), e=smoothstep(-5.,-3.,d); gl_FragColor=vec4(mix(vec3(1.,.965,.985),vec3(1.,.72,.86),e),a*uA); }' })); trayM.visible = false; G.scene.add(trayM); return trayM; };
 
@@ -82,7 +82,7 @@
     /* ---------- fingers ---------- */
     const planeAt = (p, e, up) => { const n = P.dir, pl = new THREE.Plane().setFromNormalAndCoplanarPoint(n, p); return G.aim(e.x, e.y - up).intersectPlane(pl, V()); };
     P.down = e => {
-      if (P.fin) return; P.f = { id: e.pointerId, x: e.clientX, y: e.clientY, e, moved: 0, lx: e.clientX, ly: e.clientY }; P.idle = 0; if (P.skip) { P.skip(); return; } const st = P.step, x = e.clientX, y = e.clientY; if (!st) { P.tools.forEach(t => { if (t.st !== 'tray') return; const s = G.scr(t.g.getWorldPosition(V())); if (Math.hypot(s.x - x, s.y - y) < Math.max(46, t.pxR || 0)) { P.queued = { b: t, t: P.t }; t.wob = 1; } }); return; }
+      if (P.fin) return; P.f = { id: e.pointerId, x: e.clientX, y: e.clientY, e, moved: 0, lx: e.clientX, ly: e.clientY }; P.idle = 0; const st = P.step, x = e.clientX, y = e.clientY; if (!st) { P.tools.forEach(t => { if (t.st !== 'tray') return; const s = G.scr(t.g.getWorldPosition(V())); if (Math.hypot(s.x - x, s.y - y) < Math.max(46, t.pxR || 0)) { P.queued = { b: t, t: P.t }; t.wob = 1; } }); return; }
       // the nearest usable tool under the finger; a tap near it is fine
       let b = null, bd = 1e9; P.tools.forEach(t => { if (!t.on || t.st === 'fly' || t.st === 'auto') return; const s = G.scr(t.g.getWorldPosition(V())), q = t.home ? G.scr(t.tipW) : s, d = Math.min(Math.hypot(s.x - x, s.y - y), Math.hypot(q.x - x, q.y - y)); if (d < (t.home ? 110 : Math.max(46, t.pxR || 0)) && d < bd) { bd = d; b = t; } });
       if (st.kind === 'pick') { if (!b && st.goal) { const a = G.scr(cur(st.goal)); if (Math.hypot(a.x - x, a.y - y) < 90) b = st.tool.find(t => !t.gone); } if (b) { Snd.pop(); end(b); } return; }
@@ -147,10 +147,11 @@
       hold(); if (!P.held) { if (P.step && P.f && P.f.on) P.see = cur(P.step.at).clone(); else if (!P.keepSee) P.see = null; }
     };
 
-    /* ---------- how far along, and the pictures at the end ---------- */
+    /* ---------- how far along, and a little cheer at the end ---------- */
     P.dots = (n, i) => { if (dotsEl.childElementCount !== n) { dotsEl.textContent = ''; for (let k = 0; k < n; k++) dotsEl.append(document.createElement('i')); } [...dotsEl.children].forEach((d, k) => { d.className = k < i ? 'ok' : k === i ? 'now' : ''; }); dotsEl.classList.add('on'); };
-    P.recap = async list => { P.clear(); dotsEl.classList.remove('on'); recapEl.textContent = ''; const gap = .16; list.forEach((e, i) => { const d = document.createElement('div'); d.innerHTML = `<b>${e}</b><i>${i + 1}</i>`; d.style.transitionDelay = i * gap + 's'; recapEl.append(d); G.later(.1 + i * gap, () => P.dead || Snd.tone(523 * Math.pow(2, [0, 2, 4, 5, 7, 9, 11, 12, 14][i % 9] / 12), .16, 'triangle', .09)); }); await P.wait(.05); recapEl.classList.add('on'); const T = P.t + 1.1 + list.length * gap; let go = 0; P.skip = () => { go = 1; }; while (!go && P.t < T) await P.wait(.08); P.skip = null; recapEl.classList.remove('on'); };
-    const tidy = () => { recapEl.classList.remove('on'); dotsEl.classList.remove('on'); P.clear(); if (P.step && P.step.gh) G.scene.remove(P.step.gh); P.step = null; const j = P.junk, o = P.tools; P.junk = []; j.forEach(x => x.parent && x.parent.remove(x)); P.anim.forEach(a => a.end && a.end()); P.anim = []; if (trayM) trayM.visible = false; hand.className = ''; G.unphys(); };
+    // done! she is happy for a moment, and that is it
+    P.yay = async (o = {}) => { P.clear(); dotsEl.classList.remove('on'); const g = G.girl; Snd.sparkle(); G.burst(G.pal(), 20, 1.6); g.do(o.how || 'cheer', 850); await P.wait(.85); };
+    const tidy = () => { dotsEl.classList.remove('on'); P.clear(); if (P.step && P.step.gh) G.scene.remove(P.step.gh); P.step = null; const j = P.junk, o = P.tools; P.junk = []; j.forEach(x => x.parent && x.parent.remove(x)); P.anim.forEach(a => a.end && a.end()); P.anim = []; if (trayM) trayM.visible = false; hand.className = ''; G.unphys(); };
     P.quit = () => { if (P.dead) return; P.dead = true; reject.splice(0).forEach(r => r(QUIT)); };
     (async () => { try { await null; await def.run(P, arg); P.done = true; } catch (e) { if (e !== QUIT) console.error(e); } P.dead = true; try { if (def.off) def.off(P, P.done); } catch (e) { console.error(e); } tidy(); const out = P.leave; G.ended(); if (out) { G.route(out, null, 0); } if (P.next && P.done) P.next(); })();
     return P;

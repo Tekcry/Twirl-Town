@@ -127,11 +127,15 @@ icons/                app icons
 
 ## 3D house
 
-`3d/` is a separate page (`/3d/`): the girl and her whole house in 3D - bedroom, bathroom, living room, kitchen, playroom and garden - with the full wardrobe, the mirror, decorating, toys and every home activity (washing, shower, bath, teeth, toilet, bedtime, snacks, eight things to cook, painting, piano, garden, swing, voice, photos). The town is not in 3D yet. It has its own offline cache and save, and does not change the main game. The small number under the sound button is the frames per second. Uses [three.js](https://threejs.org) (MIT, see `3d/three-LICENSE.txt`).
+`3d/` is a separate page (`/3d/`): the girl and her whole house in 3D - bedroom, bathroom, living room, kitchen, playroom and garden - with the full wardrobe, the mirror, decorating, toys and every home activity (washing, shower, bath, teeth, toilet, bedtime, snacks, twelve things to cook, painting, piano, garden, swing, voice, photos). The town is not in 3D yet. It has its own offline cache and save, and does not change the main game. The small number under the sound button is the frames per second. Uses [three.js](https://threejs.org) (MIT, see `3d/three-LICENSE.txt`).
 
-Tasks in 3D are short: one press of the soap pump, a rub, and the water rinses by itself. Taps, stove, oven and lids work on their own; ingredients go in with a tap; chopping, stirring, rolling, spreading and scrubbing are done by hand. Meals are picked from a cook book with turning photo pages (`3d/book.js`).
+Tasks in 3D are short: one press of the soap pump, a rub, and the water rinses by itself. Taps, stove, oven and lids work on their own; ingredients go in with a tap; chopping, stirring, rolling, spreading and scrubbing are done by hand. The dishes themselves stand on the kitchen bench: tap one and she makes it (`3d/menu.js`). When a task is done she cheers for a moment, and that is all.
 
-Water, towel and blanket are simulated (`3d/phys.js`): drops run down her, bath water makes waves, cloth drapes over her body. Her hands hold the tools and turn the taps. After a shower or bath the child picks her pyjamas, and she keeps them on until she is dressed from the wardrobe. In the morning her thoughts lead the way: breakfast (the cook book shows only breakfasts), teeth, then clothes.
+The wardrobe has a backpack tab: eleven bags to colour, pattern and cover with stickers placed anywhere (`3d/bag.js`).
+
+At bedtime she sits on the edge, swings her legs up and lies down (the bunk bed has a ladder to climb). The child picks a soft toy and a story; she reads it holding it over her face, puts it on the bedside table, turns on her side and sleeps - z z z with every breath out.
+
+Water, towel and blanket are simulated (`3d/phys.js`): drops run down her, bath water makes waves, cloth drapes over her body. Her hands hold the tools and turn the taps. After a shower or bath the child picks her pyjamas, and she keeps them on until she is dressed from the wardrobe. In the morning her thoughts lead the way: breakfast (only breakfasts are on the bench), teeth, then clothes.
 
 Hair, skirts, capes and scarves hang on small chains that swing and rest on her body, and every finger has its own joints that close around whatever she really holds or touches (`3d/soft.js`). She crouches to pick toys up with both hands. After breakfast she always wants her toothbrush.
 

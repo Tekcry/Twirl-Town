@@ -7,8 +7,8 @@
   /* ---------- chains: strands of hair, the hem of a skirt, a cape ----------
      k: how strongly it returns to its shape, down the chain; m: how far it may ever swing out; g: how much it hangs straight down; d: how fast it calms; air: drag */
   const SD = ['L', 'R'], KIND = {
-    hair: { m: [.40, .55, .7], k: [130, 95, 75], g: [.35, .5, .6], d: 5.5, air: 1.1, pad: .042, hit: { body: 1, arm: 1, hand: 1, leg: 1 }, wob: .5 },
-    tail: { m: [.7, .8, .9], k: [120, 85, 65], g: [.3, .5, .6], d: 4.2, air: 1.0, pad: .055, hit: { body: 1, arm: 1, hand: 1 }, wob: .5 },
+    hair: { m: [.40, .55, .7], k: [130, 95, 75], g: [.35, .5, .6], d: 5.5, air: 1.1, pad: .042, hit: { body: 1, arm: 1, hand: 1, leg: 1, bag: 1 }, wob: .5 },
+    tail: { m: [.7, .8, .9], k: [120, 85, 65], g: [.3, .5, .6], d: 4.2, air: 1.0, pad: .055, hit: { body: 1, arm: 1, hand: 1, bag: 1 }, wob: .5 },
     kilt: { m: [1.7, 1.7, 1.7], k: [150, 105, 80], g: [.10, .16, .2], d: 6.5, air: 1.8, pad: .016, hit: { leg: 1, hand: 1 }, wob: .3 },
     cape: { m: [.9, 1.0, 1.1], k: [80, 55, 45], g: [.3, .4, .5], d: 4.0, air: 2.6, pad: .030, hit: { body: 1, leg: 1, arm: 1 }, wob: 1 },
     scarf: { m: [.8, 1], k: [110, 80], g: [.4, .6], d: 4.5, air: 1.6, pad: .018, hit: { body: 1, arm: 1, hand: 1 }, wob: .6 },
@@ -25,7 +25,7 @@
   const hit = (c, i, p, caps, up) => {
     const kilt = c.kind === 'kilt', off = kilt ? clamp((girl.world.KILT[i][1]) - (girl.soft.kilt.r[i - 1] || .3), -.30, .06) : 0;
     for (let j = 0; j < caps.length; j++) { const q = caps[j]; if (!c.hit[q.n]) continue; const ax0 = q.a.x, ay = q.a.y, az = q.a.z, bx = q.c.x - ax0, by = q.c.y - ay, bz = q.c.z - az, L = bx * bx + by * by + bz * bz, t = L ? clamp(((p.x - ax0) * bx + (p.y - ay) * by + (p.z - az) * bz) / L) : 0; let dx = p.x - ax0 - bx * t, dy = p.y - ay - by * t, dz = p.z - az - bz * t, d = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1e-4, r = Math.max(.012, q.r + c.pad + (kilt && girl.wide ? .022 : 0) + (q.n === 'leg' ? off : off * .5));
-      if (d >= r) continue; if (!kilt && q.n !== 'body' && q.n !== 'head') r = Math.min(r, d + .035); dx /= d; dy /= d; dz /= d;
+      if (d >= r) continue; if (!kilt && q.n !== 'body' && q.n !== 'head' && q.n !== 'bag') r = Math.min(r, d + .035); dx /= d; dy /= d; dz /= d;
       if (kilt && dx * o.x + dy * (o.y + .6) + dz * o.z < 0) { // it is on the wrong side of her leg: out over the top, never through
         ax.set(bx, by, bz).normalize(); t2.set(o.x, o.y + .6, o.z); t2.addScaledVector(ax, -t2.dot(ax)).normalize(); dx = t2.x; dy = t2.y; dz = t2.z; }
       p.x = ax0 + bx * t + dx * r; p.y = ay + by * t + dy * r; p.z = az + bz * t + dz * r; }

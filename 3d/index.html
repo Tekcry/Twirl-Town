@@ -49,20 +49,8 @@
     #num { position: absolute; left: 50%; top: 21%; margin: -60px 0 0 -60px; width: 120px; text-align: center; font: 900 100px/1.2 ui-rounded, "Arial Rounded MT Bold", system-ui, sans-serif; color: #ff4fa3; -webkit-text-stroke: 10px #fff; paint-order: stroke fill; opacity: 0; pointer-events: none; } #num.on { animation: num .95s ease-out; } @keyframes num { 0% { opacity: 0; transform: scale(.3); } 22% { opacity: 1; transform: scale(1.15); } 70% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-14px); } }
     #pal { position: absolute; left: 50%; bottom: calc(136px + env(safe-area-inset-bottom)); transform: translate(-50%, 40px); display: flex; gap: 9px; max-width: 100%; overflow-x: auto; scrollbar-width: none; padding: 8px 14px; opacity: 0; pointer-events: none; transition: opacity .3s, transform .3s; touch-action: pan-x; align-items: center; } #pal::-webkit-scrollbar { display: none; } #pal.on { opacity: 1; pointer-events: auto; transform: translate(-50%, 0); } #pal .dot { width: 46px; height: 46px; } #pal .cb.em { flex: none; width: 60px; height: 60px; } #pal .mic { display: grid; place-items: center; width: 58px; height: 58px; flex: none; border-radius: 50%; background: #fff; color: #b0a0b8; } #pal .mic.hot { background: #ff4fa3; color: #fff; }
     .dot.none { display: grid; place-items: center; background: #fff; color: #d94b97; } .dot.lash, .dot.stk { display: grid; place-items: center; background: #fff3e6; }
-    #recap { position: absolute; left: 50%; top: 82%; transform: translate(-50%, -50%); width: min(94%, 640px); display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; pointer-events: none; } #recap div { position: relative; width: 78px; height: 78px; border-radius: 22px; background: #fff; box-shadow: 0 6px 16px rgba(170, 70, 130, .3); display: grid; place-items: center; opacity: 0; transform: scale(.3); transition: opacity .3s, transform .35s cubic-bezier(.3, 1.6, .5, 1); } #recap.on div { opacity: 1; transform: none; } #recap b { font: 42px/1 system-ui, "Apple Color Emoji", "Noto Color Emoji", sans-serif; } #recap i { position: absolute; left: -7px; top: -7px; width: 28px; height: 28px; border-radius: 50%; background: #ff4fa3; color: #fff; font: 800 16px/28px ui-rounded, system-ui, sans-serif; text-align: center; }
     #photo { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(90, 30, 70, .35); opacity: 0; pointer-events: none; transition: opacity .4s; z-index: 4; } #photo.on { opacity: 1; pointer-events: auto; } #photo img { height: min(66vh, 104vw); aspect-ratio: 4 / 5; border: 12px solid #fff; border-bottom-width: 36px; border-radius: 10px; transform: rotate(-2deg); background: #fff; } #photo button { position: absolute; bottom: calc(26px + env(safe-area-inset-bottom)); width: 72px; height: 72px; border-radius: 50%; border: 4px solid #fff; background: #35b97a; color: #fff; display: grid; place-items: center; padding: 0; }
     #flash { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; z-index: 6; } #flash.on { animation: flash .5s ease-out; } @keyframes flash { 0% { opacity: .95; } 100% { opacity: 0; } }
-    #book:not(.on) { pointer-events: none; } #book { position: absolute; inset: 0; display: none; place-items: center; perspective: 1700px; z-index: 3; touch-action: none; background: rgba(255, 214, 232, 0); transition: background .4s; } #book.show { display: grid; } #book.on { background: rgba(255, 214, 232, .55); }
-    .bk { position: relative; transform-style: preserve-3d; -webkit-transform-style: preserve-3d; transform: translateY(34vh) rotateX(50deg) scale(.12); opacity: 0; transition: transform .5s cubic-bezier(.25, 1.15, .45, 1), opacity .25s; } #book.on .bk { transform: rotateX(5deg); opacity: 1; }
-    .bk .cov { position: absolute; inset: -14px; border-radius: 20px; background: linear-gradient(#ff7fbd, #f04f9e); box-shadow: 0 22px 44px rgba(130, 40, 95, .38); } .bk.one .cov { left: -20px; border-radius: 10px 20px 20px 10px; } .bk .cov::after { content: ''; position: absolute; left: 50%; top: 0; bottom: 0; width: 34px; margin-left: -17px; background: linear-gradient(90deg, #d93f8c, #ff8fc7, #d93f8c); } .bk.one .cov::after { left: 17px; width: 16px; }
-    .bk .stk1 { position: absolute; top: 3px; bottom: -5px; background: repeating-linear-gradient(90deg, #fff8ec 0 2px, #ecdcc6 2px 3px); border-radius: 12px; }
-    .slot, .leaf { position: absolute; top: 0; } .leaf { transform-style: preserve-3d; -webkit-transform-style: preserve-3d; transform-origin: 0 50%; will-change: transform; } .face { position: absolute; inset: 0; -webkit-backface-visibility: hidden; backface-visibility: hidden; } .face.b { transform: rotateY(180deg); }
-    .pg { position: absolute; inset: 0; background: #fffaf0; overflow: hidden; border-radius: 4px 16px 16px 4px; display: flex; flex-direction: column; align-items: center; padding: 6% 6% 5%; } .pg.l { border-radius: 16px 4px 4px 16px; } .pg::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(90deg, rgba(150, 90, 60, .26), rgba(150, 90, 60, .05) 7%, transparent 14%); } .pg.l::after { transform: scaleX(-1); }
-    .pg .ph { flex: 1 1 0; min-height: 0; width: 100%; border: 9px solid #fff; border-radius: 16px; box-shadow: 0 5px 14px rgba(120, 60, 60, .22); overflow: hidden; background: #ffe9f3; transition: transform .25s; } .pg .ph canvas { width: 100%; height: 100%; object-fit: cover; display: block; animation: fin .35s; } @keyframes fin { from { opacity: 0; } } .pg.hit .ph { transform: scale(1.05); }
-    .pg .ing { flex: none; display: flex; justify-content: center; align-items: center; gap: 4%; width: 100%; height: 21%; padding-top: 4%; } .pg .ing canvas { height: 100%; aspect-ratio: 1; border-radius: 50%; background: #fff1f8; box-shadow: 0 0 0 3px #ffd6e8; animation: fin .35s; }
-    .pg .gob { flex: none; width: 64px; height: 64px; margin-top: 4%; border-radius: 50%; background: #35b97a; color: #fff; border: 4px solid #fff; box-shadow: 0 5px 12px rgba(40, 120, 80, .4); display: grid; place-items: center; animation: bob 1.8s ease-in-out infinite; }
-    .shd { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(90deg, rgba(90, 40, 50, .5), rgba(90, 40, 50, .12)); opacity: 0; border-radius: 6px 16px 16px 6px; }
-    .crl { position: absolute; right: 0; bottom: 0; width: 46px; height: 46px; background: linear-gradient(135deg, transparent 50%, #e8d3b8 50%, #fff6e6 62%, #f2dfc6 75%); border-radius: 0 0 16px 0; pointer-events: none; animation: crl 2.6s ease-in-out infinite; } @keyframes crl { 0%, 60%, 100% { width: 34px; height: 34px; } 75% { width: 58px; height: 58px; } } .pg.l .crl { display: none; }
     #hand.still svg { animation: none; }
     @media (max-width: 860px) { #tabs { justify-content: flex-start; } }
     @media (max-height: 480px) { .it { width: 74px; height: 80px; } #tabs { position: absolute; left: 14px; top: 10px; flex-direction: row; gap: 6px; margin: 0; } #tabs button { width: 44px; height: 38px; } #tabs canvas, #tabs svg { width: 34px; height: 32px; } #tabs:not(:empty) + #row { margin-top: 40px; } .dot { width: 46px; height: 46px; } #back { width: 56px; height: 56px; } }
@@ -80,9 +68,7 @@
   <div id="dots" aria-hidden="true"></div>
   <div id="num" aria-hidden="true"></div>
   <div id="pal"></div>
-  <div id="recap" aria-hidden="true"></div>
   <div id="photo"><img alt="Photo"><button aria-label="Save photo"></button></div>
-  <div id="book" aria-label="Cook book"><div class="bk"></div></div>
   <div id="flash"></div>
   <div id="drawer"><div id="tabs"></div><div id="row"></div></div>
   <div id="load"><svg width="96" height="96" viewBox="0 0 24 24" fill="#ff6fb5"><path d="M12 21C5 15.500 2 12 2 8a5 5 0 0 1 10-1.500A5 5 0 0 1 22 8c0 4-3 7.500-10 13z"/></svg><div class="bar"><i></i></div></div>
@@ -91,6 +77,7 @@
   <script src="items.js"></script>
   <script src="clothes.js"></script>
   <script src="girl.js"></script>
+  <script src="bag.js"></script>
   <script src="furniture.js"></script>
   <script src="fixtures.js"></script>
   <script src="props.js"></script>
@@ -100,7 +87,7 @@
   <script src="phys.js"></script>
   <script src="soft.js"></script>
   <script src="play.js"></script>
-  <script src="book.js"></script>
+  <script src="menu.js"></script>
   <script src="games.js"></script>
 </body>
 </html>
