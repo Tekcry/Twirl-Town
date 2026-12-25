@@ -67,6 +67,7 @@
   }
   // a skirt follows the chains round her waist
   const wKilt = q => { const y = q[1], a = smooth(.75, .63, y), b = smooth(.60, .48, y), c = smooth(.42, .30, y), t = (Math.atan2(q[0], q[2]) / (PI / 4) + 8) % 8, i = Math.floor(t) % 8, f = t - Math.floor(t), j = (i + 1) % 8, r = [[IX.hips, 1 - a]]; [[0, a * (1 - b)], [1, b * (1 - c)], [2, c]].forEach(([k, w]) => { r.push([IX['k' + i + k], w * (1 - f)], [IX['k' + j + k], w * f]); }); return r; };
+  K.TORSO = TORSO;
   const BODY = { KILT, wKilt, IX, REST, TORSO, LEGR, ARMR, torsoF, wTorso, armF, legF, wArm, wLeg, only, HC };
   const tailor = K.tailorKit(BODY); K.setWeights(BODY); K.BODY = BODY;
   // what she always wears underneath: shorts, and a vest when nothing covers her top

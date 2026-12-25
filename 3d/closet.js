@@ -54,6 +54,32 @@
   // which place in the closet is under the finger
   K.closetAt = (g, ray) => { const p = new THREE.Vector3(), n = new THREE.Vector3(); g.getWorldPosition(p); const k = (p.z + .30 - ray.origin.z) / ray.direction.z; if (k < 0) return null; n.copy(ray.direction).multiplyScalar(k).add(ray.origin).sub(p); const s = S.find(s => Math.abs(n.x - s.x) < s.w + .025 && n.y > s.y0 - .03 && n.y < s.y1 + .04); return s ? s.k : null; };
 
+  /* ---------- how every single thing is kept: on a hanger, a hook, a stand or the shelf. One picture is .82 wide and 1 high ---------- */
+  K.RAIL = ['dress', 'top', 'jacket', 'swim', 'bottom', 'back', 'bag'];
+  const RY = .415, WOOD = '#e8b67c', wide = (o, y0, y1) => { let w = 0; const v = new THREE.Vector3(); o.updateMatrixWorld(true); o.traverse(m => { if (!m.isMesh) return; const p = m.geometry.attributes.position; for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(m.matrixWorld); if (v.y > y0 && v.y < y1) w = Math.max(w, Math.abs(v.x)); } }); return w; };
+  // a plain head and shoulders for wigs
+  K.bust = () => mk(a => { const T = K.TORSO, y = K.HEAD_Y + .36 * K.HS, q = .325 * K.HS; a(surf(28, 18, (u, v) => { const h = lerp(.86, 1.13, v), [p, z, c] = T(h), t = u * TAU, e = v < .02 ? .9 : 1; return [(p - .004) * e * sin(t), h, c + (z - .004) * e * cos(t)]; }), '#ffe3ee'); a(ball(q * .98, q * 1.02, q * .96, 30), '#ffe3ee', 0, y, .004); a(box(.20, .02, .15, .008), GO, 0, .852, 0); });
+  K.HELD = [-.687, .343, .156, .621]; // how the hand turns when she holds something
+  const hook = (a, y) => a(tube([[0, y, 0], [0, RY - .055, 0], [.030, RY - .020, 0], [.034, RY + .012, 0], [0, RY + .036, 0], [-.030, RY + .014, 0]], .0095, { n: 8, m: 22, up: [0, 0, 1] }), GO, 0, 0, 0);
+  K.stow = (k, v, o) => {
+    const G = new THREE.Group(), base = -.455, put = (o, w, hh, opt = {}) => fit(G, o, 0, opt.y ?? base, opt.z || 0, w, hh, Object.assign({ max: 9 }, opt)); o = o || K.garment(v);
+    if (k === 'bottom') { // trousers and skirts are held by two clips
+      const top = RY - .175, p = put(o, .70, .66, { hang: 1, y: top, ry: .18, max: 2 }), w = clamp(wide(p, top - .05, top + .01) * .74, .07, .26); G.add(mk(a => { hook(a, top + .035); a(tube([[-w - .035, top + .035, 0], [w + .035, top + .035, 0]], .012, { n: 8, m: 3, up: [0, 1, 0] }), WOOD); [-1, 1].forEach(s => a(box(.040, .085, .19, .012), GO, s * w, top + .004, .03)); }));
+    } else if (k === 'back' || k === 'bag') { const s = /cape/.test(v); put(o, .74, .72, { hang: 1, y: RY - .10, ry: k === 'bag' ? .22 : s ? PI + .3 : PI }); G.add(mk(a => hook(a, RY - .15)));
+    } else if (K.RAIL.includes(k)) {
+      const top = RY - .165, p = put(o, .74, .66, { hang: 1, y: top, ry: .16, max: 2 }), w = clamp(wide(p, top - .07, top + .01) * .92, .09, .24), q = w * .34; G.add(mk(a => { hook(a, top - .01); a(tube([[-w, top - q, 0], [-w * .55, top - q * .52, 0], [0, top - .005, 0], [w * .55, top - q * .52, 0], [w, top - q, 0]], .017, { n: 8, m: 20, up: [0, 0, 1] }), WOOD); }));
+    } else if (k === 'neck') { // on a little bust
+      const B = new THREE.Group(), T = K.TORSO; B.add(o, mk(a => { a(surf(28, 16, (u, v) => { const y = lerp(.87, 1.12, v), [p, q, c] = T(y), t = u * TAU, e = v < .02 ? .9 : 1; return [(p - .002) * e * sin(t), y, c + (q - .002) * e * cos(t)]; }), '#ffe3ee'); a(ball(.042, .016, .042, 16), GO, 0, 1.12, -.004); a(box(.20, .02, .15, .008), GO, 0, .862, 0); })); put(B, .72, .74, { ry: .18, rx: .06 });
+    } else if (k === 'hairacc' && /bow|clips|butterflies|hibiscus|scrunchie/.test(v)) { // little things lie on a cushion
+      put(o, .70, .46, { ry: /_bow|clips|hibiscus/.test(v) ? -.45 : 0, y: -.225 }); G.add(mk(a => { a(ball(.36, .125, .20, 24), '#ffc9e2', 0, -.335, -.06); a(tube([[-.33, -.335, 0], [-.2, -.342, .10], [0, -.345, .135], [.2, -.342, .10], [.33, -.335, 0]], .012, { n: 6, m: 16, up: [0, 1, 0] }), GO); }));
+    } else if (/^hat/.test(k) || k === 'hairacc') { // on a round head stand
+      const B = new THREE.Group(), y = K.HEAD_Y + .37, r = .33; B.add(o, mk(a => { a(ball(r, r * .97, r * .97, 30), '#ffe3ee', 0, y, 0); a(cyl(.050, .065, .12), WOOD, 0, y - r - .04, 0); a(cyl(.17, .19, .035, .012), WOOD, 0, y - r - .10, 0); })); put(B, .76, .86, { ry: k === 'hat' ? .32 : .42, rx: .10 });
+    } else if (k === 'eyewear') { const p = put(o, .66, .34, { ry: .30, rx: .12, y: -.24 }); G.add(mk(a => { a(box(.40, .17, .26, .05), '#ffffff', 0, -.365, -.05); a(box(.41, .03, .27, .012), '#ffb3d8', 0, -.30, -.05); }));
+    } else if (k === 'socks') put(o, .60, .72, { ry: .55, rx: .12 }); else if (k === 'shoes') put(o, .74, .60, { ry: .5, rx: .36 }); else if (k === 'hand') { const q = new THREE.Group(); q.add(o); if (!/swimring/.test(v)) o.quaternion.fromArray(K.HELD); put(q, .68, .80, { ry: .25, rx: .08 }); }
+    else if (k === 'bagS') put(o, .80, .84, { y: -.42 }); else if (k === 'bagP') put(o, .86, .92, { y: -.46, ry: .25 }); else if (k === 'tab') { const b = v === 'back'; put(o, .98, .90, { y: -.45, ry: b ? PI : .28, rx: v === 'shoes' ? .36 : .08 }); } else put(o, .74, .84, { ry: .35, rx: .10 }); // furniture
+    return G;
+  };
+
   /* ---------- the tall mirror ---------- */
   X.dressmirror = () => {
     const w = .37, top = 1.98, bot = .15, arch = w, P = []; for (let i = 0; i <= 24; i++) { const t = PI * i / 24; P.push([cos(t) * w, top - arch + sin(t) * arch]); } P.push([-w, bot + .06], [-w + .06, bot], [w - .06, bot], [w, bot + .06]);
