@@ -62,9 +62,9 @@
   const flyIn = p => { fly.visible = true; flyT = .001; flyFrom.copy(p); Snd.bird(); };
 
   /* ---------- camera: goes where you swipe and stays there. An activity or a drawer can ask for a close-up ---------- */
-  let W = 1, H = 1, dpr = Math.min(devicePixelRatio || 1, 2), dist = 5.4, zoom = 1, camX = girl.pos.x, camV = 0, hold = 0, follow = false, drawerH = 0; const D = { d: 5.4 }, TAN = Math.tan(19 * PI / 180), VW = { f: 0, on: null, x: 0, y: 1, z: 0, d: 5, el: 0 };
+  let W = 1, H = 1, dpr = Math.min(devicePixelRatio || 1, 2), dist = 7.2, zoom = 1, camX = girl.pos.x, camV = 0, hold = 0, follow = false, drawerH = 0; const D = { d: 7.2 }, TAN = Math.tan(19 * PI / 180), VW = { f: 0, on: null, x: 0, y: 1, z: 0, d: 5, el: 0 };
   const halfW = z => TAN * (D.d - (z - .6)) * cam.aspect, X0 = -3.75, X1 = (HO.rooms - 1) * HO.w + 3.75, lim = x => { const m = Math.min(2.4, halfW(.6) * .72); return clamp(x, X0 + m, X1 - m + 1.2); };
-  const size = () => { W = innerWidth; H = innerHeight; gl.setPixelRatio(dpr); gl.setSize(W, H, false); cam.aspect = W / H; cam.updateProjectionMatrix(); pm.uniforms.uH.value = H * dpr; if (G.onsize) G.onsize(); };
+  const size = () => { W = innerWidth; H = innerHeight; gl.setPixelRatio(dpr); gl.setSize(W, H, false); cam.aspect = W / H; dist = lerp(8.4, 7.3, clamp((cam.aspect - .5) / .7)); cam.updateProjectionMatrix(); pm.uniforms.uH.value = H * dpr; if (G.onsize) G.onsize(); };
   addEventListener('resize', size); size();
   // look closely at a box w wide and h high (in metres) around a point; pad = pixels kept free at the bottom
   G.look = (x, y, z, w, h, o = {}) => VW.on = Object.assign({ el: .12, pad: 0, top: 64 }, o, { x, y, z, w, h });
@@ -74,8 +74,8 @@
     else { camX += camV * dt; camV *= Math.exp(-3.4 * dt); if (Math.abs(camV) < .02) camV = 0; }
     if (follow && mode !== 'pan') { const hw = halfW(girl.pos.z), m = Math.max(.12, Math.min(hw - .95, hw * .5)), dx = girl.pos.x - camX; if (Math.abs(dx) > m) camX = damp(camX, girl.pos.x - Math.sign(dx) * m, 5, dt); }
     camX = lim(camX); const v = VW.on; VW.f = damp(VW.f, v ? 1 : 0, 5, dt); if (!v && VW.f < .002) VW.f = 0;
-    if (v) { const top = Math.min(v.top, H * .14), pad = v.pad || (v.drawer ? drawerH : 0), fh = (H - pad - top) / H, d = Math.max(v.h / 2 / TAN / fh, v.w / 2 / TAN / cam.aspect, .55), py = (pad - top) / H * TAN * d, k = VW.f < .02 ? 1 : 1 - Math.exp(-5 * dt); ['x', 'z', 'el'].forEach(n => { VW[n] = lerp(VW[n], v[n], k); }); VW.y = lerp(VW.y, v.y - py, k); VW.d = lerp(VW.d, d, k); if (v.free) camX = damp(camX, lim(girl.pos.x), 3, dt); }
-    const base = dist * zoom, by = lerp(1.38, 1.14, clamp(base / 5.4)), f = VW.f; D.d = lerp(base, VW.d, f); const x = lerp(camX, VW.x, f), y = lerp(by, VW.y, f), z = lerp(.6, VW.z, f), el = lerp(.08, VW.el, f);
+    if (v) { const top = Math.min(v.top, H * .14), pad = v.pad || (v.drawer ? drawerH : 0), fh = (H - pad - top) / H, d = Math.max(v.h / 2 / TAN / fh, v.w / 2 / TAN / cam.aspect, .55) * (act ? 1.1 : 1), py = (pad - top) / H * TAN * d, k = VW.f < .02 ? 1 : 1 - Math.exp(-5 * dt); ['x', 'z', 'el'].forEach(n => { VW[n] = lerp(VW[n], v[n], k); }); VW.y = lerp(VW.y, v.y - py, k); VW.d = lerp(VW.d, d, k); if (v.free) camX = damp(camX, lim(girl.pos.x), 3, dt); }
+    const base = dist * zoom, by = lerp(1.38, 1.14, clamp(base / 5.4)) + Math.max(0, base - 5.4) * .11, f = VW.f; D.d = lerp(base, VW.d, f); const x = lerp(camX, VW.x, f), y = lerp(by, VW.y, f), z = lerp(.6, VW.z, f), el = lerp(.08, VW.el, f);
     cam.position.set(x, y + Math.sin(el) * D.d, z + Math.cos(el) * D.d); cam.lookAt(x, y, z); cam.updateMatrixWorld(); G.camAt = x;
     const sx = Math.round(x / .5) * .5; sun.target.position.x = sx; sun.position.x = sx - 2.4; sun.target.updateMatrixWorld();
   }
@@ -104,9 +104,9 @@
   /* ---------- she walks, hops and plays ---------- */
   const seq = []; let now = 0, idle = 0, busyWith = null, music = 0, beat = 0, tickle = 0, lastUse = -9, held = null, tween = null, seatOn = null, act = null;
   const later = G.later = (s, f) => seq.push({ at: now + s, f }), clear = () => { seq.length = 0; };
-  const go = G.go = (x, z, done, o = {}) => { if (!o.quiet) follow = true; const far = Math.abs(girl.pos.x - x) > 2.4; girl.goal = { x: clamp(x, X0 + .15, X1 - .1), z: o.free ? z : clamp(z, HO.z0, HO.z1), done, run: far, yaw: o.yaw, t: now }; };
+  const go = G.go = (x, z, done, o = {}) => { if (!o.quiet) follow = true; const far = Math.abs(girl.pos.x - x) > 2.4; girl.goal = { x: clamp(x, X0 + .15, X1 - .1), z: o.free ? z : clamp(z, HO.z0, HO.z1), done, run: far, fast: o.fast, yaw: o.yaw, t: now }; };
   // a path with corners, for getting behind the kitchen island or the basin
-  G.route = (pts, done, yaw = 0) => { const step = i => go(pts[i][0], pts[i][1], () => i < pts.length - 1 ? step(i + 1) : done && done(), { free: 1, quiet: 1, yaw }); step(0); };
+  G.route = (pts, done, yaw = 0) => { const step = i => go(pts[i][0], pts[i][1], () => i < pts.length - 1 ? step(i + 1) : done && done(), { free: 1, quiet: 1, yaw, fast: 1 }); step(0); };
   const hop = G.hop = (to, done, h = .55) => { girl.do('jump', 640, { h: .001 }); Snd.boing(); tween = { a: girl.pos.clone(), b: to.clone(), t: 0, d: .56, h, done }; };
   const pal = () => girl.headPos().add(V(0, -.3, .3)), front = () => V(girl.pos.x, 0, clamp(girl.pos.z + .1, .35, 1.2));
   // sitting, lying and other ways of being: s(bone, x, y, z), F = face
@@ -171,14 +171,13 @@
     const X = HO.roomAt(e.h.getWorldPosition(tmp).x) * HO.w;
     if (k === 'wardrobe') { busyWith = k; return go(X + 2.0, .35, () => { openWardrobe(); }, { yaw: .15 }); } if (k === 'vanity') { busyWith = k; return go(X + .85, .1, () => { G.bub(() => V(X + 1.02, 2.62, -1.7), [['hair', () => openVanity()], ['drop', () => G.start('face')]]); }, { yaw: 2.9 }); }
     if (k === 'door') { busyWith = k; return go(X + 2.35, -.9, () => { e.h.want = 1; Snd.creak(); girl.turn = PI; later(.9, () => { girl.turn = 0; girl.do('wave', 1600); Snd.hi(); flyIn(V(X + 2.35, 1.6, -2)); }); later(5, () => { e.h.want = 0; Snd.creak(); }); later(2.8, () => { busyWith = null; }); }, { yaw: PI, free: 1 }); }
-    if (k === 'fridge') return G.start('snack'); if (k === 'pizzaoven') return G.start('cook', 'pizza'); if (k === 'toaster') return G.start('cook', 'toastie'); if (k === 'blender') return G.start('cook', 'smoothie');
-    if (k === 'island') { const lx = e.at.x - e.h.getWorldPosition(tmp).x; return Math.abs(lx - K.ST.sink) < .32 ? G.start('hands', 'kitchen') : openMenu(); }
+    if (k === 'fridge') return G.start('snack'); if (k === 'pizzaoven') return G.start('book', 'pizza'); if (k === 'toaster') return G.start('book', 'toastie'); if (k === 'blender') return G.start('book', 'smoothie');
+    if (k === 'island') { const lx = e.at.x - e.h.getWorldPosition(tmp).x; return Math.abs(lx - K.ST.sink) < .44 ? G.start('hands', 'kitchen') : G.start('book'); }
     if (k === 'bathtub') return G.start('bath'); if (k === 'basin') return G.bub(() => V(X + .75, 1.62, -.88), [['brush', () => G.start('teeth')], ['soap', () => G.start('hands')]]); if (k === 'toilet') return G.start('toilet');
   }
   function openWardrobe() { busyWith = 'wardrobe'; const w = HO.R[0].fix.wardrobe; if (Math.abs(girl.pos.x - 2.6) < 3) w.want = 1; Snd.creak(); openDrawer('wardrobe'); }
   function openVanity() { busyWith = 'vanity'; girl.turn = 0; Snd.sparkle(); openDrawer('vanity'); }
   G.vanity = () => { G.go(.85, .1, () => openVanity(), { yaw: 0 }); };
-  function openMenu() { busyWith = 'menu'; go(5 * 0 + 2 * HO.w - .2, .5, () => girl.do('think', 1800), { yaw: 0 }); openDrawer('menu'); }
 
   function give(t) { if (held === t) return; if (held) drop(held); if (t.eat) return bite(t); held = t; t.fly = null; t.nap = 0; t.fromPos = t.obj.position.clone(); t.fromQ = t.obj.quaternion.clone(); t.k = 0; girl.hold = t.id; girl.hugT = 1.8; girl.apply(); done.add(t.id); t.id === 'cat' ? Snd.meow() : t.id === 'puppy' ? Snd.woof() : Snd.squeak(); later(.35, () => burst(pal(), 12, 1.1)); }
   function bite(t) { t.fly = null; const eat = n => { if (t.stop) return; const m = bone('head', 0, .17, .42); t.obj.position.copy(m); t.pos.copy(m); t.eatT = .5; girl.do('munch', 520); Snd.munch(); emit('drop', m, 5, { sp: .3, up: .3, g: 3, s: [.015, .03], c: '#ff5f6a' }); t.obj.scale.setScalar(1 - n * .28); if (n < 3) later(.55, () => eat(n + 1)); else later(.45, () => { t.obj.visible = false; t.pos.set(0, -5, 0); girl.do('cheer', 900); Snd.good(); burst(pal(), 12); }); }; eat(1); }
@@ -210,7 +209,7 @@
   });
   canvas.addEventListener('pointermove', e => {
     if (act) { point(e); act.move(e); return; } if (P.map.has(e.pointerId)) P.map.set(e.pointerId, e); else { point(e); return; } point(e);
-    if (mode === 'pinch' && P.pinch) { const [a, b] = [...P.map.values()]; if (b) zoom = clamp(P.pinch.z * P.pinch.d / Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY), .52, 1.25); return; }
+    if (mode === 'pinch' && P.pinch) { const [a, b] = [...P.map.values()]; if (b) zoom = clamp(P.pinch.z * P.pinch.d / Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY), .45, 1.12); return; }
     const a = P.a; if (!a || a.id !== e.pointerId) return; const dx = e.clientX - a.lx, dy = e.clientY - a.ly; a.lx = e.clientX; a.ly = e.clientY; a.moved = Math.max(a.moved, Math.hypot(e.clientX - a.x, e.clientY - a.y));
     if (mode === 'press' && a.moved > 9) {
       if (a.stick != null) { mode = 'stick'; Snd.pop(); }
@@ -255,19 +254,20 @@
   const MENU = {
     wardrobe: ['dress', 'swim', 'top', 'bottom', 'jacket', 'shoes', 'socks', 'hat', 'hairacc', 'neck', 'eyewear', 'back', 'hand'].map(c => ({ ic: c, k: c, list: () => ids(c), foc: { shoes: 'low', socks: 'low', hat: 'head', hairacc: 'head', eyewear: 'head', neck: 'head', top: 'top', jacket: 'top', back: 'full' }[c] || 'full' })),
     vanity: [{ ic: 'hair', k: 'hair', list: () => K.HAIR_ORDER, foc: 'head' }, { ic: 'col', k: 'hairColor', list: () => HAIRS, foc: 'head' }, { ic: 'skin', k: 'skin', list: () => SKINS, foc: 'head' }, { ic: 'eye', k: 'eyes', list: () => EYES, foc: 'face' }, { ic: 'lips', k: 'lips', list: () => LIPS, foc: 'face' }, { ic: 'blush', k: 'blush', list: () => BLUSHES, foc: 'face' }, { ic: 'lid', k: 'shadow', list: () => SHADOWS, foc: 'face' }, { ic: 'lash', k: 'lash', list: () => ['none', 'natural', 'long', 'glam', 'liner'], foc: 'face' }, { ic: 'star', k: 'stick', list: () => Object.keys(K.STICKERS), foc: 'face' }, { ic: 'nail', k: 'nail', list: () => NAILS, foc: 'hand' }],
-    menu: [{ ic: 'pot', k: 'meal', list: () => ['pizza', 'pancakes', 'spaghetti', 'salad', 'smoothie', 'toastie', 'cookies', 'cupcakes'] }],
     deco: K.FCATS.map(c => ({ ic: c, k: 'furn', list: () => Object.keys(K.FURN).filter(i => K.FURN[i].cat === c) })).concat([{ ic: 'paper', k: 'paper', list: () => HO.PAPERS.map((_, i) => i) }, { ic: 'floor', k: 'floor', list: () => HO.FLOORS.map((_, i) => i) }]),
   };
-  const slotOf = c => c === 'swim' ? 'dress' : c, isOn = (k, v) => { const M = L.makeup, o = L.outfit; return { hair: L.hair.style === v, hairColor: L.hair.color === v, skin: L.skin === v, eyes: L.eyes === v, lips: M.lips === v, blush: M.blush === v, shadow: M.shadow === v, lash: v === 'liner' ? !!M.liner : M.lashes === v, nail: L.nail === v, paper: k === 'paper' && save.layout[room()].paper === v, floor: k === 'floor' && save.layout[room()].floor === v, stick: false, meal: false, furn: false }[k] ?? (o[slotOf(k)] === v); };
+  const slotOf = c => c === 'swim' ? 'dress' : c, isOn = (k, v) => { const M = L.makeup, o = L.outfit; return { hair: L.hair.style === v, hairColor: L.hair.color === v, skin: L.skin === v, eyes: L.eyes === v, lips: M.lips === v, blush: M.blush === v, shadow: M.shadow === v, lash: v === 'liner' ? !!M.liner : M.lashes === v, nail: L.nail === v, paper: k === 'paper' && save.layout[room()].paper === v, floor: k === 'floor' && save.layout[room()].floor === v, stick: false, furn: false }[k] ?? (o[slotOf(k)] === v); };
   const room = () => HO.roomAt(camX);
   // small pictures of everything, taken from the real models one at a time
   const shots = [], shotCache = new Map(), ts = new THREE.Scene(), tcam = new THREE.PerspectiveCamera(24, 92 / 104, .05, 30); lights(ts); let model = null, open = null, tabI = 0;
   const DISH = { pizza: 'pizzaslice', pancakes: 'pancake', spaghetti: 'noodles', salad: 'lettuce', smoothie: 'smoothie', toastie: 'sandwich', cookies: 'cookie', cupcakes: 'cupcake' };
   function dish(m) { const g = new THREE.Group(), P = K.PROP, put = (o, x, y, z) => { o.position.set(x, y, z); g.add(o); return o; }; if (m === 'pancakes') { put(P.plate(), 0, 0, 0); [0, 1, 2].forEach(i => put(P.pancake(), i * .006, .02 + i * .022, 0)); put(P.strawberry(), 0, .13, 0); } else if (m === 'spaghetti') { put(P.bowl('#8cc8ff'), 0, 0, 0); const n = put(P.noodles(), 0, .10, 0); n.scale.setScalar(1.1); put(P.basil(), 0, .16, .02); } else if (m === 'salad') { put(P.bowl(), 0, 0, 0); put(P.lettuce(), 0, .10, 0); put(P.tomatoS(), .05, .16, .05); put(P.cucumberS(), -.05, .16, .04); } else if (m === 'cookies') { put(P.plate(), 0, 0, 0); put(P.cookie(), -.05, .1, 0); put(P.cookie(), .06, .1, .03); } else put(P[DISH[m]](), 0, 0, 0); return g; }
   G.dish = dish;
+  // a bigger photo of anything, for the cook book
+  G.picture = (o, w, h, bg, el = .55, fit = 1) => { const c0 = o.focus || o, b = boxOf(c0), c = b.getCenter(V()), s = b.getSize(V()); ts.add(o); if (model) model.group.visible = false; const cv0 = gl.domElement, q = Math.min(1, cv0.width / w, cv0.height / h), W2 = Math.floor(w * q), H2 = Math.floor(h * q), r = gl.getPixelRatio(), asp = tcam.aspect; tcam.aspect = w / h; tcam.updateProjectionMatrix(); const R = Math.max(s.x, s.y * Math.cos(el) + s.z * Math.sin(el), .08) * .62 * fit, d = R / Math.tan(12 * PI / 180) / Math.min(1, w / h) + s.z * .3; tcam.position.set(c.x + d * .16, c.y + d * Math.sin(el), c.z + d * Math.cos(el)); tcam.lookAt(c); gl.setViewport(0, 0, W2 / r, H2 / r); gl.setScissor(0, 0, W2 / r, H2 / r); gl.setScissorTest(true); gl.setClearColor(bg); gl.render(ts, tcam); const cv = document.createElement('canvas'); cv.width = w; cv.height = h; cv.getContext('2d').drawImage(cv0, 0, cv0.height - H2, W2, H2, 0, 0, w, h); gl.setScissorTest(false); gl.setClearColor(BG); gl.setViewport(0, 0, W, H); tcam.aspect = asp; tcam.updateProjectionMatrix(); ts.remove(o); return cv; };
   function snap(job) { // one small picture per frame, so nothing stutters
     if (!job.cv.isConnected) return; const key = job.k + '|' + job.v + (job.k === 'hair' ? L.hair.color : ''); let tempo = null, bgc = '#fff0f7'; if (model) model.group.visible = false;
-    if (job.k === 'furn' || job.k === 'meal') { tempo = job.k === 'furn' ? K.furnish(job.v, 0) : dish(job.v); ts.add(tempo); const b = boxOf(tempo), c = b.getCenter(V()), s = b.getSize(V()), r = Math.max(s.x * 1.12, s.y, .1) * .60, d = r / Math.tan(12 * PI / 180) + s.z * .5; tcam.position.set(c.x + d * .30, c.y + d * .26, c.z + d * .92); tcam.lookAt(c); bgc = '#fff6e9'; }
+    if (job.k === 'furn') { tempo = K.furnish(job.v, 0); ts.add(tempo); const b = boxOf(tempo), c = b.getCenter(V()), s = b.getSize(V()), r = Math.max(s.x * 1.12, s.y, .1) * .60, d = r / Math.tan(12 * PI / 180) + s.z * .5; tcam.position.set(c.x + d * .30, c.y + d * .26, c.z + d * .92); tcam.lookAt(c); bgc = '#fff6e9'; }
     else {
       if (!model) { model = new K.Girl(); ts.add(model.group); model.pos.set(0, 0, 0); } model.group.visible = true; const hr = job.k === 'hair', sl = slotOf(job.k), o = hr ? { dress: 'dress_sundress_0' } : { [sl]: job.v }; model.look = Object.assign({}, L, { hair: { style: hr ? job.v : /neck|hat|hairacc|eyewear/.test(sl) ? L.hair.style : 'bun', color: L.hair.color }, outfit: o, makeup: Object.assign({}, L.makeup, { stickers: [] }) }); if (sl === 'socks') o.shoes = null; model.apply(0);
       model.act = null; model.yaw = hr ? (/pony|bun|half|braid/.test(job.v) ? .75 : .3) : sl === 'back' ? 2.6 : .28; model.turn = null; model.blinkAt = 3; for (let i = 0; i < 24; i++) model.update(1 / 30);
@@ -292,13 +292,13 @@
     if (k === 'stick') { const b = document.createElement('button'); b.className = 'dot none'; b.innerHTML = svg('bin', 26); b.setAttribute('aria-label', 'remove stickers'); b.onclick = () => { L.makeup.stickers = []; girl.apply(); keep(); Snd.whoosh(); }; row.prepend(b); }
     row.scrollLeft = 0; const on = row.querySelector('.on.it, .dot.on'); if (on) row.scrollLeft = on.offsetLeft - row.clientWidth / 2 + 46; focusOn();
   }
-  function focusOn() { if (!open || open === 'menu' || open === 'deco') { if (open === 'menu' || !open) G.unlook(); return; } const T = MENU[open][tabI], f = FOC[T.foc || 'full']; VW.foc = f; G.look(girl.pos.x + f[0], f[1], girl.pos.z + f[2], f[3], f[4], { drawer: 1, free: 1, el: .05 }); girl.pose1 = T.foc; }
+  function focusOn() { if (!open || open === 'deco') { if (!open) G.unlook(); return; } const T = MENU[open][tabI], f = FOC[T.foc || 'full']; VW.foc = f; G.look(girl.pos.x + f[0], f[1], girl.pos.z + f[2], f[3], f[4], { drawer: 1, free: 1, el: .05 }); girl.pose1 = T.foc; }
   let reactT = 0;
   const react = k => { if (now - reactT < .9 || (girl.busy && girl.act.t < .5)) return; reactT = now; if (/shoes|socks|bottom/.test(k)) girl.do('kickup', 1000); else if (/hat|hairacc|hair|hairColor/.test(k)) girl.do('pat', 1000); else if (/lips|blush|shadow|lash|eyes|skin|stick|eyewear/.test(k)) girl.do('wink', 900); else if (k === 'nail') girl.do('nails', 1500); else girl.do(pick(['curl', 'sway', 'proud']), 1100); };
   // everything changes at once and softly; she notices and smiles
   function wear(k, v, b) {
     const o = L.outfit, M = L.makeup; clearTimeout(wear.t);
-    if (k === 'meal') { closeDrawer(); busyWith = null; return G.start('cook', v); } if (k === 'furn') return addFurn(v); if (k === 'paper' || k === 'floor') { const R = HO.R[room()], d = save.layout[R.i]; if (d[k] === v) return; if (k === 'paper' && R.i === 5) { Snd.no(); return; } d[k] = v; HO.paint(R, k, v); keep(); Snd.whoosh(); mark(k); return; }
+    if (k === 'furn') return addFurn(v); if (k === 'paper' || k === 'floor') { const R = HO.R[room()], d = save.layout[R.i]; if (d[k] === v) return; if (k === 'paper' && R.i === 5) { Snd.no(); return; } d[k] = v; HO.paint(R, k, v); keep(); Snd.whoosh(); mark(k); return; }
     if (k === 'stick') return addStick(v);
     const was = isOn(k, v); if (was && ['hair', 'hairColor', 'skin', 'eyes', 'nail'].includes(k)) { Snd.tap(); react(k); return; }
     if (k === 'hair') L.hair.style = v; else if (k === 'hairColor') L.hair.color = v; else if (k === 'skin' || k === 'eyes' || k === 'nail') L[k] = v; else if (k === 'lips' || k === 'blush' || k === 'shadow') M[k] = was ? null : v; else if (k === 'lash') { if (v === 'liner') M.liner = M.liner ? 0 : 1; else M.lashes = v; }
@@ -306,7 +306,7 @@
     girl.apply(); keep(); mark(k); Snd.tone(was ? 620 : 880, .08, 'sine', .08, 0, was ? .8 : 1.4); if (!was) Snd.tone(1320, .14, 'sine', .05, .07); react(k);
   }
   const mark = k => [...row.children].forEach(c => c.v !== undefined && c.classList.toggle('on', isOn(k, c.v)));
-  function openDrawer(id, tab = 0) { open = id; tabs.textContent = ''; if (MENU[id].length > 1) MENU[id].forEach((m, i) => { const b = document.createElement('button'); b.setAttribute('aria-label', m.ic); b.innerHTML = svg(m.ic); b.onclick = () => { Snd.init(); Snd.tap(); idle = 0; fill(id, i); }; tabs.append(b); }); drawer.classList.add('on'); fill(id, tab); drawerH = drawer.offsetHeight - 24; girl.turn = id === 'deco' ? girl.turn : 0; if (id !== 'deco' && id !== 'menu') focusOn(); }
+  function openDrawer(id, tab = 0) { open = id; tabs.textContent = ''; if (MENU[id].length > 1) MENU[id].forEach((m, i) => { const b = document.createElement('button'); b.setAttribute('aria-label', m.ic); b.innerHTML = svg(m.ic); b.onclick = () => { Snd.init(); Snd.tap(); idle = 0; fill(id, i); }; tabs.append(b); }); drawer.classList.add('on'); fill(id, tab); drawerH = drawer.offsetHeight - 24; girl.turn = id === 'deco' ? girl.turn : 0; if (id !== 'deco') focusOn(); }
   function closeDrawer() { const w = HO.R[0] && HO.R[0].fix.wardrobe; if (w && w.want) { w.want = 0; Snd.creak(); } if (!open) return; const was = open; open = null; G.unlook(); shots.length = 0; drawer.classList.remove('on'); drawerH = 0; if (was === 'deco') endDeco(); }
   // stickers go exactly where you put them: tap one and it lands on a free spot, then drag it anywhere on her face
   const SPOTS = [[.20, -.13], [-.20, -.13], [0, .17], [.13, .15], [-.13, .15], [.26, -.02], [-.26, -.02], [.10, -.22], [-.10, -.22]], hw = (x, y) => { const q = K.faceAt(x, y); return bone('head', q.p.x, q.p.y + .36, q.p.z); };
@@ -392,7 +392,7 @@
       else { waited = false; if (now - lastUse > 2.6 && idle > 2.4 && !girl.busy && !FREE.some(p => Math.hypot(p[0] - girl.pos.x, p[1] - girl.pos.z) < .3)) { const f = FREE.filter(p => Math.abs(p[0] - camX) < hw2 - .25).sort((a, b) => Math.abs(a[0] - girl.pos.x) - Math.abs(b[0] - girl.pos.x))[0]; if (f) { go(f[0], f[1], null, { yaw: 0, quiet: 1 }); lastUse = now; } } }
       if (idle > 3 && !girl.busy && !girl.goal && Math.random() < dt * .10) girl.do(pick(['curl', 'wave', 'cheer', 'sway']), 1300);
     }
-    if (open && open !== 'deco' && open !== 'menu' && VW.on && VW.foc) { VW.on.x = girl.pos.x; VW.on.z = girl.pos.z + VW.foc[2]; }
+    if (open && open !== 'deco' && VW.on && VW.foc) { VW.on.x = girl.pos.x; VW.on.z = girl.pos.z + VW.foc[2]; }
     if (girl.vel > .5) { const ph = Math.floor(girl.phase / PI + .5); if (ph !== stepPh) { stepPh = ph; Snd.step(); } }
     if (flyT) { flyT += dt; const f = flyT, k = smooth(0, 1.6, f), out = smooth(7.5, 9, f); fly.position.set(lerp(lerp(flyFrom.x, girl.pos.x + Math.sin(f * 1.4) * .62, k), flyFrom.x, out), lerp(lerp(flyFrom.y, 1.95 + Math.sin(f * 2.3) * .14, k), flyFrom.y, out), lerp(lerp(flyFrom.z, girl.pos.z + Math.cos(f * 1.4) * .5 + .15, k), flyFrom.z, out)); fly.rotation.y = Math.sin(f * 1.4) * 1.2; wings.forEach((w, i) => { w.rotation.z = (i ? -1 : 1) * (.2 + Math.abs(Math.sin(f * 13)) * 1.1); }); if (f > 9) { flyT = 0; fly.visible = false; } }
     // eyes: on the thing in your hand, the butterfly, your finger, or you

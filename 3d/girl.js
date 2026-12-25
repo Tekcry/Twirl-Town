@@ -350,12 +350,12 @@
       if (this.goal) {
         const dx = this.goal.x - this.pos.x, dz = this.goal.z - this.pos.z, d = Math.hypot(dx, dz);
         if (d < .04) { const g = this.goal; this.goal = null; this.turn = g.yaw != null ? g.yaw : 0; if (g.done) g.done(); }
-        else { const a = Math.atan2(dx, dz); this.turn = a; let da = a - this.yaw; while (da > PI) da -= TAU; while (da < -PI) da += TAU; const face = Math.max(0, cos(da)); want = Math.min(this.goal.run ? 2.1 : 1.35, .25 + d * 3) * (face > .3 ? 1 : .05); }
+        else { const a = Math.atan2(dx, dz); this.turn = a; let da = a - this.yaw; while (da > PI) da -= TAU; while (da < -PI) da += TAU; const face = Math.max(0, cos(da)); want = Math.min(this.goal.fast ? 4.6 : this.goal.run ? 2.9 : 1.8, .3 + d * (this.goal.fast ? 7 : 4)) * (face > .3 || this.goal.fast && d < .5 ? 1 : this.goal.fast ? .3 : .08); }
       }
-      this.vel = damp(this.vel, want, want > this.vel ? 7 : 14, dt);
+      this.vel = damp(this.vel, want, want > this.vel ? (this.goal && this.goal.fast ? 14 : 8) : 18, dt);
       if (this.goal && this.vel > .01) { const dx = this.goal.x - this.pos.x, dz = this.goal.z - this.pos.z, d = Math.hypot(dx, dz) || 1, st = Math.min(d, this.vel * dt); this.pos.x += dx / d * st; this.pos.z += dz / d * st; }
       let dy = 0;
-      if (this.turn != null) { let da = this.turn - this.yaw; while (da > PI) da -= TAU; while (da < -PI) da += TAU; dy = da * (1 - Math.exp(-9 * dt)); this.yaw += dy; }
+      if (this.turn != null) { let da = this.turn - this.yaw; while (da > PI) da -= TAU; while (da < -PI) da += TAU; dy = da * (1 - Math.exp(-(this.goal && this.goal.fast ? 20 : 11) * dt)); this.yaw += dy; }
       const oy = this.group.position.y;
       this.pose(dt);
       this.group.position.set(this.pos.x, this.pos.y + this.lift, this.pos.z); this.group.rotation.y = this.yaw + this.spinA; this.tilt = damp(this.tilt, this.tiltTo, 5, dt); this.group.rotation.x = this.tilt;
