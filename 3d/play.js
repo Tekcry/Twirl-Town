@@ -153,7 +153,7 @@
     P.yay = async (o = {}) => { P.clear(); dotsEl.classList.remove('on'); const g = G.girl; Snd.sparkle(); G.burst(G.pal(), 20, 1.6); g.do(o.how || 'cheer', 850); await P.wait(.85); };
     const tidy = () => { dotsEl.classList.remove('on'); P.clear(); if (P.step && P.step.gh) G.scene.remove(P.step.gh); P.step = null; const j = P.junk, o = P.tools; P.junk = []; j.forEach(x => x.parent && x.parent.remove(x)); P.anim.forEach(a => a.end && a.end()); P.anim = []; if (trayM) trayM.visible = false; hand.className = ''; G.unphys(); };
     P.quit = () => { if (P.dead) return; P.dead = true; reject.splice(0).forEach(r => r(QUIT)); };
-    (async () => { try { await null; await def.run(P, arg); P.done = true; } catch (e) { if (e !== QUIT) console.error(e); } P.dead = true; try { if (def.off) def.off(P, P.done); } catch (e) { console.error(e); } tidy(); const out = P.leave; G.ended(); if (out) { G.route(out, null, 0); } if (P.next && P.done) P.next(); })();
+    (async () => { try { await null; await def.run(P, arg); P.done = true; } catch (e) { if (e !== QUIT) console.error(e); } P.dead = true; const her = G.girl, was = { p: her.pos.clone(), tilt: her.tilt, yaw: her.yaw }; try { if (def.off) def.off(P, P.done); } catch (e) { console.error(e); } tidy(); const out = P.leave; G.ended(); G.settle(was, !!out); if (out) { G.route(out, null, 0); } if (P.next && P.done) P.next(); })();
     return P;
   };
 })();

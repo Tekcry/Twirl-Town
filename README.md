@@ -141,6 +141,8 @@ Water, towel and blanket are simulated (`3d/phys.js`): drops run down her, bath 
 
 Left alone she keeps herself busy in the room she is in: she wanders, sits, dances, plays with toys and pets and uses what is around her, until the child chooses something. The camera moves freely without her. Hold her and she is lifted up and can be carried to any room and put down, on a seat or the trampoline too: she stays still for a few seconds, then finds something to do close by.
 
+Her whole body moves on springs with weight: feet stay planted, she steps to turn, sits down and gets up properly. Lifted, she hangs and swings from your finger; let go, she falls, lands with bent knees (or on her bottom from high up) and gets up again. She picks toys up off the floor and plays with them: she sits cross-legged and rocks a soft toy to sleep in her arms, tosses it and catches it, dances with it or reads a book.
+
 The bath has a duck, a boat, a squirting whale and a ball: tap one, carry it about, or give it to her to play with. After washing her hair she combs it with her fingers and does it again the way it was.
 
 Hair, skirts, capes and scarves hang on small chains that swing and rest on her body, and every finger has its own joints that close around whatever she really holds or touches (`3d/soft.js`). She crouches to pick toys up with both hands. After breakfast she always wants her toothbrush.

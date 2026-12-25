@@ -1,7 +1,7 @@
 /* Twirl Town 3D - the girl: bones, body, drawn-on face, hair, outfits and how she moves */
 'use strict';
 (function () {
-  const K = window.K3, { TAU, clamp, lerp, smooth, damp, rnd, mat, surf, ball, tube, table } = K;
+  const K = window.K3, { TAU, clamp, lerp, smooth, damp, rnd, pick, mat, surf, ball, tube, table } = K;
   const { Vector3, Matrix4, Bone, Color } = THREE;
   const sin = Math.sin, cos = Math.cos, PI = Math.PI;
 
@@ -257,6 +257,9 @@
   // one piece of clothing on its own, to look at or choose
   K.garment = id => { const [ct, sh, n] = id.split('_'), w = window.CLOTHES[ct][sh][+n], M = new K.Mesher(); K.CUT[ct][sh](tailor(M, {})); return K.model(M, { c1: w[0], c2: w[1], pat: w[2], shadow: false }); };
   /* ---------- the girl ---------- */
+  // a spring that starts and stops softly: every joint keeps its momentum, nothing snaps. q = [speed]
+  const glide = (c, q, i, to, w, dt) => { const x = w * dt, e = 1 / (1 + x + .48 * x * x + .235 * x * x * x), d = c - to, m = (q[i] + w * d) * dt; q[i] = (q[i] - w * m) * e; return to + (d + m) * e; };
+  const THIGH = .255, SHIN = .25, ANKLE = .095, qh = new THREE.Quaternion(), ql = new THREE.Quaternion(), eu = new THREE.Euler(), v3 = new Vector3(), v4 = new Vector3();
   const LAG = { foreL: .82, foreR: .82, handL: .5, handR: .5 }; // the shoulder leads, elbow and wrist follow a moment later
   K.Girl = class {
     constructor() {
@@ -271,8 +274,8 @@
       this.skin = { value: new Color('#f9d0b4') }; this.parts = {}; this.poser = null; this.tilt = 0; this.tiltTo = 0; this.over = null; this.grin = 0;
       this.look = { skin: '#f9d0b4', eyes: '#7a4a2a', hair: { style: 'long', color: '#7a4b2a' }, outfit: { dress: 'dress_sundress_0', shoes: 'shoes_maryjanes_0', socks: 'socks_ankle_0', hairacc: 'hairacc_bow_0' }, makeup: { shadow: null, blush: null, lips: null, liner: 0, lashes: 'natural', stickers: [] }, nail: '#ff8fc7' };
       this.pos = new Vector3(0, 0, .6); this.yaw = 0; this.turn = null; this.vel = 0; this.t = 0; this.act = null; this.phase = 0; this.blinkAt = 2; this.face = { smile: .8, open: 0, happy: 0, wide: .4, brow: 0, tilt: 0, pout: 0, shut: 0 };
-      this.lookAt = null; this.gaze = null; this.lift = 0; this.tgt = {}; this.cur = {}; this.talk = 0; this.hold = null; this.spinA = 0;
-      BONES.forEach(([n, , , rz]) => { this.cur[n] = [0, 0, rz || 0]; });
+      this.lookAt = null; this.gaze = null; this.lift = 0; this.tgt = {}; this.cur = {}; this.talk = 0; this.hold = null; this.spinA = 0; this.yawV = [0]; this.liftV = [0]; this.cv = {}; this.root3 = [0, 0, 0]; this.rootV = [0, 0, 0]; this.pw = { L: 1, R: 1 }; this.pl = { L: 1, R: 1 }; this.wt = 0; this.wtV = [0]; this.wtTo = 0; this.wtAt = 4; this.dip = 0; this.dipV = 0; this.low = 0; this.ease = 0; this.stepP = 0; this.wasF = 0; this.over2 = 0; this.trn = 0; this.footAt = null; this.acc = 0;
+      BONES.forEach(([n, , , rz]) => { this.cur[n] = [0, 0, rz || 0]; this.cv[n] = [0, 0, 0]; });
       this.chains = CH; this.FING = FING; this.world = { KILT }; this.apply(0);
     }
     // put on / take off one piece. It changes at once
@@ -307,84 +310,122 @@
     }
     do(name, ms, o = {}) { this.act = { name, t: 0, d: ms / 1000, o }; }
     get busy() { return !!this.act; }
+    land(v) { this.dipV -= Math.min(v, 5.5) * 1.3; } // her knees and arms take the landing
+    // a foot stays where it is on the floor while the rest of her moves: thigh and knee follow from that
+    legTo(S, T, w) {
+      const d = S === 'L' ? 1 : -1, H = this.B.hips, L = this.B['leg' + S], K2 = this.B['shin' + S], F2 = this.B['foot' + S];
+      v3.copy(T).sub(H.position).applyQuaternion(qh.copy(H.quaternion).invert()); v3.x -= d * .072; v3.y += .02;
+      const D = clamp(v3.length(), .15, THIGH + SHIN - .0015); v3.setLength(D); const k = PI - Math.acos(clamp((THIGH * THIGH + SHIN * SHIN - D * D) / (2 * THIGH * SHIN), -1, 1)), y0 = -(THIGH + SHIN * cos(k)), z0 = -SHIN * sin(k);
+      const rz = Math.asin(clamp(v3.x / Math.max(-y0, .10), -.8, .8)), y1 = y0 * cos(rz); let rx = Math.atan2(v3.z, v3.y) - Math.atan2(z0, y1); while (rx > PI) rx -= TAU; while (rx < -PI) rx += TAU;
+      L.rotation.set(lerp(L.rotation.x, rx, w), L.rotation.y * (1 - w), lerp(L.rotation.z, rz, w)); K2.rotation.set(lerp(K2.rotation.x, k, w), K2.rotation.y * (1 - w), K2.rotation.z * (1 - w)); F2.rotation.set(lerp(F2.rotation.x, -(H.rotation.x + rx + k) * .92, w), F2.rotation.y * (1 - w), lerp(F2.rotation.z, -(H.rotation.z + rz) * .9, w));
+    }
+    // how far the lowest part of her is from the floor (feet, knees or bottom)
+    lowest() {
+      const H = this.B.hips; let m = H.position.y - .112; ['L', 'R'].forEach(S => { const d = S === 'L' ? 1 : -1; qh.copy(H.quaternion); v3.set(d * .072, -.02, 0).applyQuaternion(qh).add(H.position); qh.multiply(this.B['leg' + S].quaternion); v3.add(v4.set(0, -THIGH, 0).applyQuaternion(qh)); m = Math.min(m, v3.y - .052); qh.multiply(this.B['shin' + S].quaternion); v4.set(0, -SHIN, 0).applyQuaternion(qh); const up = clamp(-v4.y / SHIN); v3.add(v4); m = Math.min(m, v3.y - lerp(.046, ANKLE, up * up)); }); return m;
+    }
     puff(x, y) { this.B.head.scale.set(HS * x, HS * y, HS); this.B.head.position.y = .06 + HEAD_Y - 1.14; } // her head is modelled large and worn at a child's size
 
     /* ---------- moving ---------- */
     pose(dt) {
       const t = this.t, P = this.tgt, v = this.vel, w = clamp(v / .9), F = { smile: .8, open: 0, happy: 0, wide: .4, brow: 0, tilt: 0, pout: 0, shut: 0 };
-      const s = (n, x = 0, y = 0, z = 0) => { P[n] = [x, y, z]; };
-      const br = sin(t * 2.1), sway = sin(t * .8);
-      let lift = 0, k = 11, headAdd = [0, 0, 0]; if (this.carry) this.carryUp = 1;
-      // standing: breathing, weight moving from foot to foot
-      s('hips', 0, 0, sway * .025); s('spine', .02 + br * .012, 0, -sway * .03); s('chest', br * .015, 0, -sway * .02); s('neck'); s('head');
-      s('armL', .04 + br * .02, 0, .26 + br * .02); s('armR', .04 - br * .02, 0, -.26 - br * .02); s('foreL', -.28); s('foreR', -.28); s('handL', -.08); s('handR', -.08); if (this.wide) { P.armL[2] += this.wide; P.armR[2] -= this.wide; }
-      s('legL', 0, 0, .03 - sway * .025); s('legR', 0, 0, -.03 - sway * .025); s('shinL', .03); s('shinR', .03); s('footL'); s('footR');
+      const plant = { L: 1, R: 1 }, up = { L: 0, R: 0 }, R3 = [0, 0, 0]; let own = 0; // plant: this foot stands on the floor; up: it is lifted a little; R3: where her hips move to
+      const s = (n, x = 0, y = 0, z = 0) => { P[n] = [x, y, z]; if (own && n.length === 4 && n[0] === 'l') plant[n[3]] = 0; }, rt = (x = 0, y = 0, z = 0) => { R3[0] = x; R3[1] = y; R3[2] = z; };
+      if (this.spinA && !(this.act && this.act.name === 'twirl')) { this.yaw += this.spinA; if (this.turn == null) this.turn = 0; this.spinA = 0; } // a twirl that was cut short turns back round
+      const br = sin(t * 1.9), slow = sin(t * .43) * .6 + sin(t * .71 + 1.3) * .4;
+      let lift = 0, k = 11, headAdd = [0, 0, 0], quick = 2, air = 0, floor = 0; if (this.carry) this.carryUp = 1;
+      // standing: she breathes, and every few seconds rests on her other leg
+      if ((this.wtAt -= dt) < 0) { this.wtAt = rnd(3.5, 9); this.wtTo = this.wtTo > .2 ? -rnd(.5, 1) : this.wtTo < -.2 ? rnd(.5, 1) : pick([-1, 1]) * rnd(.6, 1); } this.wt = glide(this.wt, this.wtV, 0, this.poser ? this.wtTo * .3 : this.wtTo, 3.4, dt); const wt = this.wt;
+      rt(wt * .026 + slow * .003, -.004 - Math.abs(wt) * .004 + br * .0015, 0); s('hips', 0, wt * .03, wt * .055); s('spine', .02 + br * .010, 0, -wt * .050); s('chest', br * .014, -wt * .03, -wt * .022); s('neck', 0, 0, wt * .012); s('head');
+      s('armL', .04 + br * .012 + slow * .02, 0, .25 + br * .014 - wt * .02); s('armR', .04 + br * .012 - slow * .02, 0, -.25 - br * .014 - wt * .02); s('foreL', -.27 - slow * .03); s('foreR', -.27 + slow * .03); s('handL', -.08); s('handR', -.08); if (this.wide) { P.armL[2] += this.wide; P.armR[2] -= this.wide; }
+      s('legL', 0, 0, .03); s('legR', 0, 0, -.03); s('shinL', .03); s('shinR', .03); s('footL'); s('footR'); own = 1;
       const carry = () => { if (this.carry) { s('armR', -.42 + br * .02, 0, -.22); s('foreR', -1.35 - br * .02, 0, .10); s('handR', 0, 0, 0); } };
       carry();
-      if (w > .02) { // walking
-        const run = clamp((v - 1.8) / .9); this.phase += dt * v * (5.8 - run * .8); const f = this.phase, a = (.58 + .18 * run) * w, S = sin(f);
+      if (w > .02) { own = 0; // walking: her feet leave the floor little by little
+        const run = clamp((v - 1.8) / .9); this.phase += dt * v * (5.8 - run * .8); rt(cos(this.phase) * -.012 * w, 0, 0); const f = this.phase, a = (.58 + .18 * run) * w, S = sin(f);
         const st = a * (1 - (this.wide || 0) * 1.7); s('legL', -S * st, 0, .02); s('legR', S * st, 0, -.02);
         s('shinL', Math.max(0, cos(f)) * 1.0 * w + .06); s('shinR', Math.max(0, -cos(f)) * 1.0 * w + .06);
         s('footL', -.12 * cos(f) * w); s('footR', .12 * cos(f) * w);
         s('armL', S * .6 * w, 0, .24); s('armR', -S * .6 * w, 0, -.24); s('foreL', -.45 - .2 * S * w); s('foreR', -.45 + .2 * S * w); s('handL', -.10 + S * .28 * w, 0, 0); s('handR', -.10 - S * .28 * w, 0, 0); if (this.wide) { P.armL[2] += this.wide; P.armR[2] -= this.wide; }
-        s('hips', .03 + .07 * run, S * .10 * w, cos(f) * .03 * w); s('chest', .03, -S * .13 * w, 0); headAdd = [-.03, S * .04, sin(f) * .02];
-        lift = Math.abs(cos(f)) * .028 * w - .010 * w; k = 20; F.smile = .95; carry();
+        s('hips', .03 + .07 * run, S * .10 * w, cos(f) * .03 * w); s('chest', .03, -S * .13 * w, 0); headAdd = [-.03, S * .04, sin(f) * .02]; quick = 2.2;
+        lift = Math.abs(cos(f)) * .028 * w - .010 * w; k = 20; F.smile = .95; carry(); own = 1;
       }
       const A = this.act;
       if (A) {
         A.t += dt; const q = A.t, e = Math.min(1, q / .18, (A.d - q) / .22), n = A.name;
-        k = 15;
-        if (n === 'wave') { s('armR', -.15, 0, -2.45); s('foreR', -.25, 0, sin(q * 13) * .5); s('handR', 0, 0, sin(q * 13 - .6) * .35); headAdd = [0, 0, .10 * sin(q * 5)]; F.smile = 1; F.open = .55; F.wide = .7; F.brow = .8; }
-        if (n === 'giggle') { const j = sin(q * 26) * .035; s('armL', -.85, 0, -.10); s('armR', -.85, 0, .10); s('foreL', -1.45, 0, -.55); s('foreR', -1.45, 0, .55); s('spine', .16 + j, 0, sin(q * 7) * .10); s('chest', .08 + j, 0, sin(q * 7 + .5) * .08); s('legL', -.10, 0, -.05); s('legR', -.10, 0, .05); s('shinL', .25); s('shinR', .25); headAdd = [-.14, 0, sin(q * 7) * .12]; lift = Math.abs(sin(q * 13)) * .012 - .008; F.happy = 1; F.shut = 1; F.smile = 1; F.open = .75 + .25 * sin(q * 20); F.wide = .9; F.brow = .9; k = 20; }
+        k = 15; quick = 1.45; const ez = smooth(0, .3, q) * (1 - smooth(A.d - .35, A.d, q));
+        if (n === 'wave') { const b = sin(q * 9.5) * ez; s('armR', -.15, 0, -2.35 - b * .06); s('foreR', -.30, 0, b * .46); s('handR', 0, 0, sin(q * 9.5 - .7) * .34 * ez); headAdd = [0, 0, .09 * ez]; rt(.022, -.004, 0); s('spine', .01, 0, .05); F.smile = 1; F.open = .55; F.wide = .7; F.brow = .8; }
+        if (n === 'giggle') { const j = sin(q * 17) * .5 + sin(q * 23 + 1) * .3, h = ez * (.75 + .25 * sin(q * 2.6)); // one hand at her mouth, one on her tummy, shoulders shaking
+          s('armL', -.62, 0, -.02); s('foreL', -1.55, 0, -.72); s('armR', -.98, 0, -.02); s('foreR', -1.98, 0, .42); s('handR', -.1, 0, .1); s('spine', .19 * h + j * .012, 0, .03 * h); s('chest', .13 * h + j * .020, 0, .02 * h); s('hips', .05 * h, 0, wt * .04); rt(wt * .02, -.030 * h + j * .003, -.03 * h); headAdd = [.02 + j * .018, 0, .11 * h * (wt < 0 ? -1 : 1)]; F.happy = 1; F.shut = 1; F.smile = 1; F.open = .7 + .25 * sin(q * 17); F.wide = .9; F.brow = .9; }
         if (n === 'pat') { s('armL', -.25, 0, .16); s('armR', -.25, 0, -.16); s('foreL', -.9, 0, -.7); s('foreR', -.9, 0, .7); headAdd = [.10, 0, sin(q * 3) * .14]; F.shut = 1; F.happy = .9; F.smile = 1; F.wide = .55; }
         if (n === 'boop') { headAdd = [-.16 * Math.exp(-q * 3), 0, 0]; F.pout = q < .7 ? 1 : 0; F.brow = 1; F.open = q < .7 ? .3 : 0; this.cross = q < .8 ? 1 : 0; }
-        if (n === 'jump') { const p = clamp((q - .16) / .5), up = p > 0 && p < 1; lift = up ? 4 * p * (1 - p) * (A.o.h || .32) : -.05; const c = up ? .15 : 1; s('legL', -.55 * c, 0, .05 + (up ? .2 : 0)); s('legR', -.55 * c, 0, -.05 - (up ? .2 : 0)); s('shinL', 1.0 * c); s('shinR', 1.0 * c); s('armL', up ? -.3 : .5, 0, up ? 2.3 : .3); s('armR', up ? -.3 : .5, 0, up ? -2.3 : -.3); s('foreL', -.2); s('foreR', -.2); s('spine', up ? -.05 : .2); F.open = .8; F.smile = 1; F.wide = .8; F.brow = 1; k = 24; }
-        if (n === 'bounce') { const f = q * 5.2, up = Math.abs(sin(f)); lift = up * .46 * e; s('legL', -.5 * (1 - up), 0, .06 + up * .22); s('legR', -.5 * (1 - up), 0, -.06 - up * .22); s('shinL', .9 * (1 - up) + .2); s('shinR', .9 * (1 - up) + .2); s('armL', -.2, 0, .6 + up * 1.7); s('armR', -.2, 0, -.6 - up * 1.7); F.open = .55 + .4 * up; F.smile = 1; F.wide = .9; F.happy = 1; F.shut = up > .6 ? 1 : 0; F.brow = 1; k = 24; }
+        if (n === 'jump') { // knees bend, arms swing, up and down again
+          const T0 = .19, T1 = A.o.air || .44, p = clamp((q - T0) / T1), h = A.o.h || .27, u = p > 0 && p < 1, c = q < T0 ? smooth(0, T0, q) : 0; air = 1; lift = 4 * p * (1 - p) * h; if (p >= 1 && !A.hit) { A.hit = 1; this.land(3.2); }
+          rt(0, -.15 * c - (u ? .07 * sin(p * PI) : 0), -.05 * c); s('spine', .30 * c + .04); s('chest', .12 * c); if (p < 1) { s('armL', c ? .75 * c : -.9, 0, c ? .3 : 1.25); s('armR', c ? .75 * c : -.9, 0, c ? -.3 : -1.25); s('foreL', -.35); s('foreR', -.35); } this.toe = u ? .5 * sin(p * PI) : 0; F.open = .8; F.smile = 1; F.wide = .8; F.brow = 1; k = 18; }
+        if (n === 'leap') { // through the air to somewhere else: main.js moves her, this is how her body does it
+          const T0 = A.o.pre, p = clamp((q - T0) / A.o.air), c = q < T0 ? smooth(0, T0, q) : 0, m = p > 0 && p < 1 ? sin(p * PI) : 0; rt(0, -.16 * c - .09 * m, -.06 * c); s('spine', .32 * c + .10 * m); s('chest', .14 * c); if (p < 1) { s('armL', c ? .8 * c : -1.0 + p * .5, 0, c ? .3 : .75); s('armR', c ? .8 * c : -1.0 + p * .5, 0, c ? -.3 : -.75); s('foreL', -.4); s('foreR', -.4); } this.toe = .45 * m; F.open = .5; F.smile = 1; F.wide = .7; F.brow = .8; k = 18; }
+        if (n === 'bounce') { const u = (q / .604 + .11) % 1, on = u < .22, p = on ? 0 : (u - .22) / .78, h = 4 * p * (1 - p); air = 1; lift = (on ? -.07 * sin(u / .22 * PI) : h * .46) * e; const c = on ? sin(u / .22 * PI) : 0; rt(0, (-.10 * c - .10 * h) * e, 0); s('armL', -.25 - .3 * c, 0, .55 + h * 1.3); s('armR', -.25 - .3 * c, 0, -.55 - h * 1.3); s('foreL', -.35); s('foreR', -.35); s('spine', .10 * c); this.toe = .4 * h; F.open = .55 + .4 * h; F.smile = 1; F.wide = .9; F.happy = 1; F.shut = h > .7 ? 1 : 0; F.brow = 1; k = 20; quick = 1.8; }
         if (n === 'dance') {
           const b = q * PI * 2 * 1.0, m = Math.floor(q / 2) % 3, h = sin(b), h2 = sin(b * 2);
-          s('hips', 0, 0, h * .13); s('spine', 0, h * .15, -h * .12); s('chest', 0, h * .12, -h * .08); lift = Math.abs(h2) * .03 - .02;
-          s('legL', -.12 - .22 * Math.max(0, h), 0, .06 - h * .10); s('legR', -.12 - .22 * Math.max(0, -h), 0, -.06 - h * .10); s('shinL', .22 + .45 * Math.max(0, h)); s('shinR', .22 + .45 * Math.max(0, -h));
+          rt(h * .050, -.022 - .016 * cos(b * 2), 0); s('hips', 0, h * .10, h * .075); s('spine', 0, h * .10, -h * .11); s('chest', 0, h * .10, -h * .05); up.L = .055 * Math.max(0, -sin(b + .4)) * ez; up.R = .055 * Math.max(0, sin(b + .4)) * ez;
           if (m === 0) { s('armL', -.3, 0, 1.9 + h * .5); s('armR', -.3, 0, -1.9 + h * .5); s('foreL', -.5, 0, .3); s('foreR', -.5, 0, -.3); }
           if (m === 1) { s('armL', -1.1, 0, .25 + h * .3); s('armR', -1.1, 0, -.25 + h * .3); s('foreL', -1.25 + h2 * .4, 0, 0); s('foreR', -1.25 - h2 * .4, 0, 0); }
           if (m === 2) { s('armL', -.2, 0, h > 0 ? 2.5 : .7); s('armR', -.2, 0, h > 0 ? -.7 : -2.5); s('foreL', -.3, 0, h > 0 ? 0 : -1.4); s('foreR', -.3, 0, h > 0 ? 1.4 : 0); }
           headAdd = [Math.abs(h2) * .06, 0, h * .14]; F.smile = 1; F.open = m === 1 ? .2 : .6; F.wide = .85; F.brow = .7; F.happy = 1; F.shut = m === 1 ? 1 : 0; k = 16;
         }
-        if (n === 'twirl') { this.spinA = smooth(0, 1, q / (A.d * .8)) * TAU; s('armL', -.1, 0, 1.25); s('armR', -.1, 0, -1.25); s('foreL', -.2); s('foreR', -.2); s('legR', -.25); s('shinR', .7); lift = sin(clamp(q / (A.d * .8)) * PI) * .06; F.smile = 1; F.open = .5; F.wide = .8; F.happy = 1; F.shut = q < A.d * .7 ? 1 : 0; k = 16; }
-        if (n === 'kick') { const p = clamp((q - .25) / .25); s('legR', q < .28 ? .6 : lerp(.6, -1.15, p) * (q > .75 ? 0 : 1), 0, -.02); s('shinR', q < .28 ? 1.0 : .1); s('armL', -.4, 0, .9); s('armR', .4, 0, -.9); s('spine', .06); F.open = .5; F.smile = 1; F.brow = .8; k = 22; }
-        if (n === 'hair') { headAdd = [.03, -A.o.side * .10, A.o.side * .16]; F.smile = .95; F.brow = .5; }
+        if (n === 'twirl') { this.spinA = smooth(0, 1, q / (A.d * .8)) * TAU; s('armL', -.1, 0, 1.25); s('armR', -.1, 0, -1.25); s('foreL', -.2); s('foreR', -.2); rt(.03, -.01, 0); s('legR', -.25); s('shinR', .7); lift = sin(clamp(q / (A.d * .8)) * PI) * .03; F.smile = 1; F.open = .5; F.wide = .8; F.happy = 1; F.shut = q < A.d * .7 ? 1 : 0; k = 16; }
+        if (n === 'kick') { const p = clamp((q - .25) / .25); s('legR', q < .28 ? .6 : lerp(.6, -1.15, p) * (q > .75 ? 0 : 1), 0, -.02); s('shinR', q < .28 ? 1.0 : .1); s('armL', -.4, 0, .9); s('armR', .4, 0, -.9); rt(.045, -.03, 0); s('spine', .06, 0, -.05); F.open = .5; F.smile = 1; F.brow = .8; k = 20; }
+        if (n === 'hair') { const sd = A.o.side || 1; headAdd = [.03, -sd * .10, sd * .16]; F.smile = .95; F.brow = .5; }
         if (n === 'reach') { s('armR', -1.5, 0, -.1); s('foreR', -.25); s('armL', -1.5, 0, .1); s('foreL', -.25); s('spine', .12 + (this.leanTo || 0)); if (this.leanTo != null) { const o = this.sideL; s('armL', -.5, 0, .2); s('foreL', -.6); s('armR', -.5, 0, -.2); s('foreR', -.6); } F.smile = 1; F.brow = .6; }
-        if (n === 'cheer') { const u = Math.abs(sin(q * 7)); lift = u * .10; s('armL', -.2, 0, 2.6 - u * .2); s('armR', -.2, 0, -2.6 + u * .2); s('foreL', -.2, 0, -.2); s('foreR', -.2, 0, .2); s('legL', -.2 * (1 - u), 0, .06); s('legR', -.2 * (1 - u), 0, -.06); s('shinL', .4 * (1 - u)); s('shinR', .4 * (1 - u)); F.happy = 1; F.shut = 1; F.smile = 1; F.open = .9; F.wide = 1; F.brow = 1; k = 20; }
-        if (n === 'curl') { s('armL', -.5, 0, .5); s('armR', -.5, 0, -.5); s('foreL', -2.3, 0, -.2); s('foreR', -2.3, 0, .2); headAdd = [0, 0, sin(q * 4) * .16]; F.smile = 1; F.shut = q < 1 ? 1 : 0; F.happy = 1; F.wide = .6; }
+        if (n === 'cheer') { // jumping for joy: each hop has a push and a landing
+          const N = Math.max(1, Math.round((A.d - .2) / .46)), C = (A.d - .18) / N, i = Math.floor(q / C), u = i < N ? (q - i * C) / C : 1, a0 = .36, p = clamp((u - a0) / (.86 - a0)), c = u < a0 ? sin(u / a0 * PI * .8) : 0, h = 4 * p * (1 - p); air = 1; lift = h * .085; if (p >= 1 && A.hit !== i) { A.hit = i; this.land(1.5); }
+          rt(0, -.075 * c - .02 * h, -.02 * c); s('spine', .09 * c - .04 * h); const m = 2.05 + .45 * h - .25 * c; s('armL', -.30, 0, m); s('armR', -.30, 0, -m); s('foreL', -.45 + .3 * h, 0, -.15); s('foreR', -.45 + .3 * h, 0, .15); this.toe = .4 * h; headAdd = [-.06 * h, 0, 0]; F.happy = 1; F.shut = 1; F.smile = 1; F.open = .9; F.wide = 1; F.brow = 1; k = 16; }
+        if (n === 'curl') { const m = sin(q * 2.6) * ez; rt(.024 * m, -.006, 0); s('hips', 0, 0, .04 * m); s('spine', .03, 0, -.05 * m); s('armL', -.62, 0, .22); s('armR', -.62, 0, -.22); s('foreL', -2.15, 0, -.34); s('foreR', -2.15, 0, .34); headAdd = [.02, 0, .12 * m]; F.smile = 1; F.shut = q < 1 ? 1 : 0; F.happy = 1; F.wide = .6; }
         if (n === 'munch') { F.open = .25 + .45 * Math.abs(sin(q * 14)); F.smile = .9; F.wide = .3; F.brow = .7; headAdd = [.05 * sin(q * 14), 0, sin(q * 7) * .05]; }
-        if (n === 'no') { const m = Math.min(1, q * 5, (A.d - q) * 4); headAdd = [.03, sin(q * 8.5) * .52 * m, 0]; s('armR', -.55, 0, -.30); s('foreR', -1.75, 0, sin(q * 8.5) * .30); F.smile = .35; F.open = 0; F.brow = .7; F.wide = .1; F.pout = .35 * m; } // no, not yet
+        if (n === 'no') { const m = Math.min(1, q * 5, (A.d - q) * 4); headAdd = [.03, sin(q * 7) * .46 * m, 0]; s('armR', -.55, 0, -.30); s('foreR', -1.75, 0, sin(q * 7 - .4) * .24); F.smile = .35; F.open = 0; F.brow = .7; F.wide = .1; F.pout = .35 * m; } // no, not yet
         if (n === 'point') { const S = A.o.side > 0 ? 'L' : 'R', z = A.o.side > 0 ? 1 : -1, b = sin(q * 6) * .06 * e; s('arm' + S, -.35, 0, z * (1.32 + b)); s('fore' + S, -.12, 0, z * .10); s('hand' + S, 0, 0, z * .06); headAdd = [0, z * .30, z * .06]; F.smile = .95; F.brow = .8; F.open = .2; }
         if (n === 'dizzy') { this.blinkAt = Math.max(this.blinkAt, .8); // round and round, then she shakes it off
-          const c = q * 7, m = 1 - smooth(A.d - .5, A.d - .2, q), w2 = q > A.d - .36 ? sin(q * 34) * .22 : 0; s('hips', 0, 0, sin(c) * .07 * m); s('spine', cos(c) * .10 * m, 0, sin(c) * .13 * m); s('chest', cos(c) * .06 * m, 0, sin(c) * .06 * m); s('armL', -.15, 0, .75 * m + .2 + sin(c) * .15); s('armR', -.15, 0, -.75 * m - .2 + sin(c) * .15); s('foreL', -.5); s('foreR', -.5); s('legL', -.06, 0, .12); s('legR', -.06, 0, -.12); s('shinL', .16); s('shinR', .16);
+          const c = q * 7, m = 1 - smooth(A.d - .5, A.d - .2, q), w2 = q > A.d - .36 ? sin(q * 22) * .20 : 0; rt(sin(c) * .045 * m, -.02 * m, cos(c) * .035 * m); s('hips', 0, 0, sin(c) * .05 * m); s('spine', cos(c) * .10 * m, 0, sin(c) * .13 * m); s('chest', cos(c) * .06 * m, 0, sin(c) * .06 * m); s('armL', -.15, 0, .75 * m + .2 + sin(c) * .15); s('armR', -.15, 0, -.75 * m - .2 + sin(c) * .15); s('foreL', -.5); s('foreR', -.5);
           headAdd = [cos(c - .6) * .12 * m, w2, sin(c - .6) * .20 * m]; F.smile = .1 + .8 * (1 - m); F.open = .35 * m; F.wide = .1; F.brow = .8 * m; F.tilt = -.5 * m; }
         if (n === 'gulp') { F.open = .15; F.pout = .8; F.brow = .9; headAdd = [-.12, 0, 0]; }
         if (n === 'wink') { headAdd = [-.04, 0, .16 * Math.min(1, q * 6)]; F.smile = 1; F.wide = .65; F.brow = .8; F.happy = 1; F.shut = q > .25 && q < .6 ? 1 : 0; }
-        if (n === 'kickup') { s('legR', -.75, 0, -.10); s('shinR', .25); s('footR', -.3 + sin(q * 9) * .25, 0, 0); s('armL', -.1, 0, .7); s('armR', -.1, 0, -.7); s('spine', -.05, 0, .05); headAdd = [.20, 0, 0]; F.smile = 1; F.brow = .6; F.wide = .6; }
+        if (n === 'kickup') { s('legR', -.75, 0, -.10); s('shinR', .25); s('footR', -.3 + sin(q * 9) * .25, 0, 0); s('armL', -.1, 0, .7); s('armR', -.1, 0, -.7); rt(.05, -.01, 0); s('spine', -.05, 0, -.03); headAdd = [.20, 0, 0]; F.smile = 1; F.brow = .6; F.wide = .6; }
         if (n === 'nails') { s('armL', -1.15, 0, -.05); s('armR', -1.15, 0, .05); s('foreL', -1.15, 0, -.2); s('foreR', -1.15, 0, .2); s('handL', .5 + sin(q * 8) * .12, 0, 0); s('handR', .5 - sin(q * 8) * .12, 0, 0); headAdd = [.12, 0, 0]; F.smile = 1; F.brow = .5; F.wide = .6; }
-        if (n === 'sway') { s('hips', 0, 0, sin(q * 6) * .10); s('spine', 0, 0, -sin(q * 6) * .08); s('armL', .10, 0, .55 + sin(q * 6) * .12); s('armR', .10, 0, -.55 + sin(q * 6) * .12); headAdd = [0, 0, sin(q * 6) * .10]; F.smile = 1; F.wide = .7; F.open = .2; F.brow = .5; }
+        if (n === 'sway') { const m = sin(q * 3.1) * ez, m2 = sin(q * 3.1 - .55) * ez; rt(.042 * m, -.010 - .006 * m * m, 0); s('hips', 0, .05 * m, .060 * m); s('spine', .01, 0, -.075 * m); s('chest', 0, -.05 * m, -.03 * m); s('armL', .06 + .10 * m2, 0, .34 + .06 * m2); s('armR', .06 - .10 * m2, 0, -.34 + .06 * m2); s('foreL', -.35); s('foreR', -.35); headAdd = [0, 0, .08 * m2]; F.smile = 1; F.wide = .7; F.open = .2; F.brow = .5; }
         if (n === 'proud') { s('armL', .35, 0, .75); s('armR', .35, 0, -.75); s('foreL', -1.5, 0, -1.3); s('foreR', -1.5, 0, 1.3); s('chest', -.10); headAdd = [-.08, 0, .06 * sin(q * 5)]; F.smile = 1; F.wide = .75; F.brow = .7; }
         if (n === 'think') { s('armR', -.5, 0, -.42); s('foreR', -2.3, 0, .2); s('armL', -.35, 0, .10); s('foreL', -1.25, 0, -.95); headAdd = [-.08, .16, .12]; F.smile = .5; F.brow = .8; F.tilt = -.2; F.wide = .15; this.up = 1; }
-        if (q >= A.d) { this.act = null; this.spinA = 0; this.cross = 0; this.up = 0; const d = A.o.done; if (d) d(); }
+        if (q >= A.d) { this.act = null; this.spinA = 0; this.cross = 0; this.up = 0; this.toe = 0; const d = A.o.done; if (d) d(); }
       }
-      if (this.hold && !(A && /wave|jump|bounce|cheer|kick|twirl|dance|reach/.test(A.name))) { // cuddling something
+      if (this.hold && !(A && /wave|jump|leap|bounce|cheer|kick|twirl|dance|reach/.test(A.name))) { // cuddling something
         const sq = this.hugT > 0 ? 1 : 0; if (this.hugT > 0) this.hugT -= dt;
         s('armL', -.86 - .1 * sq, 0, .02); s('armR', -.86 - .1 * sq, 0, -.02); s('foreL', -1.12 - .22 * sq, 0, -.62); s('foreR', -1.12 - .22 * sq, 0, .62);
-        if (sq) { headAdd = [.18, 0, sin(t * 5) * .10]; F.shut = 1; F.happy = 1; F.smile = 1; F.wide = .7; }
+        if (sq) { headAdd = [.18, 0, sin(t * 2.6) * .09]; F.shut = 1; F.happy = 1; F.smile = 1; F.wide = .7; }
       }
-      if (this.poser) { const o = this.poser(s, F, t, dt, { head: headAdd, lift }) || {}; if (o.head) headAdd = o.head; if (o.lift != null) lift = o.lift; if (o.k) k = o.k; } // an activity decides how she sits, reaches or lies
+      if (this.poser) { const o = this.poser(s, F, t, dt, { head: headAdd, lift }) || {}; if (o.head) headAdd = o.head; if (o.lift != null) lift = o.lift; if (o.k) k = o.k; if (o.root) rt(...o.root); if (o.floor) floor = 1; if (o.up) { up.L = o.up[0]; up.R = o.up[1]; } if (!A) quick = o.quick || 2; } // an activity decides how she sits, reaches or lies
       // her head and eyes follow you
       let yaw = 0, pit = 0;
       if (this.lookAt) { const h = this.headPos(), d = this.lookAt.clone().sub(h); yaw = Math.atan2(d.x, d.z) - this.yaw - this.spinA; while (yaw > PI) yaw -= TAU; while (yaw < -PI) yaw += TAU; pit = Math.atan2(d.y, Math.hypot(d.x, d.z)); if (Math.abs(yaw) > 2.2) yaw = 0; }
       const fol = this.follow == null ? 1 : this.follow; const hy = clamp(yaw, -.85, .85) * (w > .3 ? .5 : 1) * fol, hp = clamp(pit, -.45, .4) * fol;
-      P.neck[1] += hy * .35; P.head[1] += hy * .6; P.head[0] += -hp * .65 + headAdd[0]; P.head[1] += headAdd[1]; P.head[2] += headAdd[2] + sway * .02;
+      P.neck[1] += hy * .35; P.head[1] += hy * .6; P.head[0] += -hp * .65 + headAdd[0]; P.head[1] += headAdd[1]; P.head[2] += headAdd[2] - wt * .008;
       const g = this.U.uGaze.value, gx = this.up ? .012 : clamp((yaw - hy * .95) * .05, -.018, .018), gy = this.up ? .020 : clamp((pit - hp * .65) * .05, -.014, .014);
       g.x = damp(g.x, gx + (this.idleG ? this.idleG[0] : 0), 14, dt); g.y = damp(g.y, gy + (this.idleG ? this.idleG[1] : 0), 14, dt);
-      for (const n in P) { const c = this.cur[n], q = P[n]; const kk = k * (LAG[n] || 1); for (let i = 0; i < 3; i++) c[i] = damp(c[i], q[i], kk, dt); this.B[n].rotation.set(c[0], c[1], c[2]); }
-      this.lift = A && /bounce|jump|cheer/.test(A.name) ? lift : damp(this.lift, lift, 22, dt);
+      // changing from one thing to another begins gently
+      const an = A ? A.name : ''; if (an !== this.wasA || this.poser !== this.wasP) { this.wasA = an; this.wasP = this.poser; this.ease = 1; } this.ease = Math.max(0, this.ease - dt / .45);
+      const soften = /jump|leap|bounce|kick|cheer|munch/.test(an) || floor < 0 ? 1 : 1 - .45 * this.ease; this.acc = damp(this.acc, clamp((v - (this.v0 || 0)) / Math.max(dt, .004), -9, 9), 8, dt); this.v0 = v; P.spine[0] += this.acc * .016; // she leans into a start and back into a stop
+      const dip = this.dip; if (dip < -.001) { const q = -dip; P.spine[0] += q * 1.5; P.chest[0] += q * .6; P.armL[0] -= q * 2.2; P.armR[0] -= q * 2.2; P.armL[2] += q * 1.4; P.armR[2] -= q * 1.4; P.foreL[0] -= q * 1.2; P.foreR[0] -= q * 1.2; P.head[0] -= q * .9; }
+      for (const n in P) { const c = this.cur[n], q = P[n], cv = this.cv[n], kk = k * quick * soften * (LAG[n] || 1); for (let i = 0; i < 3; i++) c[i] = glide(c[i], cv, i, q[i], kk, dt); this.B[n].rotation.set(c[0], c[1], c[2]); }
+      if (floor !== this.wasF) { this.wasF = floor; if (floor) { this.lift += this.root3[1] + this.over2; this.over2 = 0; this.liftV[0] += this.rootV[1]; this.root3[1] = this.rootV[1] = 0; } else { this.root3[1] += this.lift; this.rootV[1] += this.liftV[0]; this.lift = this.liftV[0] = 0; } } // from the floor she comes up from exactly where she is
+      for (let i = 0; i < 3; i++) this.root3[i] = glide(this.root3[i], this.rootV, i, R3[i], k * quick * soften, dt);
+      { const n = Math.ceil(dt / .009), h = dt / n; for (let i = 0; i < n; i++) { this.dipV += (-170 * this.dip - 15 * this.dipV) * h; this.dip = clamp(this.dip + this.dipV * h, -.31, .02); } } // the spring in her knees
+      const H = this.B.hips; H.position.set(this.root3[0], .62 + this.root3[1] + this.dip * Math.max(this.pw.L, this.pw.R), this.root3[2]);
+      // small steps when she turns on the spot
+      this.trn = damp(this.trn, w < .2 ? Math.min(1, Math.abs(this.yawV[0]) / 2.2) : 0, 9, dt); this.stepP += dt * (6 + Math.abs(this.yawV[0]) * 1.6); if (this.trn > .03 && !air) { up.L += Math.max(0, sin(this.stepP)) * .045 * this.trn; up.R += Math.max(0, -sin(this.stepP)) * .045 * this.trn; }
+      if (this.footAt && this.vel > .3) this.footAt = null;
+      ['L', 'R'].forEach(S => { const d = S === 'L' ? 1 : -1, fa = this.footAt, on = fa || plant[S] ? 1 : 0, to1 = on * (1 - (fa ? 0 : smooth(.02, .35, w))), st = dt * 4.4; this.pl[S] += clamp(to1 - this.pl[S], -st, st); this.pw[S] = smooth(0, 1, this.pl[S]); if (this.pw[S] < .004) return;
+        if (fa) { const p = fa[S], c = cos(this.yaw), n = sin(this.yaw), dx = p.x - this.pos.x, dz = p.z - this.pos.z; v4.set(dx * c - dz * n, p.y + ANKLE - this.pos.y - this.lift - this.over2, dx * n + dz * c); } else v4.set(d * (.084 + (this.wide || 0) * .05), ANKLE + up[S] - Math.min(0, this.lift) - this.over2, d * .008); this.legTo(S, v4, this.pw[S]); if (this.pw[S] > .5) ['leg', 'shin', 'foot'].forEach(n => { const e = this.B[n + S].rotation, c = this.cur[n + S], q = this.cv[n + S]; c[0] = e.x; c[1] = e.y; c[2] = e.z; q[0] = q[1] = q[2] = 0; }); /* so that whatever her legs do next begins from here */ if (this.toe && !fa) this.B['foot' + S].rotation.x += this.toe * this.pw[S]; });
+      // sitting or crouching, she rests on the floor with whatever is lowest
+      if (floor) this.lift = glide(this.lift, this.liftV, 0, -this.lowest(), 26, dt); else if (air) { const d = damp(this.lift, lift, 60, dt) - this.lift, m = 3.4 * dt; this.lift += clamp(d, -m, m); this.liftV[0] = 0; } else this.lift = glide(this.lift, this.liftV, 0, lift, this.lift < -.04 && !lift ? 11 : 26, dt);
+      const ov = !air && !floor && !this.tilt && Math.abs(this.pos.y) < .02 ? Math.max(0, -this.lowest() - this.lift - .012) : 0; this.over2 = ov > this.over2 ? ov : damp(this.over2, ov, 14, dt); // never through the floor, whatever she is in the middle of
+      this.low = .62 - H.position.y - this.lift - this.over2;
       // face
       const f = this.face; for (const n in F) f[n] = damp(f[n], F[n], n === 'open' ? 24 : 14, dt);
       this.blinkAt -= dt; if (this.blinkAt < -.16) this.blinkAt = rnd(1.8, 4.6);
@@ -402,16 +443,16 @@
         const L = G0.path; let rem = 0; for (;;) { const c = L[G0.i]; wx = c[0]; wz = c[1]; td = Math.hypot(wx - this.pos.x, wz - this.pos.z); if (G0.i < L.length - 1 && td < .04 + this.vel * .010) G0.i++; else break; }
         rem = td; for (let k = G0.i; k < L.length - 1; k++) rem += Math.hypot(L[k + 1][0] - L[k][0], L[k + 1][1] - L[k][1]);
         if (rem < .04) { this.goal = null; this.turn = G0.yaw != null ? G0.yaw : 0; if (G0.done) G0.done(); }
-        else { const a = Math.atan2(wx - this.pos.x, wz - this.pos.z); this.turn = a; let da = a - this.yaw; while (da > PI) da -= TAU; while (da < -PI) da += TAU; const face = cos(da); want = Math.min(G0.v, .35 + rem * 3.4) * (face > .7 ? 1 : face > 0 ? .3 + face : .12); }
+        else { const a = Math.atan2(wx - this.pos.x, wz - this.pos.z); this.turn = a; let da = a - this.yaw; while (da > PI) da -= TAU; while (da < -PI) da += TAU; const face = cos(da); want = Math.min(G0.v, .35 + rem * 3.4) * (face > .7 ? 1 : face > 0 ? .3 + face : .12) * (this.poser ? 1 : clamp(1.25 - this.low * 6)); }
       }
       this.vel = damp(this.vel, want, want > this.vel ? 7 : 14, dt);
       if (this.goal && this.goal === G0 && this.vel > .01) { const st = Math.min(td, this.vel * dt); this.pos.x += (wx - this.pos.x) / (td || 1) * st; this.pos.z += (wz - this.pos.z) / (td || 1) * st; }
       let dy = 0;
-      if (this.turn != null) { let da = this.turn - this.yaw; while (da > PI) da -= TAU; while (da < -PI) da += TAU; dy = da * (1 - Math.exp(-11 * dt)); this.yaw += dy; }
+      if (this.turn != null) { let da = this.turn - this.yaw; while (da > PI) da -= TAU; while (da < -PI) da += TAU; const y0 = this.yaw; this.yaw = glide(this.yaw, this.yawV, 0, this.yaw + da, 15, dt); dy = this.yaw - y0; } else this.yawV[0] = 0;
       const oy = this.group.position.y;
       this.pose(dt);
-      this.group.position.set(this.pos.x, this.pos.y + this.lift, this.pos.z); this.group.rotation.y = this.yaw + this.spinA; this.tilt = damp(this.tilt, this.tiltTo, 5, dt); this.group.rotation.x = this.tilt;
-      if (this.wings) { const f = .35 + .28 * sin(this.t * (this.vel > .3 || this.lift > .05 ? 11 : 3.2)); this.B.wl.rotation.y = f; this.B.wr.rotation.y = -f; } 
+      this.group.position.set(this.pos.x, this.pos.y + this.lift + this.over2, this.pos.z); this.group.rotation.y = this.yaw + this.spinA; this.tilt = damp(this.tilt, this.tiltTo, 5, dt); this.group.rotation.x = this.tilt;
+      if (this.wings) { const f = .35 + .28 * sin(this.t * (this.vel > .3 || this.lift > .05 || this.pos.y > .1 ? 11 : 3.2)); this.B.wl.rotation.y = f; this.B.wr.rotation.y = -f; } 
     }
   };
 })();
