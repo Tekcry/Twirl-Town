@@ -31,7 +31,7 @@
   const HC = [0, 1.50, 0]; // middle of the head
 
   /* ---------- body surfaces ---------- */
-  const TORSO = table([[.535, .02, .02, 0], [.555, .085, .075, 0], [.60, .128, .104, 0], [.67, .130, .102, 0], [.76, .113, .090, .002], [.86, .116, .090, .004], [.95, .120, .086, .002], [1.005, .108, .076, 0], [1.045, .075, .060, 0], [1.075, .050, .050, 0], [1.12, .046, .046, 0], [1.22, .05, .05, 0]]);
+  const TORSO = table([[.535, .02, .02, 0], [.555, .085, .075, 0], [.60, .128, .104, 0], [.67, .130, .102, 0], [.76, .113, .090, .002], [.86, .116, .090, .004], [.95, .120, .086, .002], [.995, .118, .078, 0], [1.020, .110, .070, -.002], [1.040, .086, .060, -.005], [1.056, .060, .050, -.007], [1.074, .0445, .0435, -.007], [1.11, .0405, .0405, -.004], [1.22, .043, .043, 0]]);
   const torsoF = (y0, y1, inf = 0, flare = null) => (u, v) => { const y = lerp(y0, y1, v), [a, b, c] = TORSO(y), k = inf + (flare ? flare(y, u) : 0), t = u * TAU; return [(a + k) * sin(t), y, c + (b + k) * cos(t)]; };
   const wTorso = q => {
     const y = q[1], a = [['hips', .66], ['spine', .79], ['chest', .93], ['neck', 1.09], ['head', 1.17]];
@@ -54,7 +54,7 @@
   /* ---------- body skin ---------- */
   function skinBody(M) {
     const c = '@3', c4 = '@4';
-    M.add(surf(26, 24, torsoF(.535, 1.22)), c, { w: wTorso });
+    M.add(surf(28, 40, torsoF(.535, 1.22)), c, { w: wTorso });
     ['L', 'R'].forEach(S => {
       M.add(surf(14, 18, armF(S, plain(-.03, .37))), c, { w: wArm(S) });
       M.add(surf(16, 20, legF(S, plain(-.05, .53))), c, { w: wLeg(S) });
@@ -80,7 +80,7 @@
   };
   const dirOf = (az, th) => [sin(th) * sin(az), cos(th), sin(th) * cos(az)];
   /* how far her features stand out of the round head: nose, brows, cheeks, lips and chin. x, y from the middle of her head */
-  const HS = K.HS = .52, bell = (x, y, cx, cy, sx, sy) => Math.exp(-Math.pow((x - cx) / sx, 2) - Math.pow((y - cy) / sy, 2));
+  const HS = K.HS = .52, HEAD_Y = K.HEAD_Y = 1.108, bell = (x, y, cx, cy, sx, sy) => Math.exp(-Math.pow((x - cx) / sx, 2) - Math.pow((y - cy) / sy, 2));
   const relief = K.relief = (x, y) => { const a = Math.abs(x), d = smooth(.05, -.095, y) * (1 - smooth(-.112, -.138, y));
     return .026 * d * Math.exp(-Math.pow(x / lerp(.022, .032, smooth(0, -.10, y)), 2)) + .034 * bell(x, y, 0, -.102, .029, .025) + .019 * bell(a, y, .031, -.113, .016, .016)
       + .008 * bell(x, y, 0, -.200, .10, .050) + .011 * bell(x, y, 0, -.189, .058, .012) + .015 * bell(x, y, 0, -.217, .050, .014) - .007 * bell(x, y, 0, -.246, .06, .013) + .010 * bell(x, y, 0, -.290, .07, .036); };
@@ -88,7 +88,7 @@
   function headGeo(M) { const c = '@3', m = mat(...HC), rows = [...Array.from({ length: 9 }, (_, i) => i / 9 * 1.22), ...Array.from({ length: 52 }, (_, i) => 1.22 + i / 52 * 1.44), ...Array.from({ length: 9 }, (_, i) => 2.66 + i / 8 * (PI - 2.66))];
     // most of the points are where her face is
     M.add(surf(100, rows, (u, th) => { const t = u * 2 - 1, az = PI * (.36 * t + .64 * t * t * t), p = headP(dirOf(az, th)); if (p[2] > 0) p[2] += relief(p[0], p[1]) * smooth(.06, .16, p[2]); return p; }), c, { m, w: only('head') });
-    [1, -1].forEach(s => M.add(surf(30, EAR.map((_, i) => i), (u, i) => { const [q, z] = EAR[i], a = u * TAU, y = sin(a), lobe = y < 0 ? 1 + .30 * y : 1 + .10 * y; return [.049 * q * cos(a) * lobe, .076 * q * y, z + .010 * y * q]; }), (q, uv) => uv[1] < 3 ? '@3#eab0a4' : c, { m: mat(...HC).multiply(mat(s * .407, -.050, .045, 0, s * .72, -s * .14)), w: only('head'), line: .8 }));
+    [1, -1].forEach(s => M.add(surf(30, EAR.map((_, i) => i), (u, i) => { const [q, z] = EAR[i], a = u * TAU, y = sin(a), lobe = y < 0 ? 1 + .30 * y : 1 + .10 * y; return [.047 * q * cos(a) * lobe, .070 * q * y, z + .010 * y * q]; }), (q, uv) => uv[1] < 3 ? '@3#eab0a4' : c, { m: mat(...HC).multiply(mat(s * .392, -.050, .020, 0, s * 1.18, -s * .06)), w: only('head'), line: .8 }));
   }
   const FACE = `
     uniform vec2 uGaze; uniform float uBlink, uHappy, uSmile, uOpen, uWide, uBrow, uTilt, uPout; uniform vec3 uIris, uHairC, uLip, uCheek, uLid; uniform float uGloss, uShade, uRouge, uLidA, uLipA, uCheekA, uLash, uGrin, uDizzy, uSpin, uFoam, uPuff, uLiner, uDirt[8];
@@ -307,7 +307,7 @@
     }
     do(name, ms, o = {}) { this.act = { name, t: 0, d: ms / 1000, o }; }
     get busy() { return !!this.act; }
-    puff(x, y) { this.B.head.scale.set(HS * x, HS * y, HS); } // her head is modelled large and worn at a child's size
+    puff(x, y) { this.B.head.scale.set(HS * x, HS * y, HS); this.B.head.position.y = .06 + HEAD_Y - 1.14; } // her head is modelled large and worn at a child's size
 
     /* ---------- moving ---------- */
     pose(dt) {
@@ -391,7 +391,7 @@
       const bl = this.blinkAt < 0 ? 1 - Math.abs(this.blinkAt + .08) / .08 : 0, U = this.U;
       U.uBlink.value = Math.max(clamp(bl), smooth(.1, .9, f.shut)); U.uHappy.value = f.shut > .1 ? f.happy : 0; U.uSmile.value = f.smile; U.uOpen.value = f.open; U.uWide.value = f.wide; U.uBrow.value = f.brow; U.uTilt.value = f.tilt; U.uPout.value = f.pout; U.uDizzy.value = damp(U.uDizzy.value, A && A.name === 'dizzy' && A.t < A.d - .4 ? 1 : 0, 12, dt); U.uSpin.value = t * 1.6; U.uGrin.value = damp(U.uGrin.value, this.grin, 9, dt);
     }
-    headPos() { return new Vector3(this.pos.x, this.pos.y + 1.14 + .36 * HS, this.pos.z); }
+    headPos() { return new Vector3(this.pos.x, this.pos.y + HEAD_Y + .36 * HS, this.pos.z); }
     update(dt) {
       this.t += dt;
       const x0 = this.pos.x, z0 = this.pos.z;
