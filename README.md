@@ -133,7 +133,7 @@ Tasks in 3D are short: one press of the soap pump, a rub, and the water rinses b
 
 Pressing the wardrobe goes straight to choosing clothes. It is an open closet with a place for each kind of clothing (dresses, tops, bottoms, jackets, swimwear, shoes, socks, hats, bags and more). She changes in front of a tall mirror that really reflects her (`3d/closet.js`), and a swipe turns her on the spot, there and at the makeup mirror.
 
-The wardrobe has a backpack tab: eleven bags to colour, pattern and cover with stickers placed anywhere (`3d/bag.js`).
+The wardrobe has a backpack tab: eleven bags to colour, pattern and cover with stickers placed anywhere (`3d/bag.js`). Its choices sit in a small row under the clothes categories, which stay on screen, so another category is always one press away.
 
 At bedtime she sits on the edge, swings her legs up and lies down (the bunk bed has a ladder to climb). The child picks a soft toy and a story; she reads it holding it over her face, puts it on the bedside table, turns on her side and sleeps - z z z with every breath out.
 
