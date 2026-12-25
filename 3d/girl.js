@@ -16,6 +16,7 @@
     ['h1', 'head', [0, .20, -.20]], ['h2', 'h1', [0, -.26, -.03]], ['h3', 'h2', [0, -.26, 0]],
     ['wl', 'chest', [.03, .02, -.125]], ['wr', 'chest', [-.03, .02, -.125]], ['cp', 'chest', [0, .14, -.10]],
     ['t1', 'head', [0, .62, -.30]], ['t2', 't1', [0, -.24, -.10]], ['t3', 't2', [0, -.26, 0]],
+    ['finL', 'handL', [0, -.054, 0]], ['finR', 'handR', [0, -.054, 0]], // her four fingers bend together
   ];
   const IX = {}; BONES.forEach((b, i) => { IX[b[0]] = i; });
   const REST = {}; BONES.forEach(([n, p, l, rz]) => { const m = mat(l[0], l[1], l[2], 0, 0, rz || 0); REST[n] = p ? REST[p].clone().multiply(m) : m; });
@@ -49,9 +50,9 @@
     ['L', 'R'].forEach(S => {
       M.add(surf(14, 18, armF(S, plain(-.03, .37))), c, { w: wArm(S) });
       M.add(surf(16, 20, legF(S, plain(-.05, .53))), c, { w: wLeg(S) });
-      const d = S === 'L' ? 1 : -1, H = 'hand' + S, at = (p, m, k = c, line = 1) => M.add(p, k, { m: REST[H].clone().multiply(m || mat()), w: only(H), line });
+      const d = S === 'L' ? 1 : -1, H = 'hand' + S, at = (p, m, k = c, line = 1, bn = H) => M.add(p, k, { m: REST[H].clone().multiply(m || mat()), w: only(bn), line });
       at(surf(16, 10, (u, v) => { const t = v * PI, a = u * TAU; return [.0195 * sin(t) * sin(a), -.032 + .042 * cos(t), .034 * sin(t) * cos(a) * (1 - .10 * cos(t))]; }));
-      [[.023, .040], [.0075, .046], [-.0085, .043], [-.023, .034]].forEach(([z, l]) => { at(tube([[0, -.055, z * .92], [-d * .003, -.058 - l * .5, z * 1.05], [-d * .012, -.056 - l, z * 1.08]], t => .0098 - .0012 * t, { n: 8, m: 5 })); at(ball(.0035, .0085, .0068, 8), mat(d * -.0035, -.0555 - l, z * 1.08, 0, 0, d * -.2), c4, 0); }); // little nails
+      [[.023, .040], [.0075, .046], [-.0085, .043], [-.023, .034]].forEach(([z, l]) => { at(tube([[0, -.055, z * .92], [-d * .003, -.058 - l * .5, z * 1.05], [-d * .012, -.056 - l, z * 1.08]], t => .0098 - .0012 * t, { n: 8, m: 5 }), null, c, 1, 'fin' + S); at(ball(.0035, .0085, .0068, 8), mat(d * -.0035, -.0555 - l, z * 1.08, 0, 0, d * -.2), c4, 0, 'fin' + S); }); // little nails
       at(tube([[0, -.018, .024], [-d * .004, -.036, .044], [-d * .010, -.058, .050]], t => .0112 - .0015 * t, { n: 8, m: 5 })); at(ball(.006, .009, .004, 8), mat(-d * .010, -.060, .0595), c4, 0);
       M.add(surf(18, 12, (u, v) => { const a = v * PI, t = u * TAU, z = sin(a) * cos(t); return [.040 * sin(a) * sin(t), Math.max(-.05, .042 * cos(a) - .018), .030 + z * .072]; }), c, { m: REST['foot' + S], w: only('foot' + S) });
     });

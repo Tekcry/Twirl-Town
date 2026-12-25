@@ -434,7 +434,7 @@
     if (flyT) { flyT += dt; const f = flyT, k = smooth(0, 1.6, f), out = smooth(7.5, 9, f); fly.position.set(lerp(lerp(flyFrom.x, girl.pos.x + Math.sin(f * 1.4) * .62, k), flyFrom.x, out), lerp(lerp(flyFrom.y, 1.95 + Math.sin(f * 2.3) * .14, k), flyFrom.y, out), lerp(lerp(flyFrom.z, girl.pos.z + Math.cos(f * 1.4) * .5 + .15, k), flyFrom.z, out)); fly.rotation.y = Math.sin(f * 1.4) * 1.2; wings.forEach((w, i) => { w.rotation.z = (i ? -1 : 1) * (.2 + Math.abs(Math.sin(f * 13)) * 1.1); }); if (f > 9) { flyT = 0; fly.visible = false; } }
     // eyes: on the thing in your hand, the butterfly, your finger, or you
     const look = act && act.see ? act.see : carry ? carry.t.obj.position : flyT > .6 ? fly.position : now - seeT < 1.6 ? see : cam.position; girl.lookAt = (girl.lookAt || V(0, 1.4, 5)).lerp(look, 1 - Math.exp(-9 * dt));
-    if (act) act.tick(dt); aside(dt); poofs(dt); girl.update(dt); HO.tick(dt, now, G.camAt || camX, halfW(-2)); toys(dt); band(dt); tickParts(dt); camera(dt); girl.group.updateMatrixWorld(true); if (act && act.after) act.after(dt); if (Math.abs((save.x || 0) - girl.pos.x) > 1.5) { save.x = +girl.pos.x.toFixed(1); keep(); }
+    if (act) act.tick(dt); aside(dt); poofs(dt); girl.update(dt); HO.tick(dt, now, G.camAt || camX, halfW(-2)); toys(dt); band(dt); tickParts(dt); camera(dt); girl.group.updateMatrixWorld(true); if (act && act.after) act.after(dt); if (G.phys) G.phys(dt); if (Math.abs((save.x || 0) - girl.pos.x) > 1.5) { save.x = +girl.pos.x.toFixed(1); keep(); }
   }
   function frame(t) {
     requestAnimationFrame(frame); const rawT = (t - last) / 1000; last = t; if (rawT > 1 || rawT <= 0) return; step(Math.min(rawT, .05)); think(rawT);
