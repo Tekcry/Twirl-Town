@@ -1,5 +1,5 @@
 /* Twirl Town 3D service worker: keeps only this folder for offline play. The main game's cache is never touched. */
-const CACHE = 'twirl3d-v17';
+const CACHE = 'twirl3d-v18';
 const FILES = ['./', 'index.html', 'three.min.js', 'kit.js', 'items.js', 'clothes.js', 'girl.js', 'bag.js', 'furniture.js', 'fixtures.js', 'closet.js', 'props.js', 'house.js', 'nav.js', 'main.js', 'phys.js', 'soft.js', 'play.js', 'games.js', 'menu.js',
   ...['tabs', 'dress', 'swim', 'top', 'bottom', 'jacket', 'shoes', 'socks', 'hat', 'hairacc', 'neck', 'eyewear', 'back', 'hand', 'f-seat', 'f-table', 'f-bed', 'f-decor', 'f-wall', 'f-play', 'f-garden'].map(n => `pics/${n}.webp`)];
 // everything is saved in one go, straight from the server, so the saved copy is always complete and all of one version
