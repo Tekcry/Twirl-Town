@@ -124,3 +124,7 @@ icons/                app icons
 
 * Font: [Fredoka](https://github.com/hafontia/Fredoka-One), SIL Open Font License 1.1.
 * All other art and code are original to this project.
+
+## 3D prototype
+
+`3d/` is a separate test page (`/3d/`): the girl and her bedroom in 3D. It has its own offline cache and save, and does not change the main game. The small number under the sound button is the frames per second. Uses [three.js](https://threejs.org) (MIT, see `3d/three-LICENSE.txt`).
