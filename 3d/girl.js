@@ -241,41 +241,40 @@
       const c = h => ({ value: new Color(h).convertLinearToSRGB() });
       this.U = { uGaze: { value: new THREE.Vector2() }, uBlink: { value: 0 }, uDizzy: { value: 0 }, uSpin: { value: 0 }, uHappy: { value: 0 }, uSmile: { value: .8 }, uOpen: { value: 0 }, uWide: { value: .4 }, uBrow: { value: 0 }, uTilt: { value: 0 }, uPout: { value: 0 }, uIris: c('#7a4a2a'), uHairC: c('#4a2f22'), uLip: c('#ff7f9f'), uCheek: c('#ff8fa8'), uLid: c('#f58fb0'), uLidA: { value: .3 }, uLipA: { value: .7 }, uCheekA: { value: .5 }, uLash: { value: 1 }, uLiner: { value: 0 }, uGrin: { value: 0 }, uFoam: { value: 0 }, uPuff: { value: 0 }, uDirt: { value: new Float32Array(8) } };
       this.fp = { U: K.uni() }; this.fp.toon = faceMat(this.U, this.fp.U); this.fp.ink = K.ink(.0065, this.fp.U);
-      this.skin = { value: new Color('#f9d0b4') }; this.parts = {}; this.fades = []; this.glide = []; this.poser = null; this.tilt = 0; this.tiltTo = 0; this.over = null; this.grin = 0;
+      this.skin = { value: new Color('#f9d0b4') }; this.parts = {}; this.poser = null; this.tilt = 0; this.tiltTo = 0; this.over = null; this.grin = 0;
       this.look = { skin: '#f9d0b4', eyes: '#7a4a2a', hair: { style: 'long', color: '#7a4b2a' }, outfit: { dress: 'dress_sundress_0', shoes: 'shoes_maryjanes_0', socks: 'socks_ankle_0', hairacc: 'hairacc_bow_0' }, makeup: { shadow: null, blush: null, lips: null, liner: 0, lashes: 'natural', stickers: [] }, nail: '#ff8fc7' };
       this.pos = new Vector3(0, 0, .6); this.yaw = 0; this.turn = null; this.vel = 0; this.t = 0; this.act = null; this.phase = 0; this.blinkAt = 2; this.face = { smile: .8, open: 0, happy: 0, wide: .4, brow: 0, tilt: 0, pout: 0, shut: 0 };
       this.lookAt = null; this.gaze = null; this.hs = { x: 0, z: 0, vx: 0, vz: 0 }; this.lift = 0; this.tgt = {}; this.cur = {}; this.talk = 0; this.hold = null; this.spinA = 0;
       BONES.forEach(([n, , , rz]) => { this.cur[n] = [0, 0, rz || 0]; });
       this.apply(0);
     }
-    // put on / take off one piece. Everything fades over instead of popping
-    part(slot, key, make, paint, fade = .3, pair = null) {
+    // put on / take off one piece. It changes at once
+    part(slot, key, make, paint, pair = null) {
       const old = this.parts[slot]; if (old && old.key === key) return false;
-      if (old) { delete this.parts[slot]; const ms = old.meshes, U = old.P.U; if (fade && !pair) { U.uInv.value = 1; U.uCut.value = 0; this.fades.push({ U, t: 0, d: fade, end: () => { ms.forEach(m => this.root.remove(m)); old.geo.users--; } }); } else { ms.forEach(m => this.root.remove(m)); old.geo.users--; } }
+      if (old) { delete this.parts[slot]; old.meshes.forEach(m => this.root.remove(m)); old.geo.users--; }
       if (!key) return true;
       const geo = shape(key.split('|')[0] + '|' + (key.split('|')[1] || ''), () => { const M = new K.Mesher(); make(M); return M.geo(); }), P = pair || K.pair(); geo.users = (geo.users || 0) + 1; P.U.uSkin = this.skin; if (paint) paint(P.U);
       const meshes = [P.toon, P.ink].map((mt, i) => { const m = new THREE.SkinnedMesh(geo, mt); m.bind(this.skel, new Matrix4()); m.frustumCulled = false; m.castShadow = !i; this.root.add(m); return m; });
-      this.parts[slot] = { key, P, meshes, geo }; if (fade && !pair) { P.U.uCut.value = 0; this.fades.push({ U: P.U, t: 0, d: fade }); } return true;
+      this.parts[slot] = { key, P, meshes, geo }; return true;
     }
-    tint(u, hex, srgb, fade) { const c = new Color(hex); if (srgb) c.convertLinearToSRGB(); this.glide = this.glide.filter(g => g.u !== u); if (fade) this.glide.push({ u, c }); else u.value.copy(c); }
-    level(u, v, fade) { this.glide = this.glide.filter(g => g.u !== u); if (fade) this.glide.push({ u, v }); else u.value = v; }
+    tint(u, hex, srgb) { u.value.set(hex); if (srgb) u.value.convertLinearToSRGB(); }
     // make her match this.look (plus this.over, clothes worn just for one activity)
-    apply(fade = .3) {
+    apply() {
       const L = this.look, O = Object.assign({}, this.over && this.over.outfit ? this.over.outfit : L.outfit), hs = (this.over && this.over.hair) || L.hair.style, C = window.CLOTHES, M = L.makeup;
-      this.tint(this.skin, L.skin, 0, fade); this.tint(this.U.uIris, L.eyes, 1, fade); const hc = L.hair.color, g = hc[0] === 'g' && K.GRADS[hc.slice(2)], base = g ? g[1] : hc; this.tint(this.U.uHairC, K.mix(base, '#2a1522', .45), 1, fade);
-      this.tint(this.U.uCheek, M.blush || K.mix(L.skin, '#ff4f78', .55), 1, fade); this.level(this.U.uCheekA, M.blush ? .72 : .5, fade); this.tint(this.U.uLip, M.lips || K.mix(L.skin, '#ff3f74', .62), 1, fade); this.level(this.U.uLipA, M.lips ? .95 : .7, fade);
-      this.tint(this.U.uLid, M.shadow || K.mix(L.skin, '#d9607c', .5), 1, fade); this.level(this.U.uLidA, M.shadow ? .85 : .30, fade); this.level(this.U.uLash, { none: .4, natural: 1, long: 1.45, glam: 1.9 }[M.lashes] || 1, fade); this.level(this.U.uLiner, M.liner ? 1 : 0, fade);
-      this.part('body', 'body|1', skinBody, U => { U.uC1.value.set(L.nail); }, 0); this.parts.body.P.U.uC1.value.set(L.nail); this.part('head', 'head|1', M2 => headGeoTo(M2), null, 0, this.fp); this.fp.U.uSkin = this.skin;
+      this.tint(this.skin, L.skin); this.tint(this.U.uIris, L.eyes, 1); const hc = L.hair.color, g = hc[0] === 'g' && K.GRADS[hc.slice(2)], base = g ? g[1] : hc; this.tint(this.U.uHairC, K.mix(base, '#2a1522', .45), 1);
+      this.tint(this.U.uCheek, M.blush || K.mix(L.skin, '#ff4f78', .55), 1); this.U.uCheekA.value = M.blush ? .72 : .5; this.tint(this.U.uLip, M.lips || K.mix(L.skin, '#ff3f74', .62), 1); this.U.uLipA.value = M.lips ? .95 : .7;
+      this.tint(this.U.uLid, M.shadow || K.mix(L.skin, '#d9607c', .5), 1); this.U.uLidA.value = M.shadow ? .85 : .30; this.U.uLash.value = { none: .4, natural: 1, long: 1.45, glam: 1.9 }[M.lashes] || 1; this.U.uLiner.value = M.liner ? 1 : 0;
+      this.part('body', 'body|1', skinBody, U => { U.uC1.value.set(L.nail); }); this.parts.body.P.U.uC1.value.set(L.nail); this.part('head', 'head|1', M2 => headGeoTo(M2), null, this.fp); this.fp.U.uSkin = this.skin;
       const cat = id => id ? id.split('_') : null, hat = O.hat ? O.hat.split('_')[1] : null, knots = hat && !['unicorn', 'earmuffs', 'party'].includes(hat);
       const low = O.dress || O.bottom, bare = !(O.top || O.dress), snug = low && (/^swim_|mermaid|ballerina/.test(low) || /jeans|leggings|shorts|flares|joggers|overalls/.test(low)), lw = low && ((C[low.split('_')[0]] || {})[low.split('_')[1]] || [])[+low.split('_')[2]], uc = lw && !bare ? (lw[0][0] === 'g' ? '#ffffff' : lw[0]) : '#ffffff';
-      this.part('under', snug && !bare ? null : ['under', bare ? 1 : 0, uc].join('|'), m => under(m, bare), U => { U.uC1.value.set(uc); U.uC2.value.set('#ffd0e6'); }, fade);
-      this.part('hair', ['hair', hs + (knots ? 'H' : ''), hc].join('|'), m => hairGeo(m, hs, knots), U => { K.paint(U, hc, L.tie || '#ff6fb5'); U.uGr.value.set(hs === 'afro' || hs === 'pixie' || hs === 'bob' ? 1.0 : .62, 1.9); }, fade);
+      this.part('under', snug && !bare ? null : ['under', bare ? 1 : 0, uc].join('|'), m => under(m, bare), U => { U.uC1.value.set(uc); U.uC2.value.set('#ffd0e6'); });
+      this.part('hair', ['hair', hs + (knots ? 'H' : ''), hc].join('|'), m => hairGeo(m, hs, knots), U => { K.paint(U, hc, L.tie || '#ff6fb5'); U.uGr.value.set(hs === 'afro' || hs === 'pixie' || hs === 'bob' ? 1.0 : .62, 1.9); });
       ['top', 'bottom', 'dress', 'jacket', 'shoes', 'socks', 'hat', 'neck', 'hand', 'eyewear', 'back', 'hairacc'].forEach(slot => {
         let id = O[slot]; if (O.dress && (slot === 'top' || slot === 'bottom')) id = null; if (slot === 'hairacc' && hat && hat !== 'earmuffs') id = null; if (slot === 'hand' && (this.hold || this.busyHands) && id && !/swimring/.test(id)) id = null;
-        if (!id) { this.part(slot, null, null, null, fade); return; } const [ct, sh, n] = cat(id), w = ((C[ct] || {})[sh] || [])[+n]; if (!w || !K.CUT[ct][sh]) { this.part(slot, null, null, null, fade); return; }
-        const js = O.jacket && (slot === 'top' || slot === 'dress'); this.part(slot, [ct, sh + (js ? 'J' : ''), n].join('|'), m => { const T = tailor(m, { jacket: js }); T.isJacket = slot === 'jacket'; K.CUT[ct][sh](T); }, U => { K.paint(U, w[0], w[1], w[2]); const lo = { dress: [.1, 1.0], swim: [.5, 1.0], jacket: [.6, 1.05], top: [.7, 1.05], bottom: [.3, .8], back: [.7, 1.3], hat: [1.6, 2.2] }[ct]; if (lo) U.uGr.value.set(...lo); }, fade);
+        if (!id) { this.part(slot, null, null, null); return; } const [ct, sh, n] = cat(id), w = ((C[ct] || {})[sh] || [])[+n]; if (!w || !K.CUT[ct][sh]) { this.part(slot, null, null, null); return; }
+        const js = O.jacket && (slot === 'top' || slot === 'dress'); this.part(slot, [ct, sh + (js ? 'J' : ''), n].join('|'), m => { const T = tailor(m, { jacket: js }); T.isJacket = slot === 'jacket'; K.CUT[ct][sh](T); }, U => { K.paint(U, w[0], w[1], w[2]); const lo = { dress: [.1, 1.0], swim: [.5, 1.0], jacket: [.6, 1.05], top: [.7, 1.05], bottom: [.3, .8], back: [.7, 1.3], hat: [1.6, 2.2] }[ct]; if (lo) U.uGr.value.set(...lo); });
       });
-      this.part('stickers', M.stickers && M.stickers.length ? ['st', M.stickers.map(q => [q.k, q.x.toFixed(3), q.y.toFixed(3)].join()).join(';')].join('|') : null, m => M.stickers.forEach(q => sticker(m, q)), null, fade * .7);
+      this.part('stickers', M.stickers && M.stickers.length ? ['st', M.stickers.map(q => [q.k, q.x.toFixed(3), q.y.toFixed(3)].join()).join(';')].join('|') : null, m => M.stickers.forEach(q => sticker(m, q)), null);
       this.carry = !!(O.hand && !this.hold && !this.busyHands && !/swimring/.test(O.hand)); this.wings = !!(O.back && /fairy|butterfly|angel/.test(O.back)); this.cape = !!(O.back && /cape/.test(O.back)); return this;
     }
     do(name, ms, o = {}) { this.act = { name, t: 0, d: ms / 1000, o }; }
@@ -294,7 +293,7 @@
       const carry = () => { if (this.carry) { s('armR', -.42 + br * .02, 0, -.22); s('foreR', -1.35 - br * .02, 0, .10); s('handR', 0, 0, 0); } };
       carry();
       if (w > .02) { // walking
-        const run = clamp((v - 1.5) / .8); this.phase += dt * v * (5.8 - run * .8); const f = this.phase, a = (.58 + .18 * run) * w, S = sin(f);
+        const run = clamp((v - 1.8) / .9); this.phase += dt * v * (5.8 - run * .8); const f = this.phase, a = (.58 + .18 * run) * w, S = sin(f);
         s('legL', -S * a, 0, .02); s('legR', S * a, 0, -.02);
         s('shinL', Math.max(0, cos(f)) * 1.0 * w + .06); s('shinR', Math.max(0, -cos(f)) * 1.0 * w + .06);
         s('footL', -.12 * cos(f) * w); s('footR', .12 * cos(f) * w);
@@ -327,6 +326,7 @@
         if (n === 'cheer') { const u = Math.abs(sin(q * 7)); lift = u * .10; s('armL', -.2, 0, 2.6 - u * .2); s('armR', -.2, 0, -2.6 + u * .2); s('foreL', -.2, 0, -.2); s('foreR', -.2, 0, .2); s('legL', -.2 * (1 - u), 0, .06); s('legR', -.2 * (1 - u), 0, -.06); s('shinL', .4 * (1 - u)); s('shinR', .4 * (1 - u)); F.happy = 1; F.shut = 1; F.smile = 1; F.open = .9; F.wide = 1; F.brow = 1; k = 20; }
         if (n === 'curl') { s('armL', -.5, 0, .5); s('armR', -.5, 0, -.5); s('foreL', -2.3, 0, -.2); s('foreR', -2.3, 0, .2); headAdd = [0, 0, sin(q * 4) * .16]; F.smile = 1; F.shut = q < 1 ? 1 : 0; F.happy = 1; F.wide = .6; }
         if (n === 'munch') { F.open = .25 + .45 * Math.abs(sin(q * 14)); F.smile = .9; F.wide = .3; F.brow = .7; headAdd = [.05 * sin(q * 14), 0, sin(q * 7) * .05]; }
+        if (n === 'no') { const m = Math.min(1, q * 5, (A.d - q) * 4); headAdd = [.03, sin(q * 8.5) * .52 * m, 0]; s('armR', -.55, 0, -.30); s('foreR', -1.75, 0, sin(q * 8.5) * .30); F.smile = .35; F.open = 0; F.brow = .7; F.wide = .1; F.pout = .35 * m; } // no, not yet
         if (n === 'dizzy') { this.blinkAt = Math.max(this.blinkAt, .8); // round and round, then she shakes it off
           const c = q * 7, m = 1 - smooth(A.d - .5, A.d - .2, q), w2 = q > A.d - .36 ? sin(q * 34) * .22 : 0; s('hips', 0, 0, sin(c) * .07 * m); s('spine', cos(c) * .10 * m, 0, sin(c) * .13 * m); s('chest', cos(c) * .06 * m, 0, sin(c) * .06 * m); s('armL', -.15, 0, .75 * m + .2 + sin(c) * .15); s('armR', -.15, 0, -.75 * m - .2 + sin(c) * .15); s('foreL', -.5); s('foreR', -.5); s('legL', -.06, 0, .12); s('legR', -.06, 0, -.12); s('shinL', .16); s('shinR', .16);
           headAdd = [cos(c - .6) * .12 * m, w2, sin(c - .6) * .20 * m]; F.smile = .1 + .8 * (1 - m); F.open = .35 * m; F.wide = .1; F.brow = .8 * m; F.tilt = -.5 * m; }
@@ -363,17 +363,15 @@
     headPos() { return new Vector3(this.pos.x, this.pos.y + 1.45, this.pos.z); }
     update(dt) {
       this.t += dt;
-      for (let i = 0; i < this.fades.length; i++) { const f = this.fades[i]; f.t += dt; const q = Math.min(1, f.t / f.d); f.U.uCut.value = q; if (q >= 1) { this.fades.splice(i--, 1); if (f.end) f.end(); } }
-      if (this.glide.length) { const k = 1 - Math.exp(-11 * dt); this.glide = this.glide.filter(g => { if (g.c) { g.u.value.lerp(g.c, k); if (Math.abs(g.u.value.r - g.c.r) + Math.abs(g.u.value.g - g.c.g) + Math.abs(g.u.value.b - g.c.b) < .004) { g.u.value.copy(g.c); return false; } } else { g.u.value += (g.v - g.u.value) * k; if (Math.abs(g.u.value - g.v) < .004) { g.u.value = g.v; return false; } } return true; }); }
       const x0 = this.pos.x, z0 = this.pos.z;
       // walk to where she is going
       let want = 0;
       const G0 = this.goal; let wx = 0, wz = 0, td = 0;
       if (G0) { // along the corners of her path, slowing down only at the end
-        const L = G0.path; let rem = 0; for (;;) { const c = L[G0.i]; wx = c[0]; wz = c[1]; td = Math.hypot(wx - this.pos.x, wz - this.pos.z); if (G0.i < L.length - 1 && td < .04 + this.vel * .018) G0.i++; else break; }
+        const L = G0.path; let rem = 0; for (;;) { const c = L[G0.i]; wx = c[0]; wz = c[1]; td = Math.hypot(wx - this.pos.x, wz - this.pos.z); if (G0.i < L.length - 1 && td < .04 + this.vel * .010) G0.i++; else break; }
         rem = td; for (let k = G0.i; k < L.length - 1; k++) rem += Math.hypot(L[k + 1][0] - L[k][0], L[k + 1][1] - L[k][1]);
         if (rem < .04) { this.goal = null; this.turn = G0.yaw != null ? G0.yaw : 0; if (G0.done) G0.done(); }
-        else { const a = Math.atan2(wx - this.pos.x, wz - this.pos.z); this.turn = a; let da = a - this.yaw; while (da > PI) da -= TAU; while (da < -PI) da += TAU; const face = cos(da); want = Math.min(G0.run ? 2.4 : 1.45, .35 + rem * 3.4) * (face > .7 ? 1 : face > 0 ? .3 + face : .12); }
+        else { const a = Math.atan2(wx - this.pos.x, wz - this.pos.z); this.turn = a; let da = a - this.yaw; while (da > PI) da -= TAU; while (da < -PI) da += TAU; const face = cos(da); want = Math.min(G0.v, .35 + rem * 3.4) * (face > .7 ? 1 : face > 0 ? .3 + face : .12); }
       }
       this.vel = damp(this.vel, want, want > this.vel ? 7 : 14, dt);
       if (this.goal && this.goal === G0 && this.vel > .01) { const st = Math.min(td, this.vel * dt); this.pos.x += (wx - this.pos.x) / (td || 1) * st; this.pos.z += (wz - this.pos.z) / (td || 1) * st; }

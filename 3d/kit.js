@@ -202,9 +202,6 @@
   K.pair = (t = .0065, rim) => { const U = K.uni(); return { U, toon: K.toon({ U, rim }), ink: K.ink(t, U) }; };
   const MAT = K.MAT = { toon: K.toon(), ink: K.ink(), inkThin: K.ink(.0045) };
   // a plain (not skinned) model with its outline
-  // anything can fade in or out: K.fades is run once a frame
-  K.fades = []; K.fadeU = (U, out, d = .35, end) => { U.uInv.value = out ? 1 : 0; U.uCut.value = 0; K.fades.push({ U, t: 0, d, end }); };
-  K.tickFades = dt => { for (let i = 0; i < K.fades.length; i++) { const f = K.fades[i]; f.t += dt; const q = Math.min(1, f.t / f.d); f.U.uCut.value = q; if (q >= 1) { K.fades.splice(i--, 1); if (f.end) f.end(); } } };
   // a faded copy of something, to show where it belongs
   K.ghost = g => { const o = new THREE.Group(), src = []; g.updateWorldMatrix(true, true); const inv = g.matrixWorld.clone().invert(); g.traverse(m => { if (m.isMesh && m.material && m.material.uni && m.material.side !== THREE.BackSide && m.visible) src.push(m); }); const cut = { value: .4 }; src.forEach(m => { const P = K.pair(), a = m.material.uni; ['uC1', 'uC2', 'uG0', 'uG1', 'uG2', 'uG3'].forEach(k => P.U[k].value.copy(a[k].value)); P.U.uPat.value = a.uPat.value; P.U.uGn.value = a.uGn.value; P.U.uGr.value.copy(a.uGr.value); P.U.uCut = cut; const mk2 = mt => { const q = new THREE.Mesh(m.geometry, mt); q.matrixAutoUpdate = false; q.matrix.multiplyMatrices(inv, m.matrixWorld); o.add(q); }; P.toon = K.toon({ U: P.U }); P.ink = K.ink(.0065, P.U); mk2(P.toon); mk2(P.ink); }); o.cut = cut; return o; };
   // colours given (c1, c2, pattern) -> its own paint; otherwise it shares the common one

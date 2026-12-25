@@ -14,7 +14,7 @@
     { paper: 7, floor: 8, items: [it('rugheart', -2.35, .55), it('vase', 2.22, -1.9, { w: 1 }), it('stool', -3.75, -.55, { w: 3 }), wl('heartmirror', .05, 2.95, { w: 0 })] },
     { paper: 3, floor: 1, items: [it('sofa', -1.75, -1.35), it('rugstripe', -1.2, .72, { w: 4 }), it('tvstand', .52, -1.9), it('armchair', -3.45, -.95, { r: 1, w: 3 }), it('plant', 3.87, -1.6, { w: 1 }), wl('portrait', -3.4, 2.6), wl('birdcage', .5, 2.9)] },
     { paper: 5, floor: 6, items: [it('cactus', -3.80, -.62), wl('clock', 2.45, 3.0, { w: 1 }), it('stool', -1.15, .0, { w: 1 })] },
-    { paper: 8, floor: 3, items: [it('dollhouse', -3.35, -1.75), it('piano', -1.55, -1.75), it('easel', .15, -1.45), it('toychest', 1.62, -1.75), it('beanbag', 3.45, -1.25), it('ruground', 0, .75, { w: 3 }), it('balloons', 2.55, -1.8), wl('cloudart', 1.7, 2.75), wl('shelf', -3.35, 2.5)] },
+    { paper: 8, floor: 3, items: [it('dollhouse', -3.35, -1.75), it('piano', -1.55, -1.75), it('easel', .15, -1.45), it('mic', .86, -1.55), it('camera', -.58, -1.60), it('toychest', 1.62, -1.75), it('beanbag', 3.45, -1.25), it('ruground', 0, .75, { w: 3 }), it('balloons', 2.55, -1.8), wl('cloudart', 1.7, 2.75), wl('shelf', -3.35, 2.5)] },
     { paper: 0, floor: 13, items: [it('tree', -2.85, -1.35), it('flowerbed', -1.15, -1.72), it('fountain', .55, -1.35), it('swing', 2.45, -1.35), it('bush', 3.95, -1.7), it('trampoline', -.95, .15, { s: .92 })] },
   ];
   H.FIX = [[['wardrobe', 2.62, -1.82], ['vanity', 1.02, -1.86]], [['bathtub', -2.55, -1.45], ['shower', -.90, -1.66], ['basin', 1.15, -.88], ['toilet', 3.12, -1.62], ['towelrail', 3.12, -2.17, 1.78], ['bathmirror', 1.15, -2.16, 1.95]], [['door', 2.35, -2.12]], [['island', -.35, -.86], ['fridge', -3.50, -1.82], ['pizzaoven', 2.95, -1.10], ['toaster', -.35 + 1.62, -.80, .80], ['blender', -.35 + 1.30, -.92, .80]], [], []];
@@ -31,7 +31,7 @@
       // the walls between rooms stop halfway, so you can see through and she can walk past
       const side = (s, full) => plane(full ? L : 1.5, H.h, mat(s * (hw - .07), H.h / 2, full ? mz : H.back + .75, 0, -s * PI / 2), .55, .55);
       if (!garden) { R.faces.paper.push(side(-1, i === 0)); R.faces.paper.push(side(1, false)); }
-      H.paint(R, 'floor', data.floor, 0); H.paint(R, 'paper', data.paper, 0);
+      H.paint(R, 'floor', data.floor); H.paint(R, 'paper', data.paper);
       const S = new K.Mesher(), put = (p, c, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, line = 1) => S.add(p, c, { m: mat(x, y, z, rx, ry, rz), line });
       if (!garden) {
         const B = H.back; put(box(H.w - .1, .20, .07, .02), W, 0, .10, B + .035); [-1, 1].forEach(s => { const l = i === 0 && s < 0 ? L : 1.5, z = B + l / 2; put(box(.05, .20, l, .02), W, s * (hw - .095), .10, z); }); put(box(H.w, .12, .10, .03), W, 0, H.h - .06, B + .04);
@@ -47,17 +47,17 @@
       data.items.forEach(q => H.place(R, q, 0)); return R;
     }
   };
-  // new wallpaper or floor: the new one fades in over the old one
-  H.paint = (R, kind, n, fade = .5) => {
+  // new wallpaper or floor
+  H.paint = (R, kind, n) => {
     const st = (kind === 'paper' ? H.PAPERS : H.FLOORS)[n] || H.FLOORS[0], old = R[kind + 'M'], U = K.uni(); K.paint(U, st[0], st[1], st[2]); U.uGr.value.set(0, H.h); const mt = K.toon({ U, rim: 0 }); mt.polygonOffset = true;
     const ms = R.faces[kind].map(geo => { const m = new THREE.Mesh(geo, mt); m.receiveShadow = true; R.g.add(m); return m; }); R[kind + 'M'] = { ms, U };
-    if (fade && old) { K.fadeU(U, 0, fade); K.fadeU(old.U, 1, fade, () => old.ms.forEach(m => R.g.remove(m))); } else if (old) old.ms.forEach(m => R.g.remove(m));
+    if (old) old.ms.forEach(m => R.g.remove(m));
   };
   H.place = (R, q, pop = 1) => {
     const f = K.FURN[q.id]; if (!f) return null; const o = K.furnish(q.id, q.w), h = new THREE.Group(); h.add(o); R.g.add(h); const e = { q, f, o, h, R, wob: 0, pop: pop ? 0 : 1, y: q.y || 0 }; R.items.push(e); H.sync(e, 1); return e;
   };
   H.sync = (e, now) => { const { q, f, h } = e, x = q.x, y = f.mount === 'wall' ? q.y : f.mount === 'rug' ? .004 * (e.R.items.indexOf(e) % 8) : q.y || 0, z = f.mount === 'wall' ? H.back + .05 : q.z, r = f.mount === 'wall' ? 0 : q.r * PI / 4; e.to = { x, y, z, r }; if (now) { h.position.set(x, y, z); h.rotation.y = r; } };
-  H.recolour = e => { const o = K.furnish(e.q.id, e.q.w), old = e.o; e.h.add(o); const us = g => { const s = new Set(); g.traverse(m => m.material && m.material.uni && s.add(m.material.uni)); return [...s]; }; us(o).forEach(U => K.fadeU(U, 0, .35)); const l = us(old); l.forEach((U, i) => K.fadeU(U, 1, .35, i ? null : () => e.h.remove(old))); e.o = o; };
+  H.recolour = e => { const o = K.furnish(e.q.id, e.q.w), old = e.o; e.h.add(o); e.h.remove(old); e.o = o; };
   H.remove = e => { e.gone = 1; e.R.items.splice(e.R.items.indexOf(e), 1); e.R.gone = e.R.gone || []; e.R.gone.push(e); };
   // little movements: things settle, sway, wobble when touched, fish swim ...
   H.tick = (dt, t, camX, see = 4) => H.R.forEach(R => {

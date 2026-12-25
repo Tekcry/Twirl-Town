@@ -131,4 +131,4 @@ icons/                app icons
 
 Tasks in 3D are short: one press of the soap pump, a rub, and the water rinses by itself. Taps, stove, oven and lids work on their own; ingredients go in with a tap; chopping, stirring, rolling, spreading and scrubbing are done by hand. Meals are picked from a cook book with turning photo pages (`3d/book.js`).
 
-She finds her own way around furniture and walls (`3d/nav.js`), walks at 1.5 and runs at 2.4 metres a second, and arrives in a cloud - dizzy for a moment - when you have scrolled far away or the way is blocked.
+She finds her own way around furniture and walls (`3d/nav.js`), follows the view at a walk or a light jog, and only arrives in a cloud - dizzy for a moment - from more than two rooms away or when the way is blocked. One press on a thing starts one task, never a menu: the bed starts the bedtime routine (shower, teeth, bed), the basin is for teeth, the soap pump for hands, the bathroom mirror for her face, and the playroom has a microphone and a camera.
