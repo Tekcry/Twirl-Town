@@ -61,7 +61,7 @@
     const mkGhost = st => { let g = st.ghost; if (g === false || !st.tool && !g) return; const t = st.tool && st.tool[0]; if (g && g.isObject3D) { st.gh = K.ghost(g); } else if (t) { st.gh = K.ghost(t.o); st.ghT = t; } if (!st.gh) return; st.gh.visible = false; G.scene.add(st.gh); };
     const end = v => { const st = P.step; if (!st) return; P.step = null; if (st.gh) { const g = st.gh; P.anim.push({ t: 0, d: .2, f: k => { g.cut.value = (st.gc || .3) * (1 - k); }, end: () => G.scene.remove(g) }); } hand.classList.remove('on'); st.res(v); };
     const add = n => { const st = P.step; if (!st || !(n > 0)) return; st.idle = 0; st.amt = Math.min(st.need, st.amt + n); if (st.show) st.show(st.amt / st.need); if (st.amt >= st.need - 1e-6) end(P.held || P.own && P.own.t); };
-    P.use = run;
+    P.use = run; P.endStep = end;
     // bring it there and it settles in by itself
     P.place = (tool, at, { r = .12, to = null, keep = true, rot = [0, 0, 0], s = 1, h = .08, ghost, near, lift } = {}) => run({ kind: 'place', tool, at, r, ghost, near, instant: 1, lift }).then(async t => { P.held = null; Snd.pop(); if (!keep) { t.out(); return t; } const ob = await P.put(t, to || at, { rot, s, h }); Snd.thud(.6); return ob; });
     // hold it there: pouring, squeezing, spraying, feeding
@@ -160,7 +160,7 @@
     P.yay = async (o = {}) => { P.clear(); dotsEl.classList.remove('on'); const g = G.girl; Snd.sparkle(); G.burst(G.pal(), 20, 1.6); g.do(o.how || 'cheer', 850); await P.wait(.85); };
     const tidy = () => { veil.to = 1; dotsEl.classList.remove('on'); P.clear(); if (P.step && P.step.gh) G.scene.remove(P.step.gh); P.step = null; const j = P.junk, o = P.tools; P.junk = []; j.forEach(x => x.parent && x.parent.remove(x)); P.anim.forEach(a => a.end && a.end()); P.anim = []; if (trayM) trayM.visible = false; hand.className = ''; G.unphys(); };
     P.quit = () => { if (P.dead) return; P.dead = true; reject.splice(0).forEach(r => r(QUIT)); };
-    (async () => { try { await null; await def.run(P, arg); P.done = true; } catch (e) { if (e !== QUIT) console.error(e); } P.dead = true; const her = G.girl, was = { p: her.pos.clone(), tilt: her.tilt, yaw: her.yaw }; try { if (def.off) def.off(P, P.done); } catch (e) { console.error(e); } tidy(); const out = P.leave; G.ended(); G.settle(was, !!out); if (out) { G.route(out, null, 0); } if (P.next && P.done) P.next(); })();
+    (async () => { try { await null; await def.run(P, arg); P.done = true; } catch (e) { if (e !== QUIT) console.error(e); } P.dead = true; const her = G.girl, was = { p: her.pos.clone(), tilt: her.tilt, yaw: her.yaw }; try { if (def.off) def.off(P, P.done); } catch (e) { console.error(e); } tidy(); const out = P.leave; G.ended(); G.settle(was, !!out); if (out) { G.route(out, null, 0); } const nx = P.done && P.next; if (P.done && !P.noStar && G.reward) G.reward(); if (nx) nx(); })();
     return P;
   };
 })();

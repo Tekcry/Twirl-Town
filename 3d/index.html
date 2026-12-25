@@ -62,6 +62,13 @@
     #photo { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(90, 30, 70, .35); opacity: 0; pointer-events: none; transition: opacity .4s; z-index: 4; } #photo.on { opacity: 1; pointer-events: auto; } #photo img { height: min(66vh, 104vw); aspect-ratio: 4 / 5; border: 12px solid #fff; border-bottom-width: 36px; border-radius: 10px; transform: rotate(-2deg); background: #fff; } #photo button { position: absolute; bottom: calc(26px + env(safe-area-inset-bottom)); width: 72px; height: 72px; border-radius: 50%; border: 4px solid #fff; background: #35b97a; color: #fff; display: grid; place-items: center; padding: 0; }
     #flash { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; z-index: 6; } #flash.on { animation: flash .5s ease-out; } @keyframes flash { 0% { opacity: .95; } 100% { opacity: 0; } }
     #hand.still svg { animation: none; }
+    /* nothing on the screen but what is needed: during a task or while dressing up only the way back stays */
+    #fps { display: none; } body.fps #fps { display: block; } #snd { transition: opacity .3s, transform .12s; touch-action: manipulation; -webkit-touch-callout: none; } body.act #snd, body:has(#drawer.on) #snd, body:has(#drawer.on):not(.deco) #deco { opacity: 0; pointer-events: none; }
+    #stars { position: absolute; left: 50%; top: calc(20px + env(safe-area-inset-top)); transform: translate(-50%, -130px); transition: transform .4s cubic-bezier(.3, 1.4, .5, 1); display: flex; gap: 6px; padding: 9px 16px; border-radius: 30px; background: rgba(255, 255, 255, .94); box-shadow: 0 5px 16px rgba(180, 80, 140, .25); pointer-events: none; z-index: 6; } #stars.on { transform: translate(-50%, 0); }
+    #stars svg { width: 38px; height: 38px; fill: #f3dfe9; stroke: #e9c9da; stroke-width: 1.2; stroke-linejoin: round; } #stars > svg.on, #stars b svg { fill: #ffd24a; stroke: #e9a21f; }
+    #stars b { position: absolute; left: 50%; top: 50%; width: 38px; height: 38px; margin: -19px; opacity: 0; } #stars b.go { animation: star 1s cubic-bezier(.5, 0, .5, 1) forwards; } @keyframes star { 0% { opacity: 0; transform: translate(0, 32vh) scale(.2) rotate(-90deg); } 30% { opacity: 1; transform: translate(0, 30vh) scale(4) rotate(8deg); } 55% { opacity: 1; transform: translate(0, 30vh) scale(3.6) rotate(-4deg); } 98% { opacity: 1; transform: translate(var(--x), 0) scale(1) rotate(0); } 100% { opacity: 0; transform: translate(var(--x), 0) scale(1); } }
+    #gift { position: absolute; inset: 0; border: 0; padding: 0; background: radial-gradient(rgba(255, 240, 200, .0) 20%, rgba(120, 40, 100, .28)); opacity: 0; pointer-events: none; transition: opacity .3s; z-index: 7; } #gift.on { opacity: 1; pointer-events: auto; }
+    @media (max-width: 480px) { #stars { margin-left: 30px; gap: 4px; padding: 8px 13px; } #stars svg { width: 34px; height: 34px; } }
     @media (max-height: 480px) { #row { --ih: 84px; } #drawer.van #row { --ih: 72px; } #srow { --ih: 50px; height: 52px; } #srow .it { width: 48px; } #deck { padding: 2px 8px 4px; } #deck > div { padding: 3px 0; } #tabs { margin-bottom: 3px; } #tabs button { height: 36px; } .tp { width: 36px; } #tabs svg { width: 29px; height: 29px; } #subs button { width: 42px; height: 38px; } .dot { width: 46px; height: 46px; } #back { width: 56px; height: 56px; } }
   </style>
 </head>
@@ -76,6 +83,8 @@
   <div id="tools"></div>
   <div id="dots" aria-hidden="true"></div>
   <div id="num" aria-hidden="true"></div>
+  <div id="stars" aria-hidden="true"></div>
+  <button id="gift" aria-label="Open the present"></button>
   <div id="pal"></div>
   <div id="photo"><img alt="Photo"><button aria-label="Save photo"></button></div>
   <div id="flash"></div>
@@ -99,7 +108,10 @@
   <script src="play.js"></script>
   <script src="menu.js"></script>
   <script src="games.js"></script>
+  <script src="food.js"></script>
+  <script src="bench.js"></script>
   <script src="cook.js"></script>
   <script src="makeup.js"></script>
+  <script src="rewards.js"></script>
 </body>
 </html>
