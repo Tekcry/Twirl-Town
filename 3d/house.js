@@ -13,11 +13,11 @@
     { paper: 0, floor: 0, items: [it('daybed', -2.86, -1.08), it('ruground', 0, .75), it('dresser', -.62, -1.86), it('radio', -.45, -1.82, { y: .93 }), it('plant', 3.88, -1.6), it('nightstand', -1.62, -1.9, { w: 1 }), wl('frame', -2.86, 2.75), wl('clock', 1.95, 3.35)] },
     { paper: 7, floor: 8, items: [it('rugheart', -2.35, .55), it('vase', 2.22, -1.9, { w: 1 }), it('stool', -3.75, -.55, { w: 3 }), wl('heartmirror', .05, 2.95, { w: 0 })] },
     { paper: 3, floor: 1, items: [it('sofa', -1.75, -1.35), it('rugstripe', -1.2, .72, { w: 4 }), it('tvstand', .52, -1.9), it('armchair', -3.45, -.95, { r: 1, w: 3 }), it('plant', 3.87, -1.6, { w: 1 }), wl('portrait', -3.4, 2.6), wl('birdcage', .5, 2.9)] },
-    { paper: 5, floor: 6, items: [it('cactus', 1.55, -1.95), wl('clock', 2.45, 3.0, { w: 1 }), it('stool', -1.15, .0, { w: 1 })] },
+    { paper: 5, floor: 6, items: [it('cactus', -3.80, -.62), wl('clock', 2.45, 3.0, { w: 1 }), it('stool', -1.15, .0, { w: 1 })] },
     { paper: 8, floor: 3, items: [it('dollhouse', -3.35, -1.75), it('piano', -1.55, -1.75), it('easel', .15, -1.45), it('toychest', 1.62, -1.75), it('beanbag', 3.45, -1.25), it('ruground', 0, .75, { w: 3 }), it('balloons', 2.55, -1.8), wl('cloudart', 1.7, 2.75), wl('shelf', -3.35, 2.5)] },
     { paper: 0, floor: 13, items: [it('tree', -2.85, -1.35), it('flowerbed', -1.15, -1.72), it('fountain', .55, -1.35), it('swing', 2.45, -1.35), it('bush', 3.95, -1.7), it('trampoline', -.95, .15, { s: .92 })] },
   ];
-  H.FIX = [[['wardrobe', 2.62, -1.82], ['vanity', 1.02, -1.86]], [['bathtub', -2.55, -1.45], ['shower', -.90, -1.66], ['basin', 1.15, -.88], ['toilet', 3.12, -1.62], ['towelrail', 3.12, -2.17, 1.78], ['bathmirror', 1.15, -2.16, 1.95]], [['door', 2.35, -2.12]], [['island', -.35, -.86], ['fridge', -3.25, -1.82], ['pizzaoven', 2.95, -1.10], ['toaster', -.35 + 1.62, -.80, .80], ['blender', -.35 + 1.30, -.92, .80]], [], []];
+  H.FIX = [[['wardrobe', 2.62, -1.82], ['vanity', 1.02, -1.86]], [['bathtub', -2.55, -1.45], ['shower', -.90, -1.66], ['basin', 1.15, -.88], ['toilet', 3.12, -1.62], ['towelrail', 3.12, -2.17, 1.78], ['bathmirror', 1.15, -2.16, 1.95]], [['door', 2.35, -2.12]], [['island', -.35, -.86], ['fridge', -3.50, -1.82], ['pizzaoven', 2.95, -1.10], ['toaster', -.35 + 1.62, -.80, .80], ['blender', -.35 + 1.30, -.92, .80]], [], []];
   const WIN = [[-.62, 2.14, 1.5], [-2.75, 2.35, 1.3], [-1.75, 2.2, 1.7], [-.75, 2.2, 1.8], [-1.45, 2.45, 1.5]];
 
   let skyT = null; H.R = [];

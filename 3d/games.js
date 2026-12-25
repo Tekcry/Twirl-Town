@@ -20,12 +20,12 @@
   
   /* ---------- washing hands: the sink in the kitchen or in the bathroom ---------- */
   const SINK = {
-    kitchen: () => { const I = G.thing('island'), c = I.localToWorld(V(K.ST.sink, .80, .02)); return { o: I, tap: I.tap, water: I.water, c, stand: V(c.x, 0, -1.40) }; },
+    kitchen: () => { const I = G.thing('island'), c = I.localToWorld(V(K.ST.sink, .80, .02)); return { o: I, tap: I.tap, water: I.water, c, stand: V(c.x, 0, -1.44) }; },
     bath: () => { const I = G.thing('basin'), c = I.localToWorld(V(0, .80, 0)); return { o: I, tap: I.tap, water: I.water, c, stand: V(c.x, 0, -1.35) }; },
   };
   const ISL = K.HOUSE.KITCHEN * HW - .35, BAS = K.HOUSE.BATH * HW + 1.15, inBack = (x, w) => girl.pos.z < -1.05 && Math.abs(girl.pos.x - x) < w;
-  const behind = (P, x) => { const s = near([ISL - 2.12, ISL + 2.23]); if (P.back || inBack(ISL, 2.3)) { P.back = 1; P.leave = P.leave || [[s, -1.35], [s, .55]]; return P.go([[x, -1.40]]); } P.back = 1; P.leave = [[s, -1.35], [s, .55]]; return P.go([[s, .2], [s, -1.35], [x, -1.40]]); };
-  const basinIn = P => { if (P.back) return; const s = near([BAS - 1.10, BAS + .97]); P.back = 1; P.leave = [[s, -1.35], [s, .55]]; return P.go(inBack(BAS, 1.2) ? [[BAS, -1.35]] : [[s, .2], [s, -1.35], [BAS, -1.35]]); };
+  const behind = (P, x) => { const s = near([ISL - 2.12, ISL + 2.23]); if (P.back || inBack(ISL, 2.3)) { P.back = 1; P.leave = P.leave || [[s, -1.35], [s, .55]]; return P.go([[x, -1.44]]); } P.back = 1; P.leave = [[s, -1.35], [s, .55]]; return P.go([[s, .2], [s, -1.35], [x, -1.44]]); };
+  const basinIn = P => { if (P.back) return; const s = near([BAS - 1.10, BAS + .97]); P.back = 1; P.leave = [[s, -1.35], [s, .55]]; return P.go(inBack(BAS, 1.2) ? [[BAS, -1.40]] : [[s, .2], [s, -1.35], [BAS, -1.40]]); };
   const seeSink = (P, S, o) => P.look(V(S.c.x + .04, 1.10, S.c.z - .05), .98, 1.18, Object.assign({ el: .30, tray: false, pad: 40 }, o));
   const spout = (S, y = .06) => () => S.tap.localToWorld(V(0, y, S.tap.R));
   // the water comes and goes by itself

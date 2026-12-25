@@ -130,3 +130,5 @@ icons/                app icons
 `3d/` is a separate page (`/3d/`): the girl and her whole house in 3D - bedroom, bathroom, living room, kitchen, playroom and garden - with the full wardrobe, the mirror, decorating, toys and every home activity (washing, shower, bath, teeth, toilet, bedtime, snacks, eight things to cook, painting, piano, garden, swing, voice, photos). The town is not in 3D yet. It has its own offline cache and save, and does not change the main game. The small number under the sound button is the frames per second. Uses [three.js](https://threejs.org) (MIT, see `3d/three-LICENSE.txt`).
 
 Tasks in 3D are short: one press of the soap pump, a rub, and the water rinses by itself. Taps, stove, oven and lids work on their own; ingredients go in with a tap; chopping, stirring, rolling, spreading and scrubbing are done by hand. Meals are picked from a cook book with turning photo pages (`3d/book.js`).
+
+She finds her own way around furniture and walls (`3d/nav.js`), walks at 1.5 and runs at 2.4 metres a second, and arrives in a cloud - dizzy for a moment - when you have scrolled far away or the way is blocked.

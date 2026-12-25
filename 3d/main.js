@@ -44,6 +44,7 @@
   }
   // saves from before the bathroom moved next to the bedroom: everything goes along with its room
   if (!save.rm) { save.rm = 1; const to = [0, 2, 3, 1, 4, 5], mv = x => { const r = clamp(Math.round(x / HO.w), 0, 5); return x + (to[r] - r) * HO.w; }; if (Array.isArray(save.layout) && save.layout.length === 6) { const o = save.layout; save.layout = [0, 3, 1, 2, 4, 5].map(i => o[i]); const n = HO.START[1].items; (save.layout[1].items || []).forEach(q => { const d = { vase: [1.72, 0], stool: [-3.7, 0], heartmirror: [-.35, 0] }[q.id]; if (d && Math.abs(q.x - d[0]) < .02) { const m = n.find(k => k.id === q.id); q.x = m.x; q.y = m.y; q.z = m.z; } }); } if (save.x) save.x = mv(+save.x || 0); for (const k in save.toys || {}) save.toys[k][0] = mv(save.toys[k][0]); }
+  if (save.rm === 1) { save.rm = 2; const k = Array.isArray(save.layout) && save.layout[HO.KITCHEN], c = k && (k.items || []).find(q => q.id === 'cactus' && Math.abs(q.x - 1.55) < .5 && q.z < -1.5); if (c) { c.x = -3.80; c.z = -.62; } } // the way behind the kitchen bench stays clear
   if (!Array.isArray(save.layout) || save.layout.length !== HO.rooms) save.layout = JSON.parse(JSON.stringify(HO.START)); save.layout.forEach((r, i) => { r.items = (r.items || []).filter(q => K.FURN[q.id]); if (!HO.FLOORS[r.floor]) r.floor = HO.START[i].floor; if (!HO.PAPERS[r.paper]) r.paper = HO.START[i].paper; });
   save.look = L; save.at = save.at || {}; let keepT = 0; const keep = G.keep = () => { clearTimeout(keepT); keepT = setTimeout(() => { try { save.sound = Snd.on; localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) { } }, 250); };
   girl.apply(0); girl.pos.set(clamp(+save.x || 0, 0, (HO.rooms - 1) * HO.w), 0, .8); girl.yaw = girl.turn = 0; scene.add(girl.group);
@@ -106,9 +107,25 @@
   /* ---------- she walks, hops and plays ---------- */
   const seq = []; let now = 0, idle = 0, busyWith = null, music = 0, beat = 0, tickle = 0, lastUse = -9, held = null, tween = null, seatOn = null, act = null;
   const later = G.later = (s, f) => seq.push({ at: now + s, f }), clear = () => { seq.length = 0; };
-  const go = G.go = (x, z, done, o = {}) => { if (!o.quiet) follow = true; const far = Math.abs(girl.pos.x - x) > 2.4; girl.goal = { x: clamp(x, X0 + .15, X1 - .1), z: o.free ? z : clamp(z, HO.z0, HO.z1), done, run: far, fast: o.fast, yaw: o.yaw, t: now }; };
-  // a path with corners, for getting behind the kitchen island or the basin
-  G.route = (pts, done, yaw = 0) => { const step = i => go(pts[i][0], pts[i][1], () => i < pts.length - 1 ? step(i + 1) : done && done(), { free: 1, quiet: 1, yaw, fast: 1 }); step(0); };
+  const NAV = K.nav, away = m => Math.abs(girl.pos.x - camX) > halfW(girl.pos.z) + m;
+  // she walks or runs there around whatever stands in the way; from very far away she arrives in a cloud
+  const go = G.go = (x, z, done, o = {}) => {
+    if (!o.quiet) follow = true; x = clamp(x, X0 + .15, X1 - .1); z = o.free ? z : clamp(z, HO.z0, HO.z1); NAV.build(X0 + .1, X1); const r = NAV.path(girl.pos.x, girl.pos.z, x, z, !!act || o.free);
+    if (!r || r.len > (act ? 6 : 8) || !act && r.len > 3.5 && away(1.8)) { const p = act || o.free ? [x, z] : NAV.free(x, z) || [x, z]; return poof(p[0], p[1], done, o.yaw); }
+    const e = r.pts[r.pts.length - 1]; girl.goal = { x: e[0], z: e[1], path: r.pts, i: 0, done, run: o.run || r.len > 2.2, yaw: o.yaw, t: now };
+  };
+  /* POOF: a cloud here, a cloud there, and she needs a moment because everything spins */
+  let pf = null; const CL = [], dizzy = () => pf || girl.act && girl.act.name === 'dizzy', stars = new THREE.Group(); stars.visible = false; scene.add(stars);
+  const cloudAt = p => { let c = CL.find(q => !q.visible); if (!c) { c = new THREE.Group(); [[-.40, .22, .10, .30], [.42, .24, .10, .29], [0, .20, .34, .32], [-.44, .72, .16, .33], [.46, .70, .14, .34], [.02, .66, .40, .36], [-.40, 1.22, .18, .36], [.42, 1.24, .16, .35], [-.02, 1.16, .44, .38], [-.24, 1.68, .16, .34], [.28, 1.66, .18, .33], [.02, 1.92, .10, .30]].forEach(([x, y, z, r], i) => { const b = K.mk(q => q(K.ball(r, r * .92, r * .8, 18), i % 3 === 1 ? '#ffeaf5' : '#ffffff'), '#fff', '#fff', { shadow: false }); b.at = V(x, y, z); b.position.copy(b.at); c.add(b); }); scene.add(c); CL.push(c); } c.position.set(p.x, 0, p.z); c.t = 0; c.visible = true; emit('puff', V(p.x, .9, p.z + .3), 10, { sp: 1.3, up: .5, r: .4, s: [.14, .24] }); };
+  function poof(x, z, done, yaw) { if (pf) { pf.x = x; pf.z = z; pf.done = done; pf.yaw = yaw; return; } girl.goal = null; girl.act = null; pf = { t: 0, x, z, done, yaw }; cloudAt(girl.pos); Snd.noise(.22, 900, .16, .5, 2.2); Snd.pop(); }
+  function poofs(dt) {
+    CL.forEach(c => { if (!c.visible) return; c.t += dt; if (c.t > .85) { c.visible = false; return; } c.children.forEach((b, i) => { const q = c.t - i * .012, s = smooth(0, .13, q) * (1 - smooth(.30 + i * .02, .60 + i * .025, q)); b.scale.setScalar(Math.max(.001, s * 1.12)); b.position.copy(b.at).multiplyScalar(1 + .55 * smooth(0, .8, q)); b.position.y = b.at.y * (1 + .1 * q) + q * .22; }); });
+    if (pf) { const p = pf; p.t += dt; let s = 1; if (!p.there) { s = 1 - smooth(.06, .20, p.t); if (p.t > .30) { p.there = 1; p.t = 0; girl.pos.set(p.x, 0, p.z); girl.vel = 0; girl.yaw = girl.turn = p.yaw != null && !act ? 0 : p.yaw || 0; cloudAt(girl.pos); Snd.noise(.22, 1100, .16, .5, .5); Snd.pop(); s = 0; if (held) held.obj.position.copy(girl.pos); } } else { const k = clamp((p.t - .10) / .26); s = k * (1 + .22 * Math.sin(k * PI)); if (k >= 1) { pf = null; girl.do('dizzy', 1450, { done: () => { if (p.yaw != null) girl.turn = p.yaw; if (p.done) p.done(); } }); Snd.tone(620, .9, 'sine', .05, 0, .55); [0, .22, .44, .66].forEach((w, i) => later(w, () => Snd.tone(1250 + (i % 2) * 260, .10, 'sine', .035))); } } girl.group.scale.setScalar(Math.max(.001, s)); }
+    const A = girl.act, on = A && A.name === 'dizzy' ? smooth(0, .15, A.t) * (1 - smooth(A.d - .5, A.d - .25, A.t)) : 0; stars.visible = on > .01;
+    if (stars.visible) { if (!stars.children.length) for (let i = 0; i < 4; i++) stars.add(K.mk(q => q(K.flat('star', .15, .03), i % 2 ? '#ff9fcf' : '#ffd24a'), '#fff', '#fff', { shadow: false })); const h = bone('head', 0, .86, 0); stars.position.copy(h); stars.children.forEach((s, i) => { const a = now * 4.6 + i * PI / 2; s.position.set(Math.sin(a) * .46, Math.sin(a * 2) * .03, Math.cos(a) * .34); s.scale.setScalar(on); s.rotation.y = Math.sin(a) * .5; s.rotation.z = now * 3; }); }
+  }
+  // to an exact spot for an activity, such as behind the kitchen island or the basin
+  G.route = (pts, done, yaw = 0) => { const p = pts[pts.length - 1]; go(p[0], p[1], done, { free: 1, quiet: 1, yaw, run: 1 }); };
   const hop = G.hop = (to, done, h = .55) => { girl.do('jump', 640, { h: .001 }); Snd.boing(); tween = { a: girl.pos.clone(), b: to.clone(), t: 0, d: .56, h, done }; };
   const pal = () => girl.headPos().add(V(0, -.3, .3)), front = () => V(girl.pos.x, 0, clamp(girl.pos.z + .1, .35, 1.2));
   // sitting, lying and other ways of being: s(bone, x, y, z), F = face
@@ -117,11 +134,11 @@
   function sitOn(e) { const st = e.f.seat, spot = st.length > 1 ? st.reduce((a, b) => { const X = q => Math.abs(e.h.localToWorld(V(q[0], 0, 0)).x - girl.pos.x); return X(b) < X(a) ? b : a; }) : st[0], p = e.h.localToWorld(V(spot[0], spot[1], spot[2])); busyWith = 'seat'; const yaw = e.h.rotation.y + (spot[3] || 0); hop(V(p.x, p.y - .56 - .06, p.z), () => { girl.poser = SIT; girl.turn = yaw; girl.yaw = yaw; seatOn = e; e.wob = .8; Snd.thud(.7); burst(V(p.x, p.y + .2, p.z + .2), 5, .6); }, .45); girl.turn = yaw; later(.3, () => { girl.poser = SIT; }); }
   function standUp(done) { seatOn = null; girl.poser = null; girl.tiltTo = 0; const p = girl.pos; hop(V(clamp(p.x, X0 + .3, X1), 0, Math.max(p.z + .62, .5)), done, .3); }
   function stop() { // whatever she was doing, she finishes it neatly
-    clear(); if (ride) { ride.e.to.x = ride.e.q.x; ride = null; } if (slideT) slideT = null; G.unbub(); music = 0; girl.goal = null; busyWith = null; closeDrawer(); if (!act) { if (Math.abs(girl.pos.y) > .02 && !tween || seatOn) { girl.act = null; standUp(); } else girl.poser = null; }
+    clear(); if (ride) { ride.e.to.x = ride.e.q.x; ride = null; } if (slideT) slideT = null; G.unbub(); music = 0; girl.goal = null; if (pf) pf.done = null; else if (dizzy()) girl.act.o.done = null; busyWith = null; closeDrawer(); if (!act) { if (Math.abs(girl.pos.y) > .02 && !tween || seatOn) { girl.act = null; standUp(); } else girl.poser = null; }
   }
   const FREE = []; for (let i = 0; i < HO.rooms; i++) [-2.3, -.7, .9, 2.5].forEach(x => FREE.push([i * HO.w + x, .85]));
   const say = G.say = (icon, s = 3) => { thought = { icon, until: now + s, say: 1 }; $('#cloud b').textContent = icon; };
-  const standAt = e => { const f = e.f, b = e.box || boxOf(e.h), side = girl.pos.x < e.h.getWorldPosition(tmp).x ? -1 : 1, z = b.max.z + .24; if (z > 1.35) return [side < 0 ? b.min.x - .28 : b.max.x + .28, clamp((b.min.z + b.max.z) / 2, .2, 1.4), side < 0 ? PI / 2 : -PI / 2]; const x = clamp(tmp.x + (b.max.x - b.min.x) * .28 * side, X0 + .2, X1); return [x, Math.max(z, HO.z0), f.mount === 'wall' ? PI : side < 0 ? 2.5 : -2.5]; };
+  const standAt = e => { const f = e.f, b = e.box || boxOf(e.h), side = girl.pos.x < e.h.getWorldPosition(tmp).x ? -1 : 1, gap = K.nav.r(f.h * e.q.s) + .03, z = b.max.z + gap; if (z > 1.35) return [side < 0 ? b.min.x - gap : b.max.x + gap, clamp((b.min.z + b.max.z) / 2, .2, 1.4), side < 0 ? PI / 2 : -PI / 2]; const x = clamp(tmp.x + (b.max.x - b.min.x) * .28 * side, X0 + .2, X1); return [x, Math.max(z, HO.z0), f.mount === 'wall' ? PI : side < 0 ? 2.5 : -2.5]; };
   /* what happens with each thing. e = the furniture; g = its model */
   const U = {
     seat: e => { sitOn(e); later(1.6, () => { const n = e.f.id; if (/sofa|armchair|beanbag|egg|chaise/.test(n)) G.bub(() => V(girl.pos.x, girl.pos.y + 2.12, girl.pos.z), [['mic', () => G.start('voice')], ['cam', () => G.start('photo')], ['music', () => { standUp(() => { music = 9; beat = 0; busyWith = 'music'; girl.do('dance', 8000); }); }]]); }); },
@@ -159,7 +176,7 @@
 
   // tapping something: she walks to it and uses it
   function use(e) {
-    if (act) return; const again = e.fix && busyWith === e.fix; stop(); if (again) return; idle = 0; lastUse = now; Snd.tap(); hint = null; if (tween) { later(.7, () => use(e)); return; }
+    if (act) return; const again = e.fix && busyWith === e.fix; stop(); if (again) return; idle = 0; lastUse = now; Snd.tap(); hint = null; if (tween || dizzy()) { later(.25, () => use(e)); return; }
     if (e.toy) return useToy(e.toy);
     if (e.fix) return useFix(e.fix, e);
     done.add(e.f.id); const id = e.f.id, fn = U[id] || U[WHO[id]] || U.other; e.box = null; const [x, z, yaw] = standAt(e = Object.assign(e, { box: boxOf(e.h) })); e.wob = Math.max(e.wob, .35);
@@ -330,7 +347,7 @@
     const f = fitIn(it, p.x - it.R.X, p.y, p.z); it.q.x = f[0]; if (wall) it.q.y = f[1]; else it.q.z = f[2]; delete it.q.up; it.h.position.x = f[0]; it.h.position.y = wall ? f[1] : (it.f.mount === 'rug' ? .02 : .10); it.h.position.z = wall ? HO.back + .07 : f[2]; const edge = e.clientX < 40 ? -1 : e.clientX > W - 40 ? 1 : 0; dragPan = edge; }
   let dragPan = 0; function putDown(e) { dragPan = 0; clearDoor(e); if (e.f.small && e.f.mount === 'floor') { const t = e.R.items.find(o => o !== e && o.f.top && Math.abs(o.q.x - e.q.x) < o.f.w * .5 && Math.abs(o.q.z - e.q.z) < o.f.d * .6 + .15); e.q.y = t ? t.f.top * t.q.s : 0; if (t) e.q.z = clamp(e.q.z, t.q.z - t.f.d * .2, t.q.z + t.f.d * .2); } HO.sync(e); e.dirty = 1; e.wob = .8; Snd.thud(1); later(.15, () => { burst(e.h.localToWorld(V(0, .1, .3)), 8, .9, .3); }); keep(); }
   // nothing may stand in front of the way out, or on top of built-in things
-  function clearDoor(e) { const f = e.f; if (f.mount === 'rug') return; const hw2 = f.w * e.q.s / 2, B = { 2: [[2.35, 1.12, 2.2]], 0: [[2.62, .82, 1.0], [1.02, .66, .9]], 3: [[-.35, 2.0, 1.5], [-3.25, .62, 1.2], [2.95, .72, 1.2]], 1: [[-2.55, 1.0, 1.4], [-.90, .55, 1.4], [1.15, .7, 1.5], [3.12, .4, 1.2]] }[e.R.i]; if (!B) return; if (f.mount === 'wall') { const b = e.R.i === HO.LIVING ? B[0] : null; if (b && Math.abs(e.q.x - b[0]) < b[1] + hw2) e.q.x = clamp(b[0] - (b[1] + hw2 + .05), -3.6, 3.6); } else B.forEach(([x, w, d]) => { const zf = HO.back + d; if (Math.abs(e.q.x - x) < w + hw2 * .8 && e.q.z - f.d * e.q.s / 2 < zf) { const l = x - w - hw2, r = x + w + hw2, can = v => v > -3.7 + hw2 && v < 3.8 - hw2; if (d > 1.3 && e.R.i !== HO.LIVING) e.q.z = Math.max(e.q.z, zf + f.d * e.q.s / 2 * .6); if (can(l) && (e.q.x <= x || !can(r))) e.q.x = l; else if (can(r)) e.q.x = r; else e.q.z = zf + f.d * e.q.s / 2; } }); HO.sync(e); }
+  function clearDoor(e) { const f = e.f; if (f.mount === 'rug') return; const hw2 = f.w * e.q.s / 2, B = { 2: [[2.35, 1.12, 2.2]], 0: [[2.62, .82, 1.0], [1.02, .66, .9]], 3: [[-.35, 2.5, 1.5], [-3.50, .62, 1.2], [2.95, .72, 1.2]], 1: [[-2.55, 1.0, 1.4], [-.90, .55, 1.4], [1.15, .7, 1.5], [3.12, .4, 1.2]] }[e.R.i]; if (!B) return; if (f.mount === 'wall') { const b = e.R.i === HO.LIVING ? B[0] : null; if (b && Math.abs(e.q.x - b[0]) < b[1] + hw2) e.q.x = clamp(b[0] - (b[1] + hw2 + .05), -3.6, 3.6); } else B.forEach(([x, w, d]) => { const zf = HO.back + d; if (Math.abs(e.q.x - x) < w + hw2 * .8 && e.q.z - f.d * e.q.s / 2 < zf) { const l = x - w - hw2, r = x + w + hw2, can = v => v > -3.7 + hw2 && v < 3.8 - hw2; if (d > 1.3 && e.R.i !== HO.LIVING) e.q.z = Math.max(e.q.z, zf + f.d * e.q.s / 2 * .6); if (can(l) && (e.q.x <= x || !can(r))) e.q.x = l; else if (can(r)) e.q.x = r; else e.q.z = zf + f.d * e.q.s / 2; } }); HO.sync(e); }
 
   /* ---------- her thoughts, and a helping hand if nothing is happening ---------- */
   const cloud = $('#cloud'), hand = G.hand = $('#hand'), done = new Set(); let thought = null, hint = null, nextThought = 5;
@@ -377,8 +394,9 @@
 
   /* ---------- every frame ---------- */
   let last = 0, acc = 0, frames = 0, slow = 0, stepPh = 0, moveAt = 0, waited = false, ready = false; const fps = $('#fps'), Q = [dpr, 1.5, 1.25, 1].filter((q, i) => !i || q < dpr); let ql = 0;
-  function avoid() { // she steps around furniture that stands in the room
-    if (!girl.goal || busyWith === 'slide') return; const R = HO.R[HO.roomAt(girl.pos.x)], g = girl.goal; if (!R || act) return; R.items.forEach(e => { if (e.f.mount !== 'floor' || e.q.y > .1 || e.q.z < -.75) return; const w = e.f.w * e.q.s / 2 + .12, d = e.f.d * e.q.s / 2 + .12, dx = girl.pos.x - R.X - e.q.x, dz = girl.pos.z - e.q.z; if (Math.abs(dx) < w && Math.abs(dz) < d) { const px = w - Math.abs(dx), pz = d - Math.abs(dz), zs = dz >= 0 || e.q.z - d < HO.z0 ? 1 : -1; if (px < pz && px < .06 && (g.x - girl.pos.x) * dx >= 0) girl.pos.x += Math.sign(dx) * px * .5; else girl.pos.z = clamp(girl.pos.z + zs * .035, HO.z0 - .3, 1.9); } }); if (now - g.t > 9) { girl.pos.x = g.x; girl.pos.z = g.z; } }
+  let asideT = 0; function aside(dt) { // something was put down where she stands: she steps out of it
+    if ((asideT -= dt) > 0 || act || busyWith || tween || seatOn || girl.goal || dizzy() || girl.pos.y > .05) return; asideT = .3; NAV.build(X0 + .1, X1); if (!NAV.hit(girl.pos.x, girl.pos.z, .8)) return; const p = NAV.free(girl.pos.x, Math.max(girl.pos.z, HO.z0)); if (p) go(p[0], p[1], null, { yaw: 0, quiet: 1, free: 1 });
+  }
   function step(dt) {
     now += dt; G.now = now; if (mode === null) idle += dt; else idle = 0;
     for (let i = 0; i < seq.length; i++) if (seq[i].at <= now) { const s = seq.splice(i--, 1)[0]; s.f(); }
@@ -389,9 +407,9 @@
     if (slideT) { const s = slideT; s.t = Math.min(1, s.t + dt * 1.15); const v = s.t * s.t, q = s.e.h.localToWorld(V(lerp(-.42, .95, v), 1.12 * Math.pow(1 - v, 1.25) + .12, 0)); girl.pos.set(q.x, q.y - .60, q.z); if (s.t >= 1) { slideT = null; busyWith = null; burst(q, 12); standUp(() => girl.do('cheer', 1000)); } }
     if (girl.act && girl.act.o.mat) girl.act.o.mat.press = clamp(1 - girl.lift / .12);
     // you look somewhere else: she comes too. She never waits in front of things to press
-    if (!act && !busyWith && !tween && !girl.goal && mode === null && !camV && girl.pos.y < .05 && !bub) {
-      const hw2 = halfW(girl.pos.z), dx = girl.pos.x - camX; if (!follow && Math.abs(dx) > hw2 - .25) { if (!waited) { waited = true; moveAt = now + .35; } if (now > moveAt) { waited = false; const f = FREE.filter(p => Math.abs(p[0] - camX) < hw2 - .3), t = f.sort((a, b) => Math.abs(a[0] - girl.pos.x) - Math.abs(b[0] - girl.pos.x))[0] || [camX - Math.sign(camX - girl.pos.x) * Math.max(0, hw2 - .6), .85]; go(t[0], t[1], () => girl.do('wave', 1300), { yaw: 0 }); girl.goal.run = Math.abs(dx) > 1.6 ? (Math.abs(dx) > 6 ? 2 : 1) : 0; follow = false; } }
-      else { waited = false; if (now - lastUse > 2.6 && idle > 2.4 && !girl.busy && !FREE.some(p => Math.hypot(p[0] - girl.pos.x, p[1] - girl.pos.z) < .3)) { const f = FREE.filter(p => Math.abs(p[0] - camX) < hw2 - .25).sort((a, b) => Math.abs(a[0] - girl.pos.x) - Math.abs(b[0] - girl.pos.x))[0]; if (f) { go(f[0], f[1], null, { yaw: 0, quiet: 1 }); lastUse = now; } } }
+    if (!act && !busyWith && !tween && !dizzy() && !girl.goal && mode === null && !camV && girl.pos.y < .05 && !bub) {
+      const hw2 = halfW(girl.pos.z), dx = girl.pos.x - camX; if (!follow && Math.abs(dx) > hw2 - .25) { if (!waited) { waited = true; moveAt = now + .35; } if (now > moveAt) { waited = false; const far = away(1.6), from = far ? camX : girl.pos.x; NAV.build(X0 + .1, X1); const f = FREE.filter(p => Math.abs(p[0] - camX) < hw2 - .3 && !NAV.hit(p[0], p[1])), t = f.sort((a, b) => Math.abs(a[0] - from) - Math.abs(b[0] - from))[0] || NAV.free(lim(camX - (far ? 0 : Math.sign(camX - girl.pos.x) * Math.max(0, hw2 - .6))), .85) || [camX, .85], hi = () => girl.do('wave', 1300); if (far) poof(t[0], t[1], hi, 0); else go(t[0], t[1], hi, { yaw: 0 }); follow = false; } }
+      else { waited = false; if (now - lastUse > 2.6 && idle > 2.4 && !girl.busy && !FREE.some(p => Math.hypot(p[0] - girl.pos.x, p[1] - girl.pos.z) < .3)) { NAV.build(X0 + .1, X1); const f = FREE.filter(p => Math.abs(p[0] - camX) < hw2 - .25 && !NAV.hit(p[0], p[1])).sort((a, b) => Math.abs(a[0] - girl.pos.x) - Math.abs(b[0] - girl.pos.x))[0]; if (f) { go(f[0], f[1], null, { yaw: 0, quiet: 1 }); lastUse = now; } } }
       if (idle > 3 && !girl.busy && !girl.goal && Math.random() < dt * .10) girl.do(pick(['curl', 'wave', 'cheer', 'sway']), 1300);
     }
     if (open && open !== 'deco' && VW.on && VW.foc) { VW.on.x = girl.pos.x; VW.on.z = girl.pos.z + VW.foc[2]; }
@@ -399,7 +417,7 @@
     if (flyT) { flyT += dt; const f = flyT, k = smooth(0, 1.6, f), out = smooth(7.5, 9, f); fly.position.set(lerp(lerp(flyFrom.x, girl.pos.x + Math.sin(f * 1.4) * .62, k), flyFrom.x, out), lerp(lerp(flyFrom.y, 1.95 + Math.sin(f * 2.3) * .14, k), flyFrom.y, out), lerp(lerp(flyFrom.z, girl.pos.z + Math.cos(f * 1.4) * .5 + .15, k), flyFrom.z, out)); fly.rotation.y = Math.sin(f * 1.4) * 1.2; wings.forEach((w, i) => { w.rotation.z = (i ? -1 : 1) * (.2 + Math.abs(Math.sin(f * 13)) * 1.1); }); if (f > 9) { flyT = 0; fly.visible = false; } }
     // eyes: on the thing in your hand, the butterfly, your finger, or you
     const look = act && act.see ? act.see : carry ? carry.t.obj.position : flyT > .6 ? fly.position : now - seeT < 1.6 ? see : cam.position; girl.lookAt = (girl.lookAt || V(0, 1.4, 5)).lerp(look, 1 - Math.exp(-9 * dt));
-    if (act) act.tick(dt); avoid(); girl.update(dt); K.tickFades(dt); HO.tick(dt, now, G.camAt || camX, halfW(-2)); toys(dt); band(dt); tickParts(dt); camera(dt); girl.group.updateMatrixWorld(true); if (act && act.after) act.after(dt); if (Math.abs((save.x || 0) - girl.pos.x) > 1.5) { save.x = +girl.pos.x.toFixed(1); keep(); }
+    if (act) act.tick(dt); aside(dt); poofs(dt); girl.update(dt); K.tickFades(dt); HO.tick(dt, now, G.camAt || camX, halfW(-2)); toys(dt); band(dt); tickParts(dt); camera(dt); girl.group.updateMatrixWorld(true); if (act && act.after) act.after(dt); if (Math.abs((save.x || 0) - girl.pos.x) > 1.5) { save.x = +girl.pos.x.toFixed(1); keep(); }
   }
   function frame(t) {
     requestAnimationFrame(frame); const rawT = (t - last) / 1000; last = t; if (rawT > 1 || rawT <= 0) return; step(Math.min(rawT, .05)); think(rawT);

@@ -74,7 +74,7 @@
     M.add(ball(.024, .019, .020, 14), '@3#ffc6be', { m: mat(...HC).multiply(mat(0, -.098, .345)), w: only('head'), line: 0 });
   }
   const FACE = `
-    uniform vec2 uGaze; uniform float uBlink, uHappy, uSmile, uOpen, uWide, uBrow, uTilt, uPout; uniform vec3 uIris, uHairC, uLip, uCheek, uLid; uniform float uLidA, uLipA, uCheekA, uLash, uGrin, uFoam, uPuff, uLiner, uDirt[8];
+    uniform vec2 uGaze; uniform float uBlink, uHappy, uSmile, uOpen, uWide, uBrow, uTilt, uPout; uniform vec3 uIris, uHairC, uLip, uCheek, uLid; uniform float uLidA, uLipA, uCheekA, uLash, uGrin, uDizzy, uSpin, uFoam, uPuff, uLiner, uDirt[8];
     varying vec3 vRest;
     float seg(vec2 p, vec2 a, vec2 b, float r0, float r1) { vec2 q = p - a, d = b - a; float h = clamp(dot(q, d) / dot(d, d), 0., 1.); return length(q - d * h) - mix(r0, r1, h); }
     float gAA; float fill(float d) { return 1. - smoothstep(-gAA, gAA, d); }
@@ -100,6 +100,7 @@
       vec3 eye = mix(white, iris, fill(ir - IR));
       eye = mix(eye, eye * .72, smoothstep(-.020, -.002, dT) * .6);
       vec2 hl = vec2(ip.x * sd, ip.y); eye = mix(eye, vec3(1.), fill(length(hl - vec2(.018, .024)) - .0155)); eye = mix(eye, vec3(1.), .85 * fill(length(hl - vec2(-.018, -.022)) - .0075));
+      if (uDizzy > .01) { float an = atan(ip.y, ip.x * sd) / 6.2832, sw = abs(fract(an + length(ip) * 34. - uSpin) - .5); eye = mix(eye, mix(vec3(.99, .98, 1.), vec3(.50, .30, .62), smoothstep(.20, .30, sw)), uDizzy); } // spinning eyes
       o = over(o, eye, fill(inside));
       // lashes
       vec3 ink = vec3(.12, .065, .085); float t = clamp((e.x + rx) / (2. * rx), 0., 1.);
@@ -238,7 +239,7 @@
       this.root.updateMatrixWorld(true);
       this.skel = new THREE.Skeleton(this.bones);
       const c = h => ({ value: new Color(h).convertLinearToSRGB() });
-      this.U = { uGaze: { value: new THREE.Vector2() }, uBlink: { value: 0 }, uHappy: { value: 0 }, uSmile: { value: .8 }, uOpen: { value: 0 }, uWide: { value: .4 }, uBrow: { value: 0 }, uTilt: { value: 0 }, uPout: { value: 0 }, uIris: c('#7a4a2a'), uHairC: c('#4a2f22'), uLip: c('#ff7f9f'), uCheek: c('#ff8fa8'), uLid: c('#f58fb0'), uLidA: { value: .3 }, uLipA: { value: .7 }, uCheekA: { value: .5 }, uLash: { value: 1 }, uLiner: { value: 0 }, uGrin: { value: 0 }, uFoam: { value: 0 }, uPuff: { value: 0 }, uDirt: { value: new Float32Array(8) } };
+      this.U = { uGaze: { value: new THREE.Vector2() }, uBlink: { value: 0 }, uDizzy: { value: 0 }, uSpin: { value: 0 }, uHappy: { value: 0 }, uSmile: { value: .8 }, uOpen: { value: 0 }, uWide: { value: .4 }, uBrow: { value: 0 }, uTilt: { value: 0 }, uPout: { value: 0 }, uIris: c('#7a4a2a'), uHairC: c('#4a2f22'), uLip: c('#ff7f9f'), uCheek: c('#ff8fa8'), uLid: c('#f58fb0'), uLidA: { value: .3 }, uLipA: { value: .7 }, uCheekA: { value: .5 }, uLash: { value: 1 }, uLiner: { value: 0 }, uGrin: { value: 0 }, uFoam: { value: 0 }, uPuff: { value: 0 }, uDirt: { value: new Float32Array(8) } };
       this.fp = { U: K.uni() }; this.fp.toon = faceMat(this.U, this.fp.U); this.fp.ink = K.ink(.0065, this.fp.U);
       this.skin = { value: new Color('#f9d0b4') }; this.parts = {}; this.fades = []; this.glide = []; this.poser = null; this.tilt = 0; this.tiltTo = 0; this.over = null; this.grin = 0;
       this.look = { skin: '#f9d0b4', eyes: '#7a4a2a', hair: { style: 'long', color: '#7a4b2a' }, outfit: { dress: 'dress_sundress_0', shoes: 'shoes_maryjanes_0', socks: 'socks_ankle_0', hairacc: 'hairacc_bow_0' }, makeup: { shadow: null, blush: null, lips: null, liner: 0, lashes: 'natural', stickers: [] }, nail: '#ff8fc7' };
@@ -293,12 +294,12 @@
       const carry = () => { if (this.carry) { s('armR', -.42 + br * .02, 0, -.22); s('foreR', -1.35 - br * .02, 0, .10); s('handR', 0, 0, 0); } };
       carry();
       if (w > .02) { // walking
-        this.phase += dt * v * 7.2; const f = this.phase, a = .62 * w, S = sin(f);
+        const run = clamp((v - 1.5) / .8); this.phase += dt * v * (5.8 - run * .8); const f = this.phase, a = (.58 + .18 * run) * w, S = sin(f);
         s('legL', -S * a, 0, .02); s('legR', S * a, 0, -.02);
         s('shinL', Math.max(0, cos(f)) * 1.0 * w + .06); s('shinR', Math.max(0, -cos(f)) * 1.0 * w + .06);
         s('footL', -.12 * cos(f) * w); s('footR', .12 * cos(f) * w);
         s('armL', S * .6 * w, 0, .24); s('armR', -S * .6 * w, 0, -.24); s('foreL', -.45 - .2 * S * w); s('foreR', -.45 + .2 * S * w);
-        s('hips', .03, S * .10 * w, cos(f) * .03 * w); s('chest', .03, -S * .13 * w, 0); headAdd = [-.03, S * .04, sin(f) * .02];
+        s('hips', .03 + .07 * run, S * .10 * w, cos(f) * .03 * w); s('chest', .03, -S * .13 * w, 0); headAdd = [-.03, S * .04, sin(f) * .02];
         lift = Math.abs(cos(f)) * .028 * w - .010 * w; k = 20; F.smile = .95; carry();
       }
       const A = this.act;
@@ -326,6 +327,9 @@
         if (n === 'cheer') { const u = Math.abs(sin(q * 7)); lift = u * .10; s('armL', -.2, 0, 2.6 - u * .2); s('armR', -.2, 0, -2.6 + u * .2); s('foreL', -.2, 0, -.2); s('foreR', -.2, 0, .2); s('legL', -.2 * (1 - u), 0, .06); s('legR', -.2 * (1 - u), 0, -.06); s('shinL', .4 * (1 - u)); s('shinR', .4 * (1 - u)); F.happy = 1; F.shut = 1; F.smile = 1; F.open = .9; F.wide = 1; F.brow = 1; k = 20; }
         if (n === 'curl') { s('armL', -.5, 0, .5); s('armR', -.5, 0, -.5); s('foreL', -2.3, 0, -.2); s('foreR', -2.3, 0, .2); headAdd = [0, 0, sin(q * 4) * .16]; F.smile = 1; F.shut = q < 1 ? 1 : 0; F.happy = 1; F.wide = .6; }
         if (n === 'munch') { F.open = .25 + .45 * Math.abs(sin(q * 14)); F.smile = .9; F.wide = .3; F.brow = .7; headAdd = [.05 * sin(q * 14), 0, sin(q * 7) * .05]; }
+        if (n === 'dizzy') { this.blinkAt = Math.max(this.blinkAt, .8); // round and round, then she shakes it off
+          const c = q * 7, m = 1 - smooth(A.d - .5, A.d - .2, q), w2 = q > A.d - .36 ? sin(q * 34) * .22 : 0; s('hips', 0, 0, sin(c) * .07 * m); s('spine', cos(c) * .10 * m, 0, sin(c) * .13 * m); s('chest', cos(c) * .06 * m, 0, sin(c) * .06 * m); s('armL', -.15, 0, .75 * m + .2 + sin(c) * .15); s('armR', -.15, 0, -.75 * m - .2 + sin(c) * .15); s('foreL', -.5); s('foreR', -.5); s('legL', -.06, 0, .12); s('legR', -.06, 0, -.12); s('shinL', .16); s('shinR', .16);
+          headAdd = [cos(c - .6) * .12 * m, w2, sin(c - .6) * .20 * m]; F.smile = .1 + .8 * (1 - m); F.open = .35 * m; F.wide = .1; F.brow = .8 * m; F.tilt = -.5 * m; }
         if (n === 'gulp') { F.open = .15; F.pout = .8; F.brow = .9; headAdd = [-.12, 0, 0]; }
         if (n === 'wink') { headAdd = [-.04, 0, .16 * Math.min(1, q * 6)]; F.smile = 1; F.wide = .65; F.brow = .8; F.happy = 1; F.shut = q > .25 && q < .6 ? 1 : 0; }
         if (n === 'kickup') { s('legR', -.75, 0, -.10); s('shinR', .25); s('footR', -.3 + sin(q * 9) * .25, 0, 0); s('armL', -.1, 0, .7); s('armR', -.1, 0, -.7); s('spine', -.05, 0, .05); headAdd = [.20, 0, 0]; F.smile = 1; F.brow = .6; F.wide = .6; }
@@ -354,7 +358,7 @@
       const f = this.face; for (const n in F) f[n] = damp(f[n], F[n], n === 'open' ? 24 : 14, dt);
       this.blinkAt -= dt; if (this.blinkAt < -.16) this.blinkAt = rnd(1.8, 4.6);
       const bl = this.blinkAt < 0 ? 1 - Math.abs(this.blinkAt + .08) / .08 : 0, U = this.U;
-      U.uBlink.value = Math.max(clamp(bl), smooth(.1, .9, f.shut)); U.uHappy.value = f.shut > .1 ? f.happy : 0; U.uSmile.value = f.smile; U.uOpen.value = f.open; U.uWide.value = f.wide; U.uBrow.value = f.brow; U.uTilt.value = f.tilt; U.uPout.value = f.pout; U.uGrin.value = damp(U.uGrin.value, this.grin, 9, dt);
+      U.uBlink.value = Math.max(clamp(bl), smooth(.1, .9, f.shut)); U.uHappy.value = f.shut > .1 ? f.happy : 0; U.uSmile.value = f.smile; U.uOpen.value = f.open; U.uWide.value = f.wide; U.uBrow.value = f.brow; U.uTilt.value = f.tilt; U.uPout.value = f.pout; U.uDizzy.value = damp(U.uDizzy.value, A && A.name === 'dizzy' && A.t < A.d - .4 ? 1 : 0, 12, dt); U.uSpin.value = t * 1.6; U.uGrin.value = damp(U.uGrin.value, this.grin, 9, dt);
     }
     headPos() { return new Vector3(this.pos.x, this.pos.y + 1.45, this.pos.z); }
     update(dt) {
@@ -364,15 +368,17 @@
       const x0 = this.pos.x, z0 = this.pos.z;
       // walk to where she is going
       let want = 0;
-      if (this.goal) {
-        const dx = this.goal.x - this.pos.x, dz = this.goal.z - this.pos.z, d = Math.hypot(dx, dz);
-        if (d < .04) { const g = this.goal; this.goal = null; this.turn = g.yaw != null ? g.yaw : 0; if (g.done) g.done(); }
-        else { const a = Math.atan2(dx, dz); this.turn = a; let da = a - this.yaw; while (da > PI) da -= TAU; while (da < -PI) da += TAU; const face = Math.max(0, cos(da)); want = Math.min(this.goal.fast ? 4.6 : this.goal.run ? 2.9 : 1.8, .3 + d * (this.goal.fast ? 7 : 4)) * (face > .3 || this.goal.fast && d < .5 ? 1 : this.goal.fast ? .3 : .08); }
+      const G0 = this.goal; let wx = 0, wz = 0, td = 0;
+      if (G0) { // along the corners of her path, slowing down only at the end
+        const L = G0.path; let rem = 0; for (;;) { const c = L[G0.i]; wx = c[0]; wz = c[1]; td = Math.hypot(wx - this.pos.x, wz - this.pos.z); if (G0.i < L.length - 1 && td < .04 + this.vel * .018) G0.i++; else break; }
+        rem = td; for (let k = G0.i; k < L.length - 1; k++) rem += Math.hypot(L[k + 1][0] - L[k][0], L[k + 1][1] - L[k][1]);
+        if (rem < .04) { this.goal = null; this.turn = G0.yaw != null ? G0.yaw : 0; if (G0.done) G0.done(); }
+        else { const a = Math.atan2(wx - this.pos.x, wz - this.pos.z); this.turn = a; let da = a - this.yaw; while (da > PI) da -= TAU; while (da < -PI) da += TAU; const face = cos(da); want = Math.min(G0.run ? 2.4 : 1.45, .35 + rem * 3.4) * (face > .7 ? 1 : face > 0 ? .3 + face : .12); }
       }
-      this.vel = damp(this.vel, want, want > this.vel ? (this.goal && this.goal.fast ? 14 : 8) : 18, dt);
-      if (this.goal && this.vel > .01) { const dx = this.goal.x - this.pos.x, dz = this.goal.z - this.pos.z, d = Math.hypot(dx, dz) || 1, st = Math.min(d, this.vel * dt); this.pos.x += dx / d * st; this.pos.z += dz / d * st; }
+      this.vel = damp(this.vel, want, want > this.vel ? 7 : 14, dt);
+      if (this.goal && this.goal === G0 && this.vel > .01) { const st = Math.min(td, this.vel * dt); this.pos.x += (wx - this.pos.x) / (td || 1) * st; this.pos.z += (wz - this.pos.z) / (td || 1) * st; }
       let dy = 0;
-      if (this.turn != null) { let da = this.turn - this.yaw; while (da > PI) da -= TAU; while (da < -PI) da += TAU; dy = da * (1 - Math.exp(-(this.goal && this.goal.fast ? 20 : 11) * dt)); this.yaw += dy; }
+      if (this.turn != null) { let da = this.turn - this.yaw; while (da > PI) da -= TAU; while (da < -PI) da += TAU; dy = da * (1 - Math.exp(-11 * dt)); this.yaw += dy; }
       const oy = this.group.position.y;
       this.pose(dt);
       this.group.position.set(this.pos.x, this.pos.y + this.lift, this.pos.z); this.group.rotation.y = this.yaw + this.spinA; this.tilt = damp(this.tilt, this.tiltTo, 5, dt); this.group.rotation.x = this.tilt;
