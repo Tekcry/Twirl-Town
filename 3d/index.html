@@ -37,6 +37,9 @@
     .it { flex: none; width: 92px; height: 104px; border: 0; border-radius: 20px; background: #ffeaf4; padding: 0; overflow: hidden; box-shadow: inset 0 0 0 3px #ffd0e6; transition: transform .15s; }
     .it canvas { width: 100%; height: 100%; display: block; opacity: 0; border-radius: 20px; } .it canvas.on { opacity: 1; }
     .it.on { box-shadow: 0 0 0 4px #ff4fa3; } .it:active { transform: scale(.94); }
+    /* clothes hang on a rail, everything else stands on a shelf */
+    #drawer.rail #row { padding-top: 26px; background: linear-gradient(#e0a92c, #ffdf7a 50%, #c98f1c) 0 7px / 100% 7px no-repeat; } #drawer.rail .it { overflow: visible; position: relative; } #drawer.rail .it::before { content: ''; position: absolute; left: 50%; top: -21px; width: 11px; height: 20px; margin-left: -8px; border: 3px solid #b98a3a; border-left-color: transparent; border-bottom: 0; border-radius: 9px 9px 2px 0; pointer-events: none; }
+    #drawer.shelf #row { padding-bottom: 17px; background: linear-gradient(#f0c48e, #d39a5c) 0 100% / 100% 13px no-repeat; }
     .dot { flex: none; width: 58px; height: 58px; border-radius: 50%; border: 4px solid #fff; box-shadow: 0 0 0 3px #ffd0e6; padding: 0; margin: 4px 0; transition: transform .15s; } .dot.on { box-shadow: 0 0 0 5px #ff4fa3; } .dot:active { transform: scale(.92); }
     #load { position: absolute; inset: 0; background: #ffd9ea; display: grid; place-items: center; z-index: 9; transition: opacity .5s; pointer-events: none; } #load.off { opacity: 0; } #load svg { animation: beat 1s ease-in-out infinite; } @keyframes beat { 50% { transform: scale(1.18); } }
     #deco { right: calc(12px + env(safe-area-inset-right)); top: calc(70px + env(safe-area-inset-top)); width: 48px; height: 48px; background: #fff; color: #8b5cf6; box-shadow: 0 4px 0 rgba(150, 90, 170, .3); transition: opacity .3s, transform .12s; }
@@ -80,6 +83,7 @@
   <script src="bag.js"></script>
   <script src="furniture.js"></script>
   <script src="fixtures.js"></script>
+  <script src="closet.js"></script>
   <script src="props.js"></script>
   <script src="house.js"></script>
 <script src="nav.js"></script>
