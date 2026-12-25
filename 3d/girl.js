@@ -92,7 +92,9 @@
     [1, -1].forEach(s => M.add(surf(30, EAR.map((_, i) => i), (u, i) => { const [q, z] = EAR[i], a = u * TAU, y = sin(a), lobe = y < 0 ? 1 + .30 * y : 1 + .10 * y; return [.047 * q * cos(a) * lobe, .070 * q * y, z + .010 * y * q]; }), (q, uv) => uv[1] < 3 ? '@3#eab0a4' : c, { m: mat(...HC).multiply(mat(s * .392, -.050, .020, 0, s * 1.18, -s * .06)), w: only('head'), line: .8 }));
   }
   const FACE = `
-    uniform vec2 uGaze; uniform float uBlink, uHappy, uSmile, uOpen, uWide, uBrow, uTilt, uPout; uniform vec3 uIris, uHairC, uLip, uCheek, uLid; uniform float uGloss, uShade, uRouge, uLidA, uLipA, uCheekA, uLash, uGrin, uDizzy, uSpin, uFoam, uPuff, uLiner, uDirt[8];
+    uniform vec2 uGaze; uniform float uBlink, uHappy, uSmile, uOpen, uWide, uBrow, uTilt, uPout; uniform vec3 uIris, uHairC, uLip, uCheek, uLid; uniform float uGloss, uShade, uRouge, uLidA, uLipA, uCheekA, uLash, uGrin, uDizzy, uSpin, uFoam, uPuff, uLiner, uDirt[8]; uniform sampler2D uMask; uniform float uPk, uGh, uLashN; uniform vec2 uLashK; uniform vec3 uNew;
+    // makeup being put on: how much of it is here already (uGh is the faint hint of where it belongs)
+    float mk(vec2 q) { return max(smoothstep(.12, .70, texture2D(uMask, q / .72 + .5).r), uGh); }
     varying vec3 vRest;
     float seg(vec2 p, vec2 a, vec2 b, float r0, float r1) { vec2 q = p - a, d = b - a; float h = clamp(dot(q, d) / dot(d, d), 0., 1.); return length(q - d * h) - mix(r0, r1, h); }
     float gAA, gSh, gHi; float dot2(vec2 a, vec2 s) { a /= s; return exp(-dot(a, a)); } float fill(float d) { return 1. - smoothstep(-gAA, gAA, d); }
@@ -103,7 +105,7 @@
       float ax0 = abs(p.x);
       // cheeks
       float ck = length((vec2(ax0, p.y) - vec2(.232, -.128)) / mix(vec2(.068, .046), vec2(.086, .062), uRouge)); vec4 cheek = vec4(uCheek, uCheekA * (1. - smoothstep(.10, 1., ck)));
-      o = vec4(cheek.rgb, cheek.a); o = over(o, uCheek, .20 * dot2(p - vec2(0., -.104), vec2(.026, .022)));
+      if (uPk == 2.) { float c1 = .92 * (1. - smoothstep(.10, 1., length((vec2(ax0, p.y) - vec2(.232, -.128)) / vec2(.086, .062)))), k = mk(p); float a = mix(cheek.a, c1, k); cheek = vec4(mix(cheek.rgb, uNew, k), a); } o = vec4(cheek.rgb, cheek.a); o = over(o, uCheek, .20 * dot2(p - vec2(0., -.104), vec2(.026, .022)));
       // nose: light on the ridge and the tip, shade beside it and underneath, two nostrils
       float br = smoothstep(.035, -.02, p.y) * smoothstep(-.112, -.080, p.y);
       gSh += br * (.26 * exp(-pow((p.x - .034) / .013, 2.)) + .10 * exp(-pow((p.x + .033) / .012, 2.))); gSh += .55 * dot2(p - vec2(.004, -.1385), vec2(.040, .0085));
@@ -118,7 +120,7 @@
       float dT = (e.y - yT) / min(3.5, sqrt(1. + hT * hT * sl * sl)), dB = (yB - e.y) / min(3.5, sqrt(1. + hB * hB * sl * sl));
       float inside = max(max(dT, dB), abs(e.x) - rx);
       // eyelid colour
-      float lid = mix(clamp(1. - max(0., e.y - yT) / .036, 0., 1.), 1. - smoothstep(.026, .058, e.y - yT), uShade) * step(yT, e.y) * (1. - smoothstep(rx * mix(.75, .90, uShade), rx * mix(1.12, 1.34, uShade), abs(e.x - .008 * uShade))); o = over(o, uLid, lid * uLidA); gHi += .28 * uShade * dot2(vec2(e.x + .008, e.y - yT - .012), vec2(.030, .007)) * step(yT, e.y);
+      float lid = mix(clamp(1. - max(0., e.y - yT) / .036, 0., 1.), 1. - smoothstep(.026, .058, e.y - yT), uShade) * step(yT, e.y) * (1. - smoothstep(rx * mix(.75, .90, uShade), rx * mix(1.12, 1.34, uShade), abs(e.x - .008 * uShade))); if (uPk == 3.) { float k = mk(vec2(sd * (e.x + .148), e.y - yT)), l1 = (1. - smoothstep(.026, .058, e.y - yT)) * step(yT, e.y) * (1. - smoothstep(rx * .90, rx * 1.34, abs(e.x - .008))); o = over(o, mix(uLid, uNew, k), mix(lid * uLidA, l1 * .95, k)); gHi += .28 * k * dot2(vec2(e.x + .008, e.y - yT - .012), vec2(.030, .007)) * step(yT, e.y); } else o = over(o, uLid, lid * uLidA); gHi += .28 * uShade * dot2(vec2(e.x + .008, e.y - yT - .012), vec2(.030, .007)) * step(yT, e.y);
       vec3 white = mix(vec3(1.), vec3(.86, .86, .95), smoothstep(-.030, .0, dT));
       vec2 ip = e - vec2(uGaze.x * sd - .006, uGaze.y - .002); float ir = length(ip / vec2(1., 1.06)), IR = .0565;
       vec3 iris = mix(uIris * .55, uIris * 1.25 + .10, smoothstep(.045, -.05, ip.y)); iris = mix(iris, uIris * .30, smoothstep(IR * .78, IR, ir)); iris = mix(iris, vec3(.055, .035, .07), fill(ir - .029));
@@ -129,10 +131,10 @@
       o = over(o, eye, fill(inside)); gSh *= 1. - fill(inside); gHi *= 1. - fill(inside);
       // lashes
       vec3 ink = vec3(.12, .065, .085); float t = clamp((e.x + rx) / (2. * rx), 0., 1.);
-      float ln = max(abs(dT) - mix(.0042, .0088, t) * (1. + uLiner * .95), abs(e.x) - rx * .995); o = over(o, ink, fill(ln)); if (uLiner > .5) o = over(o, ink, fill(seg(e, vec2(rx * .90, hT * .42), vec2(rx * 1.42, hT * .42 + .032 * (1. - uBlink * .7)), .0090, .0014)));
+      float lnK = uPk == 4. ? max(uLiner, mk(vec2(sd * (e.x + .148), 0.))) : uLiner, ls = uPk == 5. ? mix(uLash, uLashN, max(p.x < 0. ? uLashK.y : uLashK.x, 0.)) : uLash; float ln = max(abs(dT) - mix(.0042, .0088, t) * (1. + lnK * .95), abs(e.x) - rx * .995); o = over(o, ink, fill(ln)); if (lnK > .02) o = over(o, ink, lnK * fill(seg(e, vec2(rx * .90, hT * .42), vec2(rx * 1.42, hT * .42 + .032 * (1. - uBlink * .7)), .0090, .0014)));
       float up = mix(1., mix(-.55, -.15, uHappy), uBlink);
       vec2 a1 = vec2(rx * .97, hT * .24), a2 = vec2(rx * .86, hT * .51), a3 = vec2(rx * .68, hT * .733);
-      float la = min(seg(e, a1, a1 + vec2(.030, .013 * up) * uLash, .0068, .0012), min(seg(e, a2, a2 + vec2(.025, .023 * up) * uLash, .0056, .001), seg(e, a3, a3 + vec2(.016, .026 * up) * uLash, .0046, .001))); o = over(o, ink, fill(la));
+      float la = min(seg(e, a1, a1 + vec2(.030, .013 * up) * ls, .0068, .0012), min(seg(e, a2, a2 + vec2(.025, .023 * up) * ls, .0056, .001), seg(e, a3, a3 + vec2(.016, .026 * up) * ls, .0046, .001))); o = over(o, ink, fill(la));
       o = over(o, ink, .30 * fill(max(abs(dB) - .0020, abs(e.x - .012) - rx * .72)) * (1. - uBlink));
       // brows
       vec2 b = vec2(abs(p.x) - .150, p.y - .118 - uBrow * .017); b.y += b.x * uTilt * .5 + b.x * b.x * 3.6; float bw = mix(.0100, .0050, clamp((b.x + .055) / .115, 0., 1.)); o = over(o, uHairC, fill(max(abs(b.y) - bw, abs(b.x - .002) - .058 + abs(b.y) * .5)));
@@ -143,10 +145,11 @@
       vec3 ins = mix(vec3(.46, .07, .13), vec3(1., .47, .52), fill(length((m - vec2(0., bot + .004)) / vec2(1.25, 1.)) - .034 * (.4 + uOpen))); ins = mix(ins, vec3(1.), fill(max(abs(m.y - top + .004) - .0125, abs(m.x) - w * .74)) * smoothstep(.25, .5, uOpen));
       gSh += (1. - op * .5) * .42 * dot2(m - vec2(.002, bot - hL - .0085), vec2(w * .62, .0075)); gSh += .45 * dot2(vec2(abs(m.x) - w - .005, m.y - cv * .55), vec2(.008, .010));
       float lipU = max(m.y - top - hU, top - m.y), lipL = max(m.y - bot, bot - hL - m.y), lips = max(min(lipU, lipL) * .8, abs(m.x) - w), lk = fill(lips); gSh *= 1. - lk; gHi *= 1. - lk;
-      vec3 lc = uLip * mix(.92, 1., smoothstep(-.002, .004, bot - m.y)); lc = mix(lc, lc * .86, smoothstep(.55, 1., um)); lc = mix(lc, uLip * .62, .38 * smoothstep(.0040, .0, min(abs(m.y - top), abs(m.y - bot))));
-      lc = mix(lc, vec3(1.), mix(.30, .62, uGloss) * dot2(m - vec2(-w * .20, bot - hL * .46), vec2(w * .24, hL * .20)) + mix(.12, .30, uGloss) * dot2(vec2(abs(m.x) - w * .27, m.y - top - hU * .60), vec2(w * .10, .0032)));
-      o = over(o, ins, fill(dm) * op); o = over(o, lc, uLipA * lk);
-      vec3 li = mix(uLip * .50, vec3(.36, .09, .13), .40); float lt = max(abs(m.y - top) * .9 - .0026, abs(m.x) - w * 1.02), lb = max(abs(m.y - bot) * .62 - .0024, abs(m.x) - w * .98);
+      vec3 vLip = uLip; float lipA = uLipA, glo = uGloss; if (uPk == 1.) { float k = mk(p); vLip = mix(uLip, uNew, k); lipA = mix(lipA, 1., k); glo = mix(glo, 1., k); }
+      vec3 lc = vLip * mix(.92, 1., smoothstep(-.002, .004, bot - m.y)); lc = mix(lc, lc * .86, smoothstep(.55, 1., um)); lc = mix(lc, vLip * .62, .38 * smoothstep(.0040, .0, min(abs(m.y - top), abs(m.y - bot))));
+      lc = mix(lc, vec3(1.), mix(.30, .62, glo) * dot2(m - vec2(-w * .20, bot - hL * .46), vec2(w * .24, hL * .20)) + mix(.12, .30, glo) * dot2(vec2(abs(m.x) - w * .27, m.y - top - hU * .60), vec2(w * .10, .0032)));
+      o = over(o, ins, fill(dm) * op); o = over(o, lc, lipA * lk);
+      vec3 li = mix(vLip * .50, vec3(.36, .09, .13), .40); float lt = max(abs(m.y - top) * .9 - .0026, abs(m.x) - w * 1.02), lb = max(abs(m.y - bot) * .62 - .0024, abs(m.x) - w * .98);
       o = over(o, li, fill(lt) * mix(1., .75, op)); o = over(o, li, fill(lb) * op * .75);
       o = over(o, li, .8 * fill(length((vec2(abs(m.x) - w, m.y - cv * .55)) / vec2(1.2, 1.)) - .0040));
       if (uGrin > .01) { // big toothy grin for brushing
@@ -262,6 +265,7 @@
   const glide = (c, q, i, to, w, dt) => { const x = w * dt, e = 1 / (1 + x + .48 * x * x + .235 * x * x * x), d = c - to, m = (q[i] + w * d) * dt; q[i] = (q[i] - w * m) * e; return to + (d + m) * e; };
   const THIGH = .255, SHIN = .25, ANKLE = .095, qh = new THREE.Quaternion(), ql = new THREE.Quaternion(), eu = new THREE.Euler(), v3 = new Vector3(), v4 = new Vector3();
   const LAG = { foreL: .82, foreR: .82, handL: .5, handR: .5 }; // the shoulder leads, elbow and wrist follow a moment later
+  const BLANK = new THREE.DataTexture(new Uint8Array(4), 1, 1); BLANK.needsUpdate = true;
   K.Girl = class {
     constructor() {
       this.group = new THREE.Group(); this.group.rotation.order = 'YXZ'; this.root = new THREE.Group(); this.group.add(this.root);
@@ -270,7 +274,7 @@
       this.root.updateMatrixWorld(true);
       this.skel = new THREE.Skeleton(this.bones); this.puff(1, 1);
       const c = h => ({ value: new Color(h).convertLinearToSRGB() });
-      this.U = { uGaze: { value: new THREE.Vector2() }, uBlink: { value: 0 }, uDizzy: { value: 0 }, uSpin: { value: 0 }, uHappy: { value: 0 }, uSmile: { value: .8 }, uOpen: { value: 0 }, uWide: { value: .4 }, uBrow: { value: 0 }, uTilt: { value: 0 }, uPout: { value: 0 }, uIris: c('#7a4a2a'), uHairC: c('#4a2f22'), uLip: c('#ff7f9f'), uCheek: c('#ff8fa8'), uLid: c('#f58fb0'), uGloss: { value: 0 }, uShade: { value: 0 }, uRouge: { value: 0 }, uLidA: { value: .3 }, uLipA: { value: .7 }, uCheekA: { value: .5 }, uLash: { value: 1 }, uLiner: { value: 0 }, uGrin: { value: 0 }, uFoam: { value: 0 }, uPuff: { value: 0 }, uDirt: { value: new Float32Array(8) } };
+      this.U = { uGaze: { value: new THREE.Vector2() }, uBlink: { value: 0 }, uDizzy: { value: 0 }, uSpin: { value: 0 }, uHappy: { value: 0 }, uSmile: { value: .8 }, uOpen: { value: 0 }, uWide: { value: .4 }, uBrow: { value: 0 }, uTilt: { value: 0 }, uPout: { value: 0 }, uIris: c('#7a4a2a'), uHairC: c('#4a2f22'), uLip: c('#ff7f9f'), uCheek: c('#ff8fa8'), uLid: c('#f58fb0'), uGloss: { value: 0 }, uShade: { value: 0 }, uRouge: { value: 0 }, uLidA: { value: .3 }, uLipA: { value: .7 }, uCheekA: { value: .5 }, uLash: { value: 1 }, uLiner: { value: 0 }, uGrin: { value: 0 }, uFoam: { value: 0 }, uPuff: { value: 0 }, uDirt: { value: new Float32Array(8) }, uMask: { value: BLANK }, uPk: { value: 0 }, uGh: { value: 0 }, uLashN: { value: 1 }, uLashK: { value: new THREE.Vector2() }, uNew: c('#ff7f9f') };
       this.fp = { U: K.uni() }; this.fp.toon = faceMat(this.U, this.fp.U); this.fp.ink = K.ink(.0065, this.fp.U);
       this.skin = { value: new Color('#f9d0b4') }; this.parts = {}; this.poser = null; this.tilt = 0; this.tiltTo = 0; this.over = null; this.grin = 0;
       this.look = { skin: '#f9d0b4', eyes: '#7a4a2a', hair: { style: 'long', color: '#7a4b2a' }, outfit: { dress: 'dress_sundress_0', shoes: 'shoes_maryjanes_0', socks: 'socks_ankle_0', hairacc: 'hairacc_bow_0' }, makeup: { shadow: null, blush: null, lips: null, liner: 0, lashes: 'natural', stickers: [] }, nail: '#ff8fc7' };
@@ -431,7 +435,7 @@
       const f = this.face; for (const n in F) f[n] = damp(f[n], F[n], n === 'open' ? 24 : 14, dt);
       this.blinkAt -= dt; if (this.blinkAt < -.16) this.blinkAt = rnd(1.8, 4.6);
       const bl = this.blinkAt < 0 ? 1 - Math.abs(this.blinkAt + .08) / .08 : 0, U = this.U;
-      U.uBlink.value = Math.max(clamp(bl), smooth(.1, .9, f.shut)); U.uHappy.value = f.shut > .1 ? f.happy : 0; U.uSmile.value = f.smile; U.uOpen.value = f.open; U.uWide.value = f.wide; U.uBrow.value = f.brow; U.uTilt.value = f.tilt; U.uPout.value = f.pout; U.uDizzy.value = damp(U.uDizzy.value, A && A.name === 'dizzy' && A.t < A.d - .4 ? 1 : 0, 12, dt); U.uSpin.value = t * 1.6; U.uGrin.value = damp(U.uGrin.value, this.grin, 9, dt);
+      U.uBlink.value = Math.max(U.uPk.value === 5 ? 0 : clamp(bl), smooth(.1, .9, f.shut), this.shutK || 0); U.uHappy.value = f.shut > .1 && !(this.shutK > .05) ? f.happy : 0; U.uSmile.value = f.smile; U.uOpen.value = f.open; U.uWide.value = f.wide; U.uBrow.value = f.brow; U.uTilt.value = f.tilt; U.uPout.value = f.pout; U.uDizzy.value = damp(U.uDizzy.value, A && A.name === 'dizzy' && A.t < A.d - .4 ? 1 : 0, 12, dt); U.uSpin.value = t * 1.6; U.uGrin.value = damp(U.uGrin.value, this.grin, 9, dt);
     }
     headPos() { return new Vector3(this.pos.x, this.pos.y + HEAD_Y + .36 * HS, this.pos.z); }
     update(dt) {

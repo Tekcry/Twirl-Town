@@ -59,9 +59,9 @@
 
   G.ACT.menu = {
     run: async (P, id) => {
-      const L = MN.list, c = M.localToWorld(V(0, .20, 0)); girl.busyHands = true; girl.apply(); const walk = G.ck.behind(P, c.x).then(() => { G.ck.pose(P, 'counter'); }).catch(() => 0);
+      const L = MN.list, c = M.localToWorld(V(0, .20, 0)); P.hide(true).catch(() => 0);
       if (!id || !L.includes(id)) { G.look(c.x, c.y + .10, c.z, MN.wide(), 1.35, { el: .30 }); const i = await P.tap(L.map(q => ({ at: () => MN.at(q), r: .20 }))); id = L[i]; } else G.look(c.x, c.y + .10, c.z, MN.wide(), 1.5, { el: .30 });
-      gone = id; const e = set[id]; e.w = 0; Snd.sparkle(); G.burst(MN.at(id), 14, 1.2); await P.tween(.3, k => { e.big = sin(k * PI / 2); }); await P.wait(.25); P.leave = null; P.next = () => G.start('cook', id); void walk;
+      gone = id; const e = set[id]; e.w = 0; Snd.sparkle(); G.burst(MN.at(id), 14, 1.2); await P.tween(.3, k => { e.big = sin(k * PI / 2); }); await P.wait(.25); P.leave = null; P.next = () => G.start('cook', id);
     }, off: () => { gone = null; for (const k in set) { set[k].big = 0; } }
   };
 })();

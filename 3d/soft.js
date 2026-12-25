@@ -134,7 +134,7 @@
       if (!life.p) { box.setFromObject(life.obj); const c = V(), L = G.shoulder('L'), R = G.shoulder('R'), m = L.clone().add(R).multiplyScalar(.5); c.copy(m); c.y -= .08; box.clampPoint(c, c); const mid = box.getCenter(V()); mid.y = clamp(c.y, box.min.y + .04, box.max.y - .04); rc.set(m, mid.clone().sub(m).normalize()); rc.near = 0; rc.far = 3; const h = rc.intersectObject(life.obj, true).find(q => q.object.visible); life.p = h ? h.point : c; life.s = life.p.distanceTo(L) < life.p.distanceTo(R) ? 'L' : 'R'; life.gap = life.p.distanceTo(m); }
       if (life.up) { life.p.copy(life.obj.position); life.gap = .42; } const p = life.p; if (life.gap < 1.15) for (const s of life.up ? SD : [life.s]) ik[s] = { at: () => { const o2 = G.shoulder(s), v = p.clone().sub(o2), l = v.length(); return l > .62 ? o2.addScaledVector(v, .62 / l) : p; }, tip: 1, shape: 'reach', max: 1.9, get dir() { return p.clone().sub(G.shoulder(s)).add(V(0, -.05, 0)).normalize(); }, palm: V(0, -1, 0) }; girl.leanTo = clamp((life.gap - .42) * 1.1, 0, .5); }
     else { life.p = null; girl.leanTo = 0; if (A && A.name === 'hair' && CH[0].on) { const s = A.o.side > 0 ? 'L' : 'R', c = CH[A.o.side > 0 ? 0 : 6], k = smooth(.15, .85, (A.t / A.d) * 1.5 % 1); ik[s] = { at: () => t2.lerpVectors(c.P[0], c.P[1], .2 + k * 1.1).clone().add(V(0, 0, .055)), curl: .28, dir: V(0, .5, .2), palm: V(0, 0, -1).applyAxisAngle(V(0, 1, 0), girl.yaw), max: 1.6, elbow: [1, -.4, .2] }; } }
-    girl.ik = ik;
+    if (G.mk && G.mk.ik) Object.assign(ik, G.mk.ik); girl.ik = ik;
   };
   G.soft = dt => { fingers(dt); G.breeze = girl.pos.x > 5 * 8.4 - 4.2 ? 1.1 : .22; chains(dt); };
   G.handShapes = SHAPE; G.hands = hands;

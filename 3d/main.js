@@ -292,11 +292,11 @@
     if (deco) { P.a.furn = thingAt(x, y, true); return; }
     if (open === 'bag') { bagDown(P.a, x, y); return; }
     spinV = 0; if (open === 'wardrobe') { P.a.part = part(x, y); P.a.place = K.closetAt(closet(), aim(x, y)); return; }
-    if (open === 'vanity') { P.a.part = part(x, y); const st = stickAt(x, y); if (st >= 0) P.a.stick = st; return; }
+    if (open === 'vanity') { if (G.mk.down(e)) { mode = 'paint'; return; } P.a.part = part(x, y); const st = stickAt(x, y); if (st >= 0) P.a.stick = st; return; }
     const toy = toyAt(x, y); if (toy) { P.a.toy = toy; return; } P.a.part = part(x, y); if (!P.a.part) P.a.thing = thingAt(x, y);
   });
   canvas.addEventListener('pointermove', e => {
-    if (act) { point(e); act.move(e); return; } if (P.map.has(e.pointerId)) P.map.set(e.pointerId, e); else { point(e); return; } point(e);
+    if (act) { point(e); act.move(e); return; } if (mode === 'paint') { idle = 0; if (P.a && P.a.id === e.pointerId) G.mk.move(e); return; } if (P.map.has(e.pointerId)) P.map.set(e.pointerId, e); else { point(e); return; } point(e);
     if (mode === 'bpinch') return bagPinch();
     if (mode === 'pinch' && P.pinch) { const [a, b] = [...P.map.values()]; if (b) zoom = clamp(P.pinch.z * P.pinch.d / Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY), .45, 1.12); return; }
     const a = P.a; if (!a || a.id !== e.pointerId) return; const dx = e.clientX - a.lx, dy = e.clientY - a.ly; a.lx = e.clientX; a.ly = e.clientY; a.moved = Math.max(a.moved, Math.hypot(e.clientX - a.x, e.clientY - a.y));
@@ -317,7 +317,7 @@
   });
   function letGo() { const c = carry; carry = null; if (!c) return; const t = c.t; t.pos.copy(t.obj.position); if (c.over) { give(t); return; } t.v.copy(c.v).multiplyScalar(.6).clampLength(0, 4); t.v.z = .25; t.land = true; later(1.2, keepToys); }
   const up = e => {
-    if (act) { act.up(e); return; } P.map.delete(e.pointerId); if (mode === 'pinch' || mode === 'bpinch') { if (!P.map.size) { if (mode === 'bpinch') keep(); mode = null; } return; } const a = P.a; if (!a || a.id !== e.pointerId) return; P.a = null; const m = mode; mode = null; hold = 0;
+    if (act) { act.up(e); return; } P.map.delete(e.pointerId); if (mode === 'pinch' || mode === 'bpinch') { if (!P.map.size) { if (mode === 'bpinch') keep(); mode = null; } return; } const a = P.a; if (!a || a.id !== e.pointerId) return; P.a = null; const m = mode; mode = null; hold = 0; if (m === 'paint') return G.mk.up();
     if (m === 'turn') { spinV = now - (a.lm || 0) < .09 ? clamp(a.vx * .6, -6, 6) : 0; return; } if (m === 'spin') return; if (m === 'bst') return bagDrop(a); if (m === 'press' && open === 'bag') { if (e.type !== 'pointercancel') bagTap(a); return; }
     if (m === 'lift') return putGirl(); if (m === 'carry') return letGo(); if (m === 'stick') return dropStick(a.stick); if (m === 'furn') { a.furn.held = false; putDown(a.furn); return; } if (m === 'pan') { camV = now - (a.lm || 0) < .09 ? clamp(a.vx * .5, -5, 5) : 0; return; } if (m !== 'press' || e.type === 'pointercancel') return;
     if (deco) { select(a.furn || null); Snd.tap(); return; } if (open === 'vanity') { if (a.part) touch(a.part === 'nose' ? 'nose' : 'head'); return; } if (open === 'wardrobe') { if (a.part) touch(a.part); else if (a.place) openPlace(a.place); return; }
@@ -407,11 +407,15 @@
     else if (k === 'stick') { b.className = 'ob'; const [sh, c] = K.STICKERS[v]; b.innerHTML = `<svg viewBox="-2 -4 28 34" fill="${c}" stroke="#fff" stroke-width="1.5" style="filter:drop-shadow(0 1.5px 1.5px rgba(150,70,120,.45))">${{ heart: '<path d="M12 21C5 15.500 2 12 2 8a5 5 0 0 1 10-1.500A5 5 0 0 1 22 8c0 4-3 7.500-10 13z"/>', star: '<path d="M12 2l3 6.500 7 .9-5.100 4.800 1.300 7L12 17.700l-6.200 3.500 1.300-7L2 9.400l7-.9z"/>', flower: [0, 1, 2, 3, 4].map(j => `<circle cx="${12 + 5.500 * Math.sin(j * 1.257)}" cy="${12 - 5.500 * Math.cos(j * 1.257)}" r="4.400"/>`).join('') + '<circle cx="12" cy="12" r="3" fill="#ffe066"/>', dot: '<circle cx="12" cy="12" r="7"/>' }[sh]}</svg>`; }
     else if (sheet) { b.className = 'it'; const e = document.createElement('i'), rows = Math.ceil(n / PCOL); e.style.background = `url(pics/${sheet}.webp) ${i % PCOL / (PCOL - 1) * 100}% ${rows > 1 ? Math.floor(i / PCOL) / (rows - 1) * 100 : 0}% / ${PCOL * 100}% ${rows * 100}%`; b.append(e); }
     else { b.className = 'it'; const cv = document.createElement('canvas'); b.append(cv); if (k === 'paper' || k === 'floor') { b.className += k === 'paper' ? ' sw roll' : ' sw'; swatch(cv, (k === 'paper' ? HO.PAPERS : HO.FLOORS)[v]); } else { const hit = shotCache.get(shotKey(k, v)); if (hit) paintCv(cv, hit); else { b.job = { k, v, cv }; if (io && el === row) io.observe(b); else shots.push(b.job); } } }
-    b.classList.toggle('on', isOn(k, v)); b.onclick = () => { idle = 0; Snd.init(); wear(k, v, b); }; el.append(b);
+    b.classList.toggle('on', isOn(k, v)); b.onclick = () => { idle = 0; Snd.init(); if (open === 'vanity' && canPaint(k) && G.mk.take(k, v)) return; wear(k, v, b); }; el.append(b);
   }
   const lit = (el, n) => [...el.children].forEach((b, j) => b.classList.toggle('on', j === n)), toOn = el => { el.scrollLeft = 0; const on = el.querySelector('.on'); if (on) el.scrollLeft = on.offsetLeft - el.clientWidth / 2 + 46; };
   const dropShots = () => { for (let i = shots.length; i--;) if (!shots[i].cv.isConnected) shots.splice(i, 1); };
+  const canPaint = G.canPaint = k => /^(lips|blush|shadow|lash|nail)$/.test(k); G.isOn = (k, v) => isOn(k, v); G.wear = (k, v) => wear(k, v); G.mark = k => mark(k); G.markPick = (k, v) => [...row.children].forEach(c => c.classList.toggle('on', c.k === k && c.v === v)); G.refocus = () => { if (open && tabI >= 0) focusOn(); };
+  G.view = () => ({ W, H, dh: open ? drawerH : 0 }); const vPl = new THREE.Plane(); G.onPlane = (x, y, z) => { vPl.set(V(0, 0, 1), -z); return aim(x, y).intersectPlane(vPl, V()) || V(girl.pos.x, 1.2, z); }; G.pxAt = () => scr(V(girl.pos.x + 1, 1.2, girl.pos.z + .36)).x - scr(V(girl.pos.x, 1.2, girl.pos.z + .36)).x;
+  G.mkGrab = e => { P.map.clear(); P.map.set(e.pointerId, e); P.a = { x: e.clientX, y: e.clientY, id: e.pointerId, moved: 9 }; mode = 'paint'; try { canvas.setPointerCapture(e.pointerId); } catch (q) { } };
   function fill(id, i) {
+    if (G.mk) G.mk.drop();
     const T = MENU[id][i], k = T.k, all = T.list(); drawer.classList.toggle('rail', id === 'wardrobe' && K.RAIL.includes(k)); drawer.classList.toggle('van', id === 'vanity');
     if (id === 'wardrobe') { // a bag is held in front of her while it is chosen and decorated, any other kind of clothes puts it on her back
       closet().sel = k; closet().call = 0; if (tabI !== i) closet().hop(k);
@@ -448,7 +452,7 @@
     if (id === 'bag') { id = 'wardrobe'; tab = MENU.wardrobe.findIndex(m => m.k === 'bag'); } if (open === 'bag') bagEnd(); open = id; tabI = -1;
     if (tabs.top !== id) { tabs.top = id; tabs.textContent = ''; MENU[id].forEach((m, i) => tabBtn(tabs, m, i, n => { if (n !== tabI) fill(id, n); })); } fitTabs(); if (id !== 'deco') girl.turn = 0; drawer.classList.add('on'); fill(id, tab);
   }
-  function closeDrawer() { const w = closet(); if (w) { w.sel = null; w.call = 0; } spinV = 0; TOYS.forEach(t => { if (t.away) { t.away = 0; t.obj.visible = true; } }); if (!open) return; const was = open; open = null; if (was === 'bag') bagEnd(); G.unlook(); shots.length = 0; drawer.classList.remove('on'); deck.classList.remove('on'); drawerH = 0; if (was === 'deco') endDeco(); }
+  function closeDrawer() { if (G.mk) G.mk.drop(); const w = closet(); if (w) { w.sel = null; w.call = 0; } spinV = 0; TOYS.forEach(t => { if (t.away) { t.away = 0; t.obj.visible = true; } }); if (!open) return; const was = open; open = null; if (was === 'bag') bagEnd(); G.unlook(); shots.length = 0; drawer.classList.remove('on'); deck.classList.remove('on'); drawerH = 0; if (was === 'deco') endDeco(); }
   // stickers go exactly where you put them: tap one and it lands on a free spot, then drag it anywhere on her face
   const SPOTS = [[.20, -.13], [-.20, -.13], [0, .17], [.13, .15], [-.13, .15], [.26, -.02], [-.26, -.02], [.10, -.22], [-.10, -.22]], hw = (x, y) => { const q = K.faceAt(x, y); return bone('head', q.p.x, q.p.y + .36, q.p.z); };
   function addStick(v) { const S = L.makeup.stickers; if (S.length >= 12) S.shift(); const f = SPOTS.find(([x, y]) => !S.some(q => Math.hypot(q.x - x, q.y - y) < .06)) || [rnd(-.2, .2), rnd(-.2, .18)]; S.push({ k: v, x: f[0], y: f[1], s: 1 }); girl.apply(); keep(); Snd.pop(); react('stick'); burst(hw(...f), 6, .6, .05); }
@@ -527,7 +531,7 @@
     if (hint && hint.id === 'find' && (inView() || mode !== null || act || open)) hint = null;
     if (thought && (now > thought.until || (!thought.say && (busyWith || mode === 'carry' || idle < .1 && !thought.keep)))) { thought = null; if (idle < .1) hint = null; } if (idle < .1) nextThought = G.morning() === 'teeth' && Date.now() - save.at.eat < 60000 ? .3 : G.morning() ? 1.4 : 7; /* straight from breakfast to her toothbrush */ if (hint && now > hint.at + 5.5) hint = null;
     const cw = cloud.classList.contains('two') ? 164 : 118, q = scr(bone('head', .30, .66, 0)), left = q.x > W - cw; cloud.classList.toggle('flip', left); if (left) q.x = scr(bone('head', -.30, .66, 0)).x; cloud.style.transform = `translate(${clamp(q.x, left ? cw - 8 : 0, W - (left ? 0 : cw - 10)).toFixed(1)}px,${Math.max(cw - 6, q.y).toFixed(1)}px)`; cloud.classList.toggle('on', !!thought && q.x > -40 && q.x < W + 40);
-    if (act) act.guide(dt); else if (open === 'bag') bagGuide(); else if (open === 'wardrobe' || open === 'vanity') closetGuide(); else if (hint && now > hint.at && !busyWith) { const p = hint.id === 'tickle' ? bone('spine', 0, .08, .15) : hint.t ? hint.t.obj.position : hint.p(), s = scr(p), off = s.x < 26 ? -1 : s.x > W - 26 ? 1 : 0; const x = off ? W / 2 : s.x, y = off ? H * .78 : s.y; hand.style.transform = `translate(${(x - 18).toFixed(1)}px,${y.toFixed(1)}px)`; hand.className = 'on' + (off ? ' swipe' + (off > 0 ? ' r' : '') : hint.id === 'tickle' ? ' rub' : ''); } else hand.classList.remove('on');
+    if (act) act.guide(dt); else if (open === 'bag') bagGuide(); else if (open === 'vanity' && G.mk.on) G.mk.guide(); else if (open === 'wardrobe' || open === 'vanity') closetGuide(); else if (hint && now > hint.at && !busyWith) { const p = hint.id === 'tickle' ? bone('spine', 0, .08, .15) : hint.t ? hint.t.obj.position : hint.p(), s = scr(p), off = s.x < 26 ? -1 : s.x > W - 26 ? 1 : 0; const x = off ? W / 2 : s.x, y = off ? H * .78 : s.y; hand.style.transform = `translate(${(x - 18).toFixed(1)}px,${y.toFixed(1)}px)`; hand.className = 'on' + (off ? ' swipe' + (off > 0 ? ' r' : '') : hint.id === 'tickle' ? ' rub' : ''); } else hand.classList.remove('on');
     if (deco && deco.sel) { const e = deco.sel, s = scr(e.h.localToWorld(V(0, e.f.mount === 'wall' ? e.f.h * .5 : e.f.h, 0))), w2 = tools.offsetWidth / 2 + 6; tools.style.transform = `translate(${clamp(s.x, w2, W - w2).toFixed(1)}px,${clamp(s.y - 12, 138, H - drawerH - 20).toFixed(1)}px) translate(-50%,-100%)`; }
   }
 
@@ -692,7 +696,7 @@
     if (flyT) { flyT += dt; const f = flyT, k = smooth(0, 1.6, f), out = smooth(7.5, 9, f); fly.position.set(lerp(lerp(flyFrom.x, girl.pos.x + Math.sin(f * 1.4) * .62, k), flyFrom.x, out), lerp(lerp(flyFrom.y, 1.95 + Math.sin(f * 2.3) * .14, k), flyFrom.y, out), lerp(lerp(flyFrom.z, girl.pos.z + Math.cos(f * 1.4) * .5 + .15, k), flyFrom.z, out)); fly.rotation.y = Math.sin(f * 1.4) * 1.2; wings.forEach((w, i) => { w.rotation.z = (i ? -1 : 1) * (.2 + Math.abs(Math.sin(f * 13)) * 1.1); }); if (f > 9) { flyT = 0; fly.visible = false; } }
     // eyes: on the thing in your hand, the butterfly, your finger, or you
     const look = act && act.see ? act.see : carry ? carry.t.obj.position : flyT > .6 ? fly.position : now - seeT < 1.6 ? see : held && busyWith === 'toy' ? held.obj.position : own && own.at ? own.at : cam.position; girl.lookAt = (girl.lookAt || V(0, 1.4, 5)).lerp(look, 1 - Math.exp(-9 * dt));
-    if (act) act.tick(dt); aside(dt); poofs(dt); girl.update(dt); HO.tick(dt, now, G.camAt || camX, halfW(-2)); toys(dt); bagTick(dt); band(dt); tickParts(dt); camera(dt); girl.group.updateMatrixWorld(true); if (act && act.after) act.after(dt); if (!act && G.life) G.life.step(dt); if (G.phys) G.phys(dt); if (Math.abs((save.x || 0) - girl.pos.x) > 1.5) { save.x = +girl.pos.x.toFixed(1); keep(); }
+    if (act) act.tick(dt); G.veilTick(dt); if (G.mk) { G.mk.tick(dt); if (G.mk.on) seeT = -9; } aside(dt); poofs(dt); girl.update(dt); HO.tick(dt, now, G.camAt || camX, halfW(-2)); toys(dt); bagTick(dt); band(dt); tickParts(dt); camera(dt); girl.group.updateMatrixWorld(true); if (act && act.after) act.after(dt); if (!act && G.life) G.life.step(dt); if (G.phys) G.phys(dt); if (Math.abs((save.x || 0) - girl.pos.x) > 1.5) { save.x = +girl.pos.x.toFixed(1); keep(); }
     Snd.hush = false;
   }
   // the picture, and her reflection when the tall mirror is in view
