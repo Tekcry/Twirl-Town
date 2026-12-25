@@ -262,7 +262,7 @@
   K.garment = id => { const [ct, sh, n] = id.split('_'), w = window.CLOTHES[ct][sh][+n], M = new K.Mesher(); K.CUT[ct][sh](tailor(M, {})); return K.model(M, { c1: w[0], c2: w[1], pat: w[2], shadow: false }); };
   /* ---------- the girl ---------- */
   // a spring that starts and stops softly: every joint keeps its momentum, nothing snaps. q = [speed]
-  const glide = (c, q, i, to, w, dt) => { const x = w * dt, e = 1 / (1 + x + .48 * x * x + .235 * x * x * x), d = c - to, m = (q[i] + w * d) * dt; q[i] = (q[i] - w * m) * e; return to + (d + m) * e; };
+  const glide = (c, q, i, to, w, dt) => { const x = w * dt, e = 1 / (1 + x + .48 * x * x + .235 * x * x * x), d = c - to, m = (q[i] + w * d) * dt; q[i] = (q[i] - w * m) * e; return to + (d + m) * e; }; K.glide = glide;
   const THIGH = .255, SHIN = .25, ANKLE = .095, qh = new THREE.Quaternion(), ql = new THREE.Quaternion(), eu = new THREE.Euler(), v3 = new Vector3(), v4 = new Vector3();
   const LAG = { foreL: .82, foreR: .82, handL: .5, handR: .5 }; // the shoulder leads, elbow and wrist follow a moment later
   const BLANK = new THREE.DataTexture(new Uint8Array(4), 1, 1); BLANK.needsUpdate = true;
@@ -417,6 +417,7 @@
       const an = A ? A.name : ''; if (an !== this.wasA || this.poser !== this.wasP) { this.wasA = an; this.wasP = this.poser; this.ease = 1; } this.ease = Math.max(0, this.ease - dt / .45);
       const soften = /jump|leap|bounce|kick|cheer|munch/.test(an) || floor < 0 ? 1 : 1 - .45 * this.ease; this.acc = damp(this.acc, clamp((v - (this.v0 || 0)) / Math.max(dt, .004), -9, 9), 8, dt); this.v0 = v; P.spine[0] += this.acc * .016; // she leans into a start and back into a stop
       const dip = this.dip; if (dip < -.001) { const q = -dip; P.spine[0] += q * 1.5; P.chest[0] += q * .6; P.armL[0] -= q * 2.2; P.armR[0] -= q * 2.2; P.armL[2] += q * 1.4; P.armR[2] -= q * 1.4; P.foreL[0] -= q * 1.2; P.foreR[0] -= q * 1.2; P.head[0] -= q * .9; }
+      { const f = this.reachF || 0, r = this.reachS || 0; if (f || r) { P.spine[0] += f * .50; P.chest[0] += f * .26; P.neck[0] -= f * .22; P.head[0] -= f * .30; P.spine[2] -= r * .40; P.chest[2] -= r * .20; P.head[2] += r * .35; } } // leaning over to reach something
       for (const n in P) { const c = this.cur[n], q = P[n], cv = this.cv[n], kk = k * quick * soften * (LAG[n] || 1); for (let i = 0; i < 3; i++) c[i] = glide(c[i], cv, i, q[i], kk, dt); this.B[n].rotation.set(c[0], c[1], c[2]); }
       if (floor !== this.wasF) { this.wasF = floor; if (floor) { this.lift += this.root3[1] + this.over2; this.over2 = 0; this.liftV[0] += this.rootV[1]; this.root3[1] = this.rootV[1] = 0; } else { this.root3[1] += this.lift; this.rootV[1] += this.liftV[0]; this.lift = this.liftV[0] = 0; } } // from the floor she comes up from exactly where she is
       for (let i = 0; i < 3; i++) this.root3[i] = glide(this.root3[i], this.rootV, i, R3[i], k * quick * soften, dt);
@@ -425,8 +426,8 @@
       // small steps when she turns on the spot
       this.trn = damp(this.trn, w < .2 ? Math.min(1, Math.abs(this.yawV[0]) / 2.2) : 0, 9, dt); this.stepP += dt * (6 + Math.abs(this.yawV[0]) * 1.6); if (this.trn > .03 && !air) { up.L += Math.max(0, sin(this.stepP)) * .045 * this.trn; up.R += Math.max(0, -sin(this.stepP)) * .045 * this.trn; }
       if (this.footAt && this.vel > .3) this.footAt = null;
-      ['L', 'R'].forEach(S => { const d = S === 'L' ? 1 : -1, fa = this.footAt, on = fa || plant[S] ? 1 : 0, to1 = on * (1 - (fa ? 0 : smooth(.02, .35, w))), st = dt * 4.4; this.pl[S] += clamp(to1 - this.pl[S], -st, st); this.pw[S] = smooth(0, 1, this.pl[S]); if (this.pw[S] < .004) return;
-        if (fa) { const p = fa[S], c = cos(this.yaw), n = sin(this.yaw), dx = p.x - this.pos.x, dz = p.z - this.pos.z; v4.set(dx * c - dz * n, p.y + ANKLE - this.pos.y - this.lift - this.over2, dx * n + dz * c); } else v4.set(d * (.084 + (this.wide || 0) * .05), ANKLE + up[S] - Math.min(0, this.lift) - this.over2, d * .008); this.legTo(S, v4, this.pw[S]); if (this.pw[S] > .5) ['leg', 'shin', 'foot'].forEach(n => { const e = this.B[n + S].rotation, c = this.cur[n + S], q = this.cv[n + S]; c[0] = e.x; c[1] = e.y; c[2] = e.z; q[0] = q[1] = q[2] = 0; }); /* so that whatever her legs do next begins from here */ if (this.toe && !fa) this.B['foot' + S].rotation.x += this.toe * this.pw[S]; });
+      ['L', 'R'].forEach(S => { const d = S === 'L' ? 1 : -1, fa = this.footAt, on = fa || plant[S] ? 1 : 0, to1 = on * (1 - (fa ? 0 : smooth(.02, .35, w))), st = dt * 4.4; this.pl[S] += clamp(to1 - this.pl[S], -st, st); this.pw[S] = smooth(0, 1, this.pl[S]); if (this.pw[S] < .004) { if (this.fo && this.fo[S]) { this.fo[S].on = 0; this.fo[S].d.set(0, 0, 0); } return; }
+        if (fa) { const p = fa[S], c = cos(this.yaw), n = sin(this.yaw), dx = p.x - this.pos.x, dz = p.z - this.pos.z; v4.set(dx * c - dz * n, p.y + ANKLE - this.pos.y - this.lift - this.over2, dx * n + dz * c); } else v4.set(d * (.084 + (this.wide || 0) * .05), ANKLE + up[S] - Math.min(0, this.lift) - this.over2, d * .008); { const m = this.fo = this.fo || {}, o = m[S] = m[S] || { d: new Vector3(), at: new Vector3(), fa: 0, on: 0 }, f1 = fa ? 1 : 0; if (o.fa !== f1 && o.on) o.d.copy(o.at).sub(v4); o.fa = f1; o.on = 1; o.d.multiplyScalar(Math.exp(-11 * dt)); v4.add(o.d); o.at.copy(v4); } /* a new place to stand: her foot goes there, it is not suddenly there */ this.legTo(S, v4, this.pw[S]); if (this.pw[S] > .99) ['leg', 'shin', 'foot'].forEach(n => { const e = this.B[n + S].rotation, c = this.cur[n + S], q = this.cv[n + S]; c[0] = e.x; c[1] = e.y; c[2] = e.z; q[0] = q[1] = q[2] = 0; }); /* so that whatever her legs do next begins from here */ if (this.toe && !fa) this.B['foot' + S].rotation.x += this.toe * this.pw[S]; });
       // sitting or crouching, she rests on the floor with whatever is lowest
       if (floor) this.lift = glide(this.lift, this.liftV, 0, -this.lowest(), 26, dt); else if (air) { const d = damp(this.lift, lift, 60, dt) - this.lift, m = 3.4 * dt; this.lift += clamp(d, -m, m); this.liftV[0] = 0; } else this.lift = glide(this.lift, this.liftV, 0, lift, this.lift < -.04 && !lift ? 11 : 26, dt);
       const ov = !air && !floor && !this.tilt && Math.abs(this.pos.y) < .02 ? Math.max(0, -this.lowest() - this.lift - .012) : 0; this.over2 = ov > this.over2 ? ov : damp(this.over2, ov, 14, dt); // never through the floor, whatever she is in the middle of
@@ -442,16 +443,21 @@
       this.t += dt;
       const x0 = this.pos.x, z0 = this.pos.z;
       // walk to where she is going
-      let want = 0;
+      let want = 0, lim = 9;
       const G0 = this.goal; let wx = 0, wz = 0, td = 0;
       if (G0) { // along the corners of her path, slowing down only at the end
         const L = G0.path; let rem = 0; for (;;) { const c = L[G0.i]; wx = c[0]; wz = c[1]; td = Math.hypot(wx - this.pos.x, wz - this.pos.z); if (G0.i < L.length - 1 && td < .04 + this.vel * .010) G0.i++; else break; }
         rem = td; for (let k = G0.i; k < L.length - 1; k++) rem += Math.hypot(L[k + 1][0] - L[k][0], L[k + 1][1] - L[k][1]);
-        if (rem < .04) { this.goal = null; this.turn = G0.yaw != null ? G0.yaw : 0; if (G0.done) G0.done(); }
-        else { const a = Math.atan2(wx - this.pos.x, wz - this.pos.z); this.turn = a; let da = a - this.yaw; while (da > PI) da -= TAU; while (da < -PI) da += TAU; const face = cos(da); want = Math.min(G0.v, .35 + rem * 3.4) * (face > .7 ? 1 : face > 0 ? .3 + face : .12) * (this.poser ? 1 : clamp(1.25 - this.low * 6)); }
+        if (rem < .015) { this.goal = null; this.vel = Math.min(this.vel, .3); this.turn = G0.yaw != null ? G0.yaw : 0; if (G0.done) G0.done(); }
+        else { const a = Math.atan2(wx - this.pos.x, wz - this.pos.z); this.turn = a; let da = a - this.yaw; while (da > PI) da -= TAU; while (da < -PI) da += TAU; const face = cos(da); lim = Math.sqrt(.04 + 11 * rem); // she slows down in time to stop, and before a corner
+          for (let k = G0.i, s = td, px = this.pos.x, pz = this.pos.z; k < L.length - 1 && s < 1.6; k++) { const ax = L[k][0] - px, az = L[k][1] - pz, bx = L[k + 1][0] - L[k][0], bz = L[k + 1][1] - L[k][1], la = Math.hypot(ax, az), lb = Math.hypot(bx, bz); if (la > .02 && lb > .02) { const c = clamp((ax * bx + az * bz) / la / lb, -1, 1), t = Math.sqrt(Math.max(.0001, 2 - 2 * c)); lim = Math.min(lim, Math.sqrt((1.5 / t) ** 2 + 11 * s)); } s += lb; px = L[k][0]; pz = L[k][1]; }
+          want = Math.min(G0.v, lim) * (face > .7 ? 1 : face > 0 ? .3 + face : .12) * (this.poser ? 1 : clamp(1.25 - this.low * 6)); }
       }
-      this.vel = damp(this.vel, want, want > this.vel ? 7 : 14, dt);
+      this.vel = Math.min(lim, damp(this.vel, want, want > this.vel ? 7 : 11, dt));
+      const cx = this.pos.x, cz = this.pos.z;
       if (this.goal && this.goal === G0 && this.vel > .01) { const st = Math.min(td, this.vel * dt); this.pos.x += (wx - this.pos.x) / (td || 1) * st; this.pos.z += (wz - this.pos.z) / (td || 1) * st; }
+      else if (!this.goal && !this.poser && this.mvx && this.vel > .06 && Math.abs(this.endX - cx) < .001 && Math.abs(this.endZ - cz) < .001) { const h = Math.hypot(this.mvx, this.mvz) || 1, nx = this.pos.x + this.mvx / h * this.vel * dt, nz = this.pos.z + this.mvz / h * this.vel * dt; if (!K.nav || !K.nav.hit(nx, nz, .8)) { this.pos.x = nx; this.pos.z = nz; } } // called away in the middle of a step: she does not stop dead
+      if (this.goal || this.vel <= .06) { this.mvx = this.pos.x - cx; this.mvz = this.pos.z - cz; } this.endX = this.pos.x; this.endZ = this.pos.z;
       let dy = 0;
       if (this.turn != null) { let da = this.turn - this.yaw; while (da > PI) da -= TAU; while (da < -PI) da += TAU; const y0 = this.yaw; this.yaw = glide(this.yaw, this.yawV, 0, this.yaw + da, 15, dt); dy = this.yaw - y0; } else this.yawV[0] = 0;
       const oy = this.group.position.y;

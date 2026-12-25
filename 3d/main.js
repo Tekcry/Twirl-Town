@@ -68,7 +68,7 @@
   const flyIn = p => { fly.visible = true; flyT = .001; flyFrom.copy(p); Snd.bird(); };
 
   /* ---------- camera: goes where you swipe and stays there. An activity or a drawer can ask for a close-up ---------- */
-  let W = 1, H = 1, dpr = Math.min(devicePixelRatio || 1, 2), dist = 7.2, zoom = 1, camX = girl.pos.x, camV = 0, hold = 0, follow = false, drawerH = 0; const D = { d: 7.2 }, TAN = Math.tan(19 * PI / 180), VW = { f: 0, on: null, x: 0, y: 1, z: 0, d: 5, el: 0, az: 0 };
+  let W = 1, H = 1, dpr = Math.min(devicePixelRatio || 1, 2), dist = 7.2, zoom = 1, camX = girl.pos.x, camV = 0, hold = 0, follow = false, drawerH = 0; const D = { d: 7.2 }, TAN = Math.tan(19 * PI / 180), VW = { f: 0, v: [0, 0, 0, 0, 0, 0, 0], on: null, x: 0, y: 1, z: 0, d: 5, el: 0, az: 0 };
   const halfW = z => TAN * (D.d - (z - .6)) * cam.aspect, X0 = -3.75, X1 = (HO.rooms - 1) * HO.w + 3.75, lim = x => { const m = Math.min(2.4, halfW(.6) * .72); return clamp(x, X0 + m, X1 - m + 1.2); };
   const size = () => { W = innerWidth; H = innerHeight; gl.setPixelRatio(dpr); gl.setSize(W, H, false); cam.aspect = W / H; dist = lerp(8.4, 7.3, clamp((cam.aspect - .5) / .7)); cam.updateProjectionMatrix(); pm.uniforms.uH.value = H * dpr; if (G.onsize) G.onsize(); if (G.hand && open) { fitTabs(); measure(); if (open !== 'deco') focusOn(); } };
   addEventListener('resize', size); size();
@@ -80,8 +80,8 @@
     else { camX += camV * dt; camV *= Math.exp(-3.4 * dt); if (Math.abs(camV) < .02) camV = 0; }
     if (follow && (own || Math.abs(girl.pos.x - camX) > halfW(girl.pos.z) + .3)) follow = false; // the view is yours: she never pulls it along
     if (follow && mode !== 'pan') { const hw = halfW(girl.pos.z), m = Math.max(.12, Math.min(hw - .95, hw * .5)), dx = girl.pos.x - camX; if (Math.abs(dx) > m) camX = damp(camX, girl.pos.x - Math.sign(dx) * m, 5, dt); }
-    camX = lim(camX); const v = VW.on; VW.f = damp(VW.f, v ? 1 : 0, 5, dt); if (!v && VW.f < .002) VW.f = 0;
-    if (v) { const top = Math.min(v.top, H * .14), pad = v.pad || (v.drawer ? drawerH : 0), fh = (H - pad - top) / H, d = Math.max(v.h / 2 / TAN / fh, v.w / 2 / TAN / cam.aspect, .55) * (act ? 1.1 : 1), py = (pad - top) / H * TAN * d, k = VW.f < .02 ? 1 : 1 - Math.exp(-5 * dt); ['x', 'z', 'el', 'az'].forEach(n => { VW[n] = lerp(VW[n], v[n], k); }); VW.y = lerp(VW.y, v.y - py, k); VW.d = lerp(VW.d, d, k); if (v.free) camX = damp(camX, lim(girl.pos.x), 3, dt); }
+    camX = lim(camX); const v = VW.on; VW.f = K.glide(VW.f, VW.v, 0, v ? 1 : 0, 8, dt); if (!v && VW.f < .002) VW.f = VW.v[0] = 0;
+    if (v) { const top = Math.min(v.top, H * .14), pad = v.pad || (v.drawer ? drawerH : 0), fh = (H - pad - top) / H, d = Math.max(v.h / 2 / TAN / fh, v.w / 2 / TAN / cam.aspect, .55) * (act ? 1.1 : 1), py = (pad - top) / H * TAN * d, k = VW.f < .02, to = [v.x, v.z, v.el, v.az, v.y - py, d]; ['x', 'z', 'el', 'az', 'y', 'd'].forEach((n, i) => { if (k) { VW[n] = to[i]; VW.v[i + 1] = 0; } else VW[n] = K.glide(VW[n], VW.v, i + 1, to[i], 8, dt); }); if (v.free) camX = damp(camX, lim(girl.pos.x), 3, dt); }
     const base = dist * zoom, by = lerp(1.38, 1.14, clamp(base / 5.4)) + Math.max(0, base - 5.4) * .11, f = VW.f; D.d = lerp(base, VW.d, f); const x = lerp(camX, VW.x, f), y = lerp(by, VW.y, f), z = lerp(.6, VW.z, f), el = lerp(.08, VW.el, f), az = VW.az * f;
     cam.position.set(x + Math.sin(az) * Math.cos(el) * D.d, y + Math.sin(el) * D.d, z + Math.cos(az) * Math.cos(el) * D.d); cam.lookAt(x, y, z); cam.updateMatrixWorld(); G.camAt = x;
     const sx = Math.round(x / .5) * .5; sun.target.position.x = sx; sun.position.x = sx - 2.4; sun.target.updateMatrixWorld();
@@ -569,7 +569,7 @@
 
   /* ---------- starting and leaving an activity ---------- */
   G.start = (id, arg) => { const A = G.ACT[id]; if (!A || act) return; stop(); girl.act = null; if (held && !A.keepToy) drop(held); done.add(id); act = G.play(A, arg); act.job = id; document.body.classList.add('act'); hint = null; thought = null; };
-  G.ended = () => { $('#num').classList.remove('on'); HO.R.forEach(R => R.items.forEach(e => { e.hide = 0; })); camX = lim(VW.f > .3 ? VW.x : camX); follow = true; act = null; document.body.classList.remove('act'); girl.over = null; girl.poser = null; girl.busyHands = false; girl.tiltTo = 0; girl.follow = 1; girl.grin = 0; girl.apply(); G.unlook(); busyWith = null; lastUse = now; idle = 0; thought = null; camV = 0; hand.className = ''; mode = null; P.a = null; P.map.clear(); if (girl.pos.y > .05 || girl.pos.y < -.05) girl.pos.y = 0; };
+  G.ended = () => { $('#num').classList.remove('on'); HO.R.forEach(R => R.items.forEach(e => { e.hide = 0; })); camX = lim(VW.f > .3 ? VW.x : camX); follow = true; act = null; document.body.classList.remove('act'); girl.over = null; girl.poser = null; girl.busyHands = false; girl.tiltTo = 0; girl.eat = 0; girl.follow = 1; girl.grin = 0; girl.apply(); G.unlook(); busyWith = null; lastUse = now; idle = 0; thought = null; camV = 0; hand.className = ''; mode = null; P.a = null; P.map.clear(); if (girl.pos.y > .05 || girl.pos.y < -.05) girl.pos.y = 0; };
   // left half way (in the bath, on the swing, in bed): she climbs out from where she is and lands beside it
   G.settle = (was, away) => {
     tween = null; const p = girl.pos, y = Math.abs(was.p.y) > .03; if (!y && p.distanceTo(was.p) < .1) return; if (y) p.y = 0;
@@ -646,7 +646,7 @@
   }
   function liftTick(dt) {
     const q = lf; if (!q) return; q.t += dt; const e = Math.max(44, W * .11), pan = q.x < e ? -1 : q.x > W - e ? 1 : 0; q.pan = damp(q.pan || 0, pan, 5, dt); if (Math.abs(q.pan) > .02) camX = lim(camX + q.pan * 2.5 * dt); planeZ.constant = -q.z; const p = aim(q.x, q.y).intersectPlane(planeZ, V()); if (!p) return;
-    const o = girl.pos, x = o.x, y = o.y; o.x = damp(o.x, clamp(p.x + q.gx, X0 + .2, X1), 12, dt); o.y = damp(o.y, clamp(p.y - q.gy + .24, .20, 2.0), 12, dt); o.z = damp(o.z, q.z, 8, dt); q.v.lerp(tmp.set((o.x - x) / dt, (o.y - y) / dt, 0), 1 - Math.exp(-9 * dt)); if ((q.w -= dt) < 0 && q.v.length() > 2.2) { q.w = 1.3; Snd.tone(520, .32, 'sine', .07, 0, 1.6); if (Math.random() < .5) Snd.giggle(); }
+    const o = girl.pos, x = o.x, y = o.y; const gv = q.gv || (q.gv = [0, 0, 0]), om = lerp(11, 22, smooth(0, .5, q.t)); o.x = K.glide(o.x, gv, 0, clamp(p.x + q.gx, X0 + .2, X1), om, dt); o.y = K.glide(o.y, gv, 1, clamp(p.y - q.gy + .24, .20, 2.0), om, dt); o.z = K.glide(o.z, gv, 2, q.z, 11, dt); /* she has weight: she starts to rise, she does not snap to the finger */ q.v.lerp(tmp.set((o.x - x) / dt, (o.y - y) / dt, 0), 1 - Math.exp(-9 * dt)); if ((q.w -= dt) < 0 && q.v.length() > 2.2) { q.w = 1.3; Snd.tone(520, .32, 'sine', .07, 0, 1.6); if (Math.random() < .5) Snd.giggle(); }
   }
   function putGirl() {
     const v = lf ? lf.v.clone() : V(); lf = null; busyWith = null; idle = 0; lastUse = now; still = now + 5; close = true; sat = 0; const kind = e => e && e.f && (U[e.f.id] ? e.f.id : WHO[e.f.id]); let e = null, bd = 1e9; // which seat or trampoline is she held over, as you see it on the screen
