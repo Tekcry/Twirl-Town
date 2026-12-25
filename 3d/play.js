@@ -1,0 +1,140 @@
+/* Twirl Town 3D - how every activity works: a close-up, a tray of things to use, a gliding hand that shows what to do,
+   a faded copy of the thing where it belongs, and progress you can see. An activity is a small story: await one step after another. */
+'use strict';
+(function () {
+  const G = window.G3, K = window.K3, { clamp, lerp, smooth, damp, rnd } = K, { Vector3, Quaternion } = THREE, PI = Math.PI, TAU = PI * 2, V = G.V, Snd = G.Snd, $ = s => document.querySelector(s), QUIT = { quit: 1 };
+  const dotsEl = $('#dots'), recapEl = $('#recap'), hand = G.hand, Z = new Vector3(0, 0, 1), q0 = new Quaternion(), q1 = new Quaternion(), m4 = new THREE.Matrix4();
+  // the tray at the bottom
+  let trayM = null; const tray = () => { if (trayM) return trayM; trayM = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uA: { value: 0 }, uS: { value: new THREE.Vector2(200, 112) } }, vertexShader: 'varying vec2 vU; void main(){ vU=uv-.5; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: 'varying vec2 vU; uniform vec2 uS; uniform float uA; void main(){ vec2 q=abs(vU*uS)-uS*.5+30.; float d=length(max(q,0.))+min(max(q.x,q.y),0.)-30.; float a=smoothstep(1.,-1.,d), e=smoothstep(-5.,-3.,d); gl_FragColor=vec4(mix(vec3(1.,.965,.985),vec3(1.,.72,.86),e),a*uA); }' })); trayM.visible = false; G.scene.add(trayM); return trayM; };
+
+  class Tool {
+    constructor(P, o, opt) { Object.assign(this, { P, o, s: 1, tip: [0, 0], rest: 0, tilt: 0, direct: false, on: true }, opt); this.g = new THREE.Group(); this.i = new THREE.Group(); this.g.add(this.i); this.i.add(o); G.scene.add(this.g); this.st = 'tray'; this.rz = this.rest; this.k = 0; this.wob = rnd(0, 6); this.vis = .01; this.dim = 0; const b = G.boxOf(this.i), c = b.getSize(V()); this.size = Math.max(c.x, c.y, .04); this.mid = b.getCenter(V()); this.box = c; P.tools.push(this); }
+    get tipW() { return this.i.localToWorld(V(this.tip[0], this.tip[1], 0)); }
+    drop() { const i = this.P.tools.indexOf(this); if (i >= 0) this.P.tools.splice(i, 1); this.gone = true; }
+    out() { this.drop(); this.P.fadeOut(this.g); }
+  }
+
+  G.play = (def, arg) => {
+    const P = { tools: [], see: null, step: null, dead: false, junk: [], anim: [], t: 0, idle: 0, slotH: 118, dir: V(), right: V(), upv: V(), arg, G, K, V, Snd, girl: G.girl, props: K.PROP };
+    const reject = []; const guard = p => new Promise((res, rej) => { reject.push(rej); p.then(v => { const i = reject.indexOf(rej); if (i >= 0) reject.splice(i, 1); P.dead ? rej(QUIT) : res(v); }, rej); });
+    const cur = a => a.isVector3 ? a : typeof a === 'function' ? a() : a.isObject3D ? a.getWorldPosition(V()) : a;
+    const px = () => G.size().H / (2 * G.TAN * Math.max(.2, P.dist)); // pixels in one metre, at the thing we look at
+
+    /* ---------- moving things nicely ---------- */
+    P.tween = (d, f, ease = 1) => guard(new Promise(res => P.anim.push({ t: 0, d, f: k => f(ease ? smooth(0, 1, k) : k), res })));
+    P.wait = d => P.tween(d, () => 0);
+    P.add = (o, at, s = 1, parent) => { (parent || G.scene).add(o); if (at) o.position.set(at.x, at.y, at.z); o.scale.setScalar(.001); P.junk.push(o); P.anim.push({ t: 0, d: .32, f: k => o.scale.setScalar(s * (.001 + .999 * (1 - Math.pow(1 - k, 3)) * (1 + .18 * Math.sin(k * PI)))) }); return o; }; // something appears with a little pop
+    P.fadeOut = (o, d = .3) => { const s = o.scale.clone(); P.anim.push({ t: 0, d, f: k => o.scale.copy(s).multiplyScalar(Math.max(.001, 1 - k * k)), end: () => o.parent && o.parent.remove(o) }); };
+    P.moveTo = (o, to, { d = .45, h = .15, s = null, rot = null, parent = null } = {}) => { const a = o.position.clone(), b = cur(to).clone(), s0 = o.scale.x, r0 = o.quaternion.clone(), r1 = rot ? new Quaternion().setFromEuler(new THREE.Euler(...rot)) : r0; return P.tween(d, k => { o.position.lerpVectors(a, b, k); o.position.y += Math.sin(k * PI) * h; if (s != null) o.scale.setScalar(lerp(s0, s, k)); o.quaternion.slerpQuaternions(r0, r1, k); }); };
+    P.look = (at, w, h, o = {}) => { const a = cur(at), L = G.look(a.x, a.y, a.z, w, h, Object.assign({ pad: o.tray === false ? 0 : P.slotH + 14 }, o)); P.track = typeof at === 'function' ? { L, at, t: P.t + 1.6 } : null; return P.wait(o.t == null ? .55 : o.t); };
+    P.go = (pts, yaw = 0) => guard(new Promise(res => G.route(pts, res, yaw)));
+    P.hop = (to, h) => guard(new Promise(res => G.hop(to, res, h)));
+    P.do = (n, ms, o) => { G.girl.do(n, ms, o); return P.wait(ms / 1000); };
+    P.wear = (outfit, hair) => { G.girl.over = outfit ? { outfit, hair } : null; G.girl.apply(); Snd.sparkle(); };
+    P.say = (e, s) => G.say(e, s);
+    P.good = (at, big) => { G.burst(cur(at || G.pal()), big ? 26 : 12, big ? 1.8 : 1.1, .15); Snd.good(); };
+
+    /* ---------- tools on the tray ---------- */
+    P.tool = (o, opt = {}) => { const t = new Tool(P, typeof o === 'string' ? K.PROP[o](opt.c1, opt.c2) : o, opt); return t; };
+    P.clear = () => { P.tools.slice().forEach(t => t.out()); };
+    // something in the picture becomes a tool you can pick up
+    P.take = (ob, opt = {}) => { const w = ob.getWorldPosition(V()), i = P.junk.indexOf(ob); if (i >= 0) P.junk.splice(i, 1); ob.position.set(0, 0, 0); ob.rotation.set(0, 0, 0); ob.scale.setScalar(1); if (ob.parent) ob.parent.remove(ob); const t = P.tool(ob, opt); t.sc = 1; t.vis = 1; t.g.position.copy(w); return t; };
+    P.finish = t => { if (!t.gone) t.out(); };
+    // take a tool out of your hand and leave it somewhere in the picture
+    P.put = (t, to, o = {}) => { t.drop(); t.g.updateMatrixWorld(true); const ob = t.o; ob.updateWorldMatrix(true, false); const p = ob.getWorldPosition(V()), q = ob.getWorldQuaternion(new Quaternion()), s = ob.getWorldScale(V()).x; G.scene.add(ob); ob.position.copy(p); ob.quaternion.copy(q); ob.scale.setScalar(s); G.scene.remove(t.g); P.junk.push(ob); return P.moveTo(ob, to, Object.assign({ d: .3, h: .06, s: 1, rot: [0, 0, 0] }, o)).then(() => ob); };
+
+    /* ---------- one hands-on step ----------
+       tool  : one tool or several (any of them may be used)
+       at    : where it is used (a point, an object or a function giving a point)
+       r     : how close is close enough (metres)
+       on    : (dt, moved, tool) => how much was done; need = how much is enough; show(p) draws the progress
+       near  : how the tool tips when it is in the right place
+       finger: true when no tool is needed, only a finger */
+    const run = st => { P.step = Object.assign({ t: P.t, amt: 0, need: 1, r: .1, idle: 0, shown: 0 }, st); P.idle = 0; if (P.step.tool && !Array.isArray(P.step.tool)) P.step.tool = [P.step.tool]; if (!P.step.tool && /rub|hold/.test(P.step.kind)) { P.step.finger = 1; P.step.tool = null; } P.tools.forEach(t => { t.on = !P.step.tool || P.step.tool.includes(t); }); if (P.step.show) P.step.show(0); mkGhost(P.step); return guard(new Promise(res => { P.step.res = res; })); };
+    const mkGhost = st => { let g = st.ghost; if (g === false || !st.tool && !g) return; const t = st.tool && st.tool[0]; if (g && g.isObject3D) { st.gh = K.ghost(g); } else if (t) { st.gh = K.ghost(t.o); st.ghT = t; } if (!st.gh) return; st.gh.visible = false; G.scene.add(st.gh); };
+    const end = v => { const st = P.step; if (!st) return; P.step = null; if (st.gh) { const g = st.gh; P.anim.push({ t: 0, d: .2, f: k => { g.cut.value = (st.gc || .3) * (1 - k); }, end: () => G.scene.remove(g) }); } hand.classList.remove('on'); st.res(v); };
+    const add = n => { const st = P.step; if (!st || !(n > 0)) return; st.idle = 0; st.amt = Math.min(st.need, st.amt + n); if (st.show) st.show(st.amt / st.need); if (st.amt >= st.need - 1e-6) end(P.held); };
+    P.use = run;
+    // bring it there and it settles in by itself
+    P.place = (tool, at, { r = .12, to = null, keep = true, rot = [0, 0, 0], s = 1, h = .08, ghost, near, lift } = {}) => run({ kind: 'place', tool, at, r, ghost, near, instant: 1, lift }).then(async t => { P.held = null; Snd.pop(); if (!keep) { t.out(); return t; } const ob = await P.put(t, to || at, { rot, s, h }); Snd.thud(.6); return ob; });
+    // hold it there: pouring, squeezing, spraying, feeding
+    P.pour = (tool, at, sec, o = {}) => run(Object.assign({ kind: 'hold', tool, at, r: .14, need: sec, near: { rz: 1.9 }, on: dt => dt }, o));
+    // rub to and fro. need = metres to rub
+    P.rub = (tool, at, need, o = {}) => run(Object.assign({ kind: 'rub', tool, at, r: .13, need, on: (dt, mv) => Math.min(mv, .12) }, o));
+    // several spots, each fades as it is rubbed
+    P.rubMany = (tool, spots, o = {}) => { const left = spots.map(() => 1), per = o.per || .35; return run(Object.assign({ kind: 'rub', tool, r: o.r || .09, need: spots.length, at: () => { const i = left.findIndex(v => v > 0); return cur(spots[Math.max(0, i)]); }, any: spots, on: (dt, mv, t, tip) => { let d = 0; const s0 = G.scr(tip); spots.forEach((p, i) => { if (left[i] <= 0) return; const s = G.scr(cur(p)); if (Math.hypot(s.x - s0.x, s.y - s0.y) < Math.max(26, (o.r || .09) * px())) { const n = Math.min(left[i], Math.min(mv, .1) / per); left[i] -= n; if (left[i] < .02) { d += left[i]; left[i] = 0; if (o.done) o.done(i, cur(p)); } d += n; if (o.each) o.each(i, left[i]); } }); return d; } }, o)); };
+    // press down through it: chopping. n cuts
+    P.chop = (tool, at, n, o = {}) => { let up = true; return run(Object.assign({ kind: 'chop', tool, at, r: .20, need: n, down: 1, near: { rz: 0 }, on: (dt, mv, t, tip) => { const a = G.scr(cur(P.step.at)), b = G.scr(tip), dy = (b.y - a.y) / px(); if (up && dy > -.045) { up = false; Snd.chop(); if (o.cut) o.cut(Math.round(P.step.amt) + 1); return 1; } if (!up && dy < -.085) up = true; return 0; } }, o)); };
+    // turn something round with a finger. show(p) turns the knob
+    P.turn = (ob, at, turns, o = {}) => run(Object.assign({ kind: 'turn', finger: 1, at: at || ob, r: .16, need: Math.abs(turns), dirn: Math.sign(turns), ghost: false, base: ob.rotation[o.axis || 'z'], ob, tick: () => 0 }, o));
+    // pull something along: a handle, lever, door, cord, plug, page. v = which way (metres, on the screen)
+    P.pull = (at, v, o = {}) => run(Object.assign({ kind: 'pull', finger: 1, at, v, r: .16, need: 1, ghost: false }, o));
+    // tap one of these
+    P.tap = (list, o = {}) => run(Object.assign({ kind: 'tap', finger: 1, list: Array.isArray(list) ? list : [list], at: () => cur(P.step.list[0].at || P.step.list[0]), ghost: false, r: .14 }, o));
+
+    /* ---------- fingers ---------- */
+    const planeAt = (p, e, up) => { const n = P.dir, pl = new THREE.Plane().setFromNormalAndCoplanarPoint(n, p); return G.aim(e.x, e.y - up).intersectPlane(pl, V()); };
+    P.down = e => {
+      if (P.fin) return; P.f = { id: e.pointerId, x: e.clientX, y: e.clientY, e, moved: 0, lx: e.clientX, ly: e.clientY }; P.idle = 0; const st = P.step; if (!st) return; const x = e.clientX, y = e.clientY;
+      // the nearest usable tool under the finger; a tap near it is fine
+      let b = null, bd = 1e9; P.tools.forEach(t => { if (!t.on || t.st === 'fly') return; const s = G.scr(t.g.getWorldPosition(V())), d = Math.hypot(s.x - x, s.y - y); if (d < Math.max(46, t.pxR || 0) && d < bd) { bd = d; b = t; } });
+      if (!b && st.tool && st.kind !== 'tap') { const a = G.scr(cur(st.at)); if (st.tool.length === 1 && st.tool[0].direct && Math.hypot(a.x - x, a.y - y) < Math.max(70, st.r * px() * 1.5)) b = st.tool[0]; } // touching the right place picks a drawing tool up
+      if (b) { P.held = b; b.st = 'held'; b.wob = 0; Snd.pop(); st.idle = 0; return; }
+      if (st.kind === 'tap') { let best = null, d0 = 1e9; st.list.forEach((q, i) => { const s = G.scr(cur(q.at || q)), d = Math.hypot(s.x - x, s.y - y), R = Math.max(40, (q.r || st.r) * px()); if (d < R && d < d0) { d0 = d; best = i; } }); if (best != null) { Snd.pop(); st.list.length > 1 || end(best); if (P.step === st) end(best); } return; }
+      if (st.finger) { const s = G.scr(cur(st.at)); if (Math.hypot(s.x - x, s.y - y) < Math.max(70, st.r * px() * 1.6)) { P.f.on = true; P.f.a0 = st.amt; P.f.ang = Math.atan2(y - s.y, x - s.x); P.f.cx = s.x; P.f.cy = s.y; st.idle = 0; if (st.start) st.start(); } }
+      if (st.kind === 'free') { P.f.on = true; }
+    };
+    P.move = e => {
+      const f = P.f; if (!f || f.id !== e.pointerId) return; const dx = e.clientX - f.lx, dy = e.clientY - f.ly; f.lx = f.x = e.clientX; f.ly = f.y = e.clientY; f.e = e; f.moved += Math.hypot(dx, dy); const st = P.step; if (!st) return; P.idle = 0;
+      if (st.kind === 'turn' && f.on) { const a = Math.atan2(f.y - f.cy, f.x - f.cx); let d = a - f.ang; while (d > PI) d -= TAU; while (d < -PI) d += TAU; f.ang = a; const n = d * st.dirn / TAU; st.amt = clamp(st.amt + (n > 0 ? n : 0), 0, st.need); st.idle = 0; if (Math.abs(n) > 0 && Math.floor(st.amt * 8) !== st.clk) { st.clk = Math.floor(st.amt * 8); Snd.tone(620, .03, 'square', .02); } if (st.ob) st.ob.rotation[st.axis || 'z'] = st.base - st.amt * st.dirn * TAU * (st.gear || 1); if (st.show) st.show(st.amt / st.need); if (st.amt >= st.need) end(); }
+      if (st.kind === 'pull' && f.on) { const L = Math.hypot(...st.v) * px(), ux = st.v[0] / Math.hypot(...st.v), uy = -st.v[1] / Math.hypot(...st.v); st.idle = 0; const p = clamp(st.amt + (dx * ux + dy * uy) / Math.min(L, 210), 0, 1); st.amt = p; if (st.show) st.show(p); if (p >= .985) end(); }
+      if (st.kind === 'rub' && st.finger && f.on !== undefined) { const c = planeAt(cur(st.at), f, 0); if (c) rubAt(c, Math.hypot(dx, dy) / px(), null); }
+      if (st.kind === 'free' && f.on && st.move) st.move(f, dx, dy);
+    };
+    const rubAt = (tip, mv, t) => { const st = P.step; if (!st) return; const a = G.scr(cur(st.at)), b = G.scr(tip), near = st.any ? 1 : Math.hypot(a.x - b.x, a.y - b.y) < Math.max(38, st.r * px()); if (near) { if (st.fx) st.fx(tip, mv); add(st.on(0, mv, t, tip)); } };
+    P.up = e => { const f = P.f; if (!f || f.id !== e.pointerId) return; P.f = null; const st = P.step; if (P.held) { const t = P.held; P.held = null; if (!t.gone && t.st === 'held') t.st = 'tray'; } if (st && st.kind === 'free' && st.up) st.up(f); if (st && st.kind === 'pull' && st.amt > .8) { P.tween(.15, k => st.show && st.show(lerp(st.amt, 1, k))).catch(() => 0); if (P.step === st) end(); } };
+
+    /* ---------- the hand that shows what to do ---------- */
+    P.guide = dt => {
+      const st = P.step; if (!st || P.held || (P.f && P.f.on) || st.nohint) { hand.classList.remove('on'); if (st && st.gh && P.held) ghost(st, dt, 1); else if (st && st.gh) ghost(st, dt, 0); return; }
+      st.idle += dt; const w = st.idle - .5; if (st.gh) ghost(st, dt, w > 0 ? 1 : 0); if (w < 0) { hand.classList.remove('on'); return; } const c = (w % 3.4) / 2.2, on = c < 1.0; const B = G.scr(cur(st.at)); let x, y, cls = '';
+      if (st.kind === 'tap') { x = B.x; y = B.y; } else if (st.kind === 'turn') { const a = -PI / 2 + st.dirn * clamp(c, 0, 1) * TAU * .8, R = Math.max(34, .07 * px()); x = B.x + Math.cos(a) * R; y = B.y + Math.sin(a) * R; cls = ' still'; } else if (st.kind === 'pull') { const k = smooth(.1, .85, c), m = Math.min(1, 200 / (Math.hypot(...st.v) * px())); x = B.x + st.v[0] * px() * m * k; y = B.y - st.v[1] * px() * m * k; cls = ' still'; } else if (st.finger) { x = B.x + (st.kind === 'rub' ? Math.sin(c * TAU * 2) * 34 : 0); y = B.y; cls = ' still'; if (st.hint) { const q = st.hint(clamp(c)); x = q.x; y = q.y; } }
+      else { const t = st.tool.find(q => !q.gone) || st.tool[0]; if (!t) return; const A = G.scr(t.g.getWorldPosition(V())), k = smooth(.12, .72, c), e = c > .72 && /rub|chop/.test(st.kind) ? 1 : 0; x = lerp(A.x, B.x, k) + (st.kind === 'rub' && e ? Math.sin((c - .72) * 45) * 22 : 0); y = lerp(A.y, B.y, k) - Math.sin(k * PI) * 26 + (st.kind === 'chop' && e ? -Math.abs(Math.sin((c - .72) * 24)) * 34 : 0); cls = ' still'; if (c < .1) t.wob = Math.max(t.wob, .6); t.show = on && k > 0 && k < 1; }
+      hand.style.transform = `translate(${(x - 18).toFixed(1)}px,${y.toFixed(1)}px)`; hand.className = (on ? 'on' : '') + cls;
+    };
+    // a faded copy of the thing, waiting where it belongs
+    function ghost(st, dt, want) { const g = st.gh, k = st.gc = damp(st.gc || 0, want ? .34 + .10 * Math.sin(P.t * 3.4) : 0, 6, dt); g.visible = k > .02; g.cut.value = k; if (st.ghT) { const t = st.ghT, a = cur(st.at), s = t.s, rz = st.near && st.near.rz != null ? st.near.rz : t.tilt; q0.copy(G.cam.quaternion).multiply(q1.setFromAxisAngle(Z, rz)); g.quaternion.copy(q0); g.scale.setScalar(s); const o = V(t.tip[0], t.tip[1], 0).multiplyScalar(s).applyQuaternion(q0); g.position.copy(a).sub(o); if (st.gpos) { g.position.copy(cur(st.gpos)); g.quaternion.set(0, 0, 0, 1); } g.position.addScaledVector(P.dir, .04); } }
+
+    /* ---------- every frame ---------- */
+    P.tick = dt => {
+      P.t += dt; if (P.dead) return; if (P.track) { const q = P.track, a = q.at(); q.L.x = a.x; q.L.y = a.y; q.L.z = a.z; if (P.t > q.t) P.track = null; }
+      for (let i = 0; i < P.anim.length; i++) { const a = P.anim[i]; a.t += dt; const k = Math.min(1, a.t / a.d); a.f(k); if (k >= 1) { P.anim.splice(i--, 1); if (a.end) a.end(); if (a.res) a.res(); } }
+      { const L = G.view(); if (L) K.HOUSE.R.forEach(R => R.items.forEach(e => { if (e === arg || e.f.mount !== 'floor') return; const z = e.q.z + e.f.d * e.q.s * .3; e.hide = z > Math.max(L.z, -.4) && Math.abs(R.X + e.q.x - L.x) < L.w * .6 + e.f.w * .5 || (e.q.z > -.75 && Math.hypot(R.X + e.q.x - G.girl.pos.x, e.q.z - G.girl.pos.z) < .5); })); } // whatever stands in front steps out of the picture
+      if (P.every) P.every(dt, P.t); if (P.step && P.step.tick) P.step.tick(dt); if (P.step && P.step.need && P.step.kind !== 'free' && P.step.amt >= P.step.need) end(P.held);
+    };
+    P.after = dt => { // tools follow the camera, so this happens last
+      const cam = G.cam, { W, H } = G.size(); P.dir.set(0, 0, 1).applyQuaternion(cam.quaternion); P.right.set(1, 0, 0).applyQuaternion(cam.quaternion); P.upv.set(0, 1, 0).applyQuaternion(cam.quaternion); P.dist = G.dist(); const st = P.step, n = P.tools.filter(t => t.st !== 'set').length, dT = P.dist * .5, uT = H / (2 * G.TAN * dT), pitch = Math.min(118, (W - 24) / Math.max(1, n)), big = Math.min(92, pitch * .86);
+      const T = tray(), wantTray = n > 0 && !P.fin ? 1 : 0; P.tk = damp(P.tk || 0, wantTray, 8, dt); T.visible = P.tk > .02; const at = (sx, sy, d) => cam.position.clone().addScaledVector(P.dir, -d).addScaledVector(P.right, (sx - W / 2) / (H / (2 * G.TAN * d))).addScaledVector(P.upv, (H / 2 - sy) / (H / (2 * G.TAN * d))); const yT = H - 66 - (P.sab || 0);
+      if (T.visible) { P.tw = damp(P.tw || 200, n * pitch + 26, 8, dt); T.position.copy(at(W / 2, yT + (1 - P.tk) * 160, dT * 1.04)); T.quaternion.copy(cam.quaternion); const u = H / (2 * G.TAN * dT * 1.04); T.scale.set(P.tw / u, 112 / u, 1); T.material.uniforms.uS.value.set(P.tw, 112); T.material.uniforms.uA.value = .86 * P.tk; }
+      let i = 0; P.tools.forEach(t => {
+        const held = P.held === t; let to, s, rz; if (t.st === 'set') return; const slot = i++; t.vis = damp(t.vis, 1, 9, dt); const fit = Math.min(big / Math.max(t.box.x, .01), 92 / Math.max(t.box.y, .01));
+        if (held && P.f && st) {
+          const a = cur(st.at), up = t.direct || st.direct ? 0 : G.lift(P.f.e || { pointerType: 'mouse' }), c = planeAt(a.clone().addScaledVector(P.dir, st.lift == null ? .10 : st.lift), P.f, up); if (!c) return; const sa = G.scr(a), tw = t.tipW, sb = G.scr(tw), D = Math.hypot(sa.x - sb.x, sa.y - sb.y), R = Math.max(st.kind === 'rub' ? 38 : 46, st.r * px()), near = st.any ? D < R * 2.2 : D < R; t.isNear = near;
+          rz = near && st.near && st.near.rz != null ? st.near.rz : t.tilt; s = t.s; const o = V(t.tip[0], t.tip[1], 0).multiplyScalar(s).applyQuaternion(q0.copy(cam.quaternion).multiply(q1.setFromAxisAngle(Z, t.rz))); to = c.sub(o); if (near && st.kind === 'hold') to.lerp(a.clone().addScaledVector(P.dir, .08).sub(o), .55); // helps small hands
+          const old = t.lt || tw.clone(), mv = tw.distanceTo(old); t.lt = tw.clone(); P.see = (P.see || V()).copy(tw); if (near || st.any) { if (st.kind === 'place') { t.stay = (t.stay || 0) + dt; if (t.stay > .06) { P.held = null; t.st = 'fly'; end(t); return; } } else if (st.kind === 'hold') { if (near) { if (st.fx) st.fx(tw, dt); add(st.on(dt, mv, t, tw)); } } else if (st.kind === 'rub') { if (mv > .0004) { if (st.fx && near) st.fx(tw, mv); add(st.on(dt, mv, t, tw)); } } else add(st.on(dt, mv, t, tw)); } else { t.stay = 0; if (st.off) st.off(); }
+          if (st.held) st.held(t, near, dt); t.k = damp(t.k, 1, 14, dt);
+        } else { t.lt = null; t.stay = 0; t.isNear = false; const sx = W / 2 + (slot - (n - 1) / 2) * pitch; to = at(sx, yT, dT); s = fit / uT * (t.on ? 1 : .8); rz = t.rest; t.k = damp(t.k, 0, 14, dt); t.pxR = big * .55; const w = t.on && st ? 1 : 0; t.wob = Math.max(0, t.wob - dt * .8); const hop = w * Math.max(0, Math.sin(P.t * 2.6 + slot * .9)) ** 6; to.addScaledVector(P.upv, (hop * 9 + Math.sin(P.t * 2 + slot) * 1.5) / uT); rz += w * (Math.sin(P.t * 17) * .10 * hop + Math.sin(P.t * 15) * .16 * Math.min(1, t.wob)); const m = t.mid.clone().multiplyScalar(s).applyQuaternion(q0.copy(cam.quaternion).multiply(q1.setFromAxisAngle(Z, t.rz))); to.sub(m); if (!t.on) to.addScaledVector(P.dir, -.002); }
+        const first = !t.sc; if (first) { t.sc = s; t.g.position.copy(to).addScaledVector(P.upv, -120 / uT); } t.sc = damp(t.sc, s, 16, dt); t.rz = damp(t.rz, rz, 12, dt); const fol = held ? (t.direct || (st && st.direct) ? 60 : 26) : 15; t.g.position.x = damp(t.g.position.x, to.x, fol, dt); t.g.position.y = damp(t.g.position.y, to.y, fol, dt); t.g.position.z = damp(t.g.position.z, to.z, fol, dt); t.g.quaternion.copy(cam.quaternion).multiply(q1.setFromAxisAngle(Z, t.rz)); const sq = held ? 1 + .04 * Math.sin(P.t * 12) * (t.isNear ? 1 : 0) : 1; t.g.scale.set(t.sc * t.vis * sq, t.sc * t.vis / sq, t.sc * t.vis);
+      });
+      if (!P.held) { if (P.step && P.f && P.f.on) P.see = cur(P.step.at).clone(); else if (!P.keepSee) P.see = null; }
+    };
+
+    /* ---------- how far along, and the pictures at the end ---------- */
+    P.dots = (n, i) => { if (dotsEl.childElementCount !== n) { dotsEl.textContent = ''; for (let k = 0; k < n; k++) dotsEl.append(document.createElement('i')); } [...dotsEl.children].forEach((d, k) => { d.className = k < i ? 'ok' : k === i ? 'now' : ''; }); dotsEl.classList.add('on'); };
+    P.recap = async list => { P.clear(); dotsEl.classList.remove('on'); recapEl.textContent = ''; list.forEach((e, i) => { const d = document.createElement('div'); d.innerHTML = `<b>${e}</b><i>${i + 1}</i>`; d.style.transitionDelay = i * .28 + 's'; recapEl.append(d); if (i < list.length) G.later(.2 + i * .28, () => P.dead || Snd.tone(523 * Math.pow(2, [0, 2, 4, 5, 7, 9, 11, 12, 14][i % 9] / 12), .18, 'triangle', .09)); }); await P.wait(.05); recapEl.classList.add('on'); await P.wait(1.6 + list.length * .34); recapEl.classList.remove('on'); await P.wait(.3); };
+    const tidy = () => { recapEl.classList.remove('on'); dotsEl.classList.remove('on'); P.clear(); if (P.step && P.step.gh) G.scene.remove(P.step.gh); P.step = null; const j = P.junk, o = P.tools; P.junk = []; j.forEach(x => x.parent && x.parent.remove(x)); P.anim.forEach(a => a.end && a.end()); P.anim = []; if (trayM) trayM.visible = false; hand.className = ''; };
+    P.quit = () => { if (P.dead) return; P.dead = true; reject.splice(0).forEach(r => r(QUIT)); };
+    (async () => { try { await null; await def.run(P, arg); P.done = true; } catch (e) { if (e !== QUIT) console.error(e); } P.dead = true; try { if (def.off) def.off(P, P.done); } catch (e) { console.error(e); } tidy(); const out = P.leave; G.ended(); if (out) { G.route(out, null, 0); } if (P.next && P.done) P.next(); })();
+    return P;
+  };
+})();
