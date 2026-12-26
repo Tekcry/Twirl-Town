@@ -268,6 +268,7 @@
     if (!hat && style === 'bun') { knot(0, .50, -.10, .150, 0); M.add(K.ring(.105, .020, { m: 22 }), '@2', { m: m.clone().multiply(mat(0, .395, -.08, -.15)), w: hh }); } if (hat && style === 'bun') knot(0, -.14, -.40, .12, 0);
     if (!hat && style === 'half') { knot(0, .455, -.12, .095, 0); M.add(K.ring(.066, .016, { m: 18 }), '@2', { m: m.clone().multiply(mat(0, .385, -.11, -.2)), w: hh }); }
   }
+  const Z1 = new Vector3(0, 0, 1);
   K.HAIR_ORDER = ['long', 'wavy', 'bob', 'pixie', 'pigtails', 'ponytail', 'bun', 'spacebuns', 'braids', 'afro', 'mermaid', 'half', 'curlylong', 'sidepony', 'twintails', 'lob', 'short'];
 
   const headGeoTo = headGeo;
@@ -485,7 +486,7 @@
       if (this.turn != null) { let da = this.turn - this.yaw; while (da > PI) da -= TAU; while (da < -PI) da += TAU; const y0 = this.yaw; this.yaw = glide(this.yaw, this.yawV, 0, this.yaw + da, 15, dt); dy = this.yaw - y0; } else this.yawV[0] = 0;
       const oy = this.group.position.y;
       this.pose(dt);
-      this.group.position.set(this.pos.x, this.pos.y + this.lift + this.over2, this.pos.z); this.group.rotation.y = this.yaw + this.spinA; this.tilt = damp(this.tilt, this.tiltTo, 5, dt); this.group.rotation.x = this.tilt;
+      this.group.position.set(this.pos.x, this.pos.y + this.lift + this.over2, this.pos.z); this.group.rotation.y = this.yaw + this.spinA; this.tilt = damp(this.tilt, this.tiltTo, 5, dt); this.group.rotation.x = this.tilt; if (this.leanZ != null) { this.group.rotation.z = 0; this.group.rotateOnWorldAxis(Z1, this.leanZ); } else if (this.wasLean) this.group.rotation.z = 0; this.wasLean = this.leanZ != null; // riding in something that rocks
       if (this.wings) { const f = .35 + .28 * sin(this.t * (this.vel > .3 || this.lift > .05 || this.pos.y > .1 ? 11 : 3.2)); this.B.wl.rotation.y = f; this.B.wr.rotation.y = -f; } 
     }
   };
