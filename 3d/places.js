@@ -39,7 +39,7 @@
   G.lamps = (g, xs, cols, y = 2.98, z = -.6) => g.add(mk(a => xs.forEach((x, i) => { a(tube([[x, HO.h, z], [x, y + .14, z]], .010, { n: 6, m: 2 }), GOLD); a(lathe([[.001, .16], [.05, .15], [.17, .02], [.18, 0], [.16, 0], [.04, .12], [.001, .13]], 24), cols[i % cols.length], x, y, z); a(ball(.055), '#fff6c8', x, y + .04, z, 0, 0, 0, 0); }), W, W, X0));
   // one of the friends comes and does something in the middle of an activity
   G.withFriends = (P, spots, f) => { const ks = KIDS().list.slice().sort((a, b) => a.pos.x - b.pos.x); ks.forEach((k, i) => { if (k.toy) G.friend.put(k.toy); const s = spots[i]; if (s) KIDS().bring(k, s[0], s[1], async S => { if (f) f(k, i, S); await S.wait(1e6); }); }); return ks; };
-  G.friendsFree = () => { KIDS().list.forEach(k => { k.b.eat = 0; k.b.ik = {}; k.b.poser = null; k.see = null; }); KIDS().free(); };
+  G.friendsFree = () => { KIDS().list.forEach(k => { k.b.eat = 0; k.b.ik = {}; if (k.part || !k.exit) k.b.poser = null; k.see = null; }); KIDS().free(); };
 
   /* ---------- a treat for everybody: each friend holds one and helps themselves, and you give yours a bite (or a sip) at a time ----------
      make() gives one treat, bites: how many, drink: a cup. She already stands where she eats. The friends stand beside her */
