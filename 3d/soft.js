@@ -166,6 +166,6 @@
   };
   // her friends' hair, skirts and capes move the same way
   const others = new Map(); const pals = dt => { if (!G.kids) return; G.kids.list.forEach(k => { const b = k.b; let s = others.get(b); if (!s) others.set(b, s = softOf(b, G.capsFor(b), 1)); if (!b.group.visible) return; if (Math.abs(b.group.position.x - G.cam.position.x) > 6) return; b.group.updateMatrixWorld(true); s.chains(dt); }); }; G.softOf = (b, dt) => { let s = others.get(b); if (!s) others.set(b, s = softOf(b, G.capsFor(b), 1)); b.group.updateMatrixWorld(true); s.chains(dt); };
-  G.soft = dt => { fingers(dt); G.breeze = G.blow || (girl.pos.x > 5 * 8.4 - 4.2 && G.place !== 'salon' && G.place !== 'store' ? 1.1 : .22); chains(dt); pals(dt); }; G.softState = b => b ? others.get(b) : mineS;
+  G.soft = dt => { fingers(dt); G.breeze = G.blow || (girl.pos.x > 5 * 8.4 - 4.2 && G.place !== 'salon' && G.place !== 'store' && !(G.placeNow() && !G.placeNow().open) ? G.placeNow() ? .6 : 1.1 : .22); chains(dt); pals(dt); }; G.softState = b => b ? others.get(b) : mineS;
   G.handShapes = SHAPE; G.hands = hands;
 })();
