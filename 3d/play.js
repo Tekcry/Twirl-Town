@@ -40,10 +40,11 @@
     towel: '<svg viewBox="0 0 24 24"><path d="M6 4h12v16l-3-1.500-3 1.500-3-1.500-3 1.500z" fill="#8fe0b0" stroke="#2f9c63" stroke-linejoin="round"/><path d="M6 8h12M6 11h12" stroke="#fff" stroke-width="1.600"/></svg>',
     pj: '<svg viewBox="0 0 24 24"><path d="M8 4l4 2 4-2 5 4-3 3-2-1.500V20H8V9.500L6 11 3 8z" fill="#c9a7ff" stroke="#7a52c7" stroke-linejoin="round"/><path d="M13.500 12.500a2.600 2.600 0 1 0 2 4.300 3.200 3.200 0 0 1-2-4.300z" fill="#ffe14f"/></svg>',
     marsh: '<svg viewBox="0 0 24 24"><rect x="3" y="9" width="9" height="9" rx="3" fill="#fff" stroke="#e79ac0" stroke-width="1.400"/><rect x="12" y="6" width="9" height="9" rx="3" fill="#ffd9ec" stroke="#e79ac0" stroke-width="1.400"/></svg>',
+    made: '<svg viewBox="0 0 24 24"><rect x="2" y="11" width="20" height="7" rx="2" fill="#c9a7ff" stroke="#7a52c7"/><rect x="3.500" y="8" width="6" height="4" rx="2" fill="#fff" stroke="#7a52c7"/><path d="M2 18v3M22 18v3" stroke="#7a52c7" stroke-width="1.600" stroke-linecap="round"/><path d="M17 3l.900 2.100 2.100.900-2.100.900-.900 2.100-.900-2.100-2.100-.900 2.100-.900z" fill="#ffd23f"/></svg>',
     pin: '<svg viewBox="0 0 24 24"><g transform="rotate(-30 12 12)"><rect x="6" y="9" width="12" height="6" rx="3" fill="#e2b07a" stroke="#9c6a35"/><rect x="2" y="11" width="4" height="2" rx="1" fill="#9c6a35"/><rect x="18" y="11" width="4" height="2" rx="1" fill="#9c6a35"/></g></svg>' };
   G.PIC = SVG;
   // the steps of each everyday job, as little pictures in the order they are done
-  const PICS = { teeth: ['paste', '🪥', '💧', '😁'], bath: ['🛁', '🧽', '🧴', '🚿', 'towel'], shower: ['🧽', '🧴', '🚿', 'towel'], toilet: ['🚽', '💧', '🧼'], snack: ['🧼', '🍎', '😋', '🧽'], bed: ['pj', '🛏️', '🧸', '📖', '🌙'], face: ['💦', '🧴', '😊'],
+  const PICS = { teeth: ['paste', '🪥', '💧', '😁'], bath: ['🛁', '🧽', '🧴', '🚿', 'towel'], shower: ['🧽', '🧴', '🚿', 'towel'], toilet: ['🚽', '💧', '🧼'], snack: ['🧼', '🍎', '😋', '🧽'], bed: ['pj', '🛏️', '🧸', '📖', '🌙', 'made'], face: ['💦', '🧴', '😊'],
     petbowls: ['🐶', '🐱', '💧'], cream: ['🧴', '☀️'], carrots: ['🥕', '🥕', '🥕'], cocoa: ['🥛', '🍫', '🥄', '☕', 'marsh'], bakecookies: ['🥚', '🍫', '🥣', 'pin', '⭐', '🍪', '🔥', '🍦'] }; G.PICS = PICS;
 
   G.play = (def, arg, job) => {
@@ -124,7 +125,7 @@
       if (st.kind === 'tap') { let best = null, d0 = 1e9; st.list.forEach((q, i) => { const s = G.scr(cur(q.at || q)), d = Math.hypot(s.x - x, s.y - y), R = Math.max(40, (q.r || st.r) * px()); if (d < R && d < d0) { d0 = d; best = i; } }); if (best != null) { Snd.pop(); st.list.length > 1 || end(best); if (P.step === st) end(best); } else { st.miss++; st.idle = Math.max(st.idle, .2); } return; }
       if (st.finger) { const s = G.scr(cur(st.at)); P.f.x0 = x; P.f.y0 = y; P.f.a1 = st.amt; P.f.near = Math.hypot(s.x - x, s.y - y) < Math.max(st.kind === 'pull' ? 95 : 70, st.r * px() * 1.6); if (st.any === 1 || P.f.near) { P.f.on = true; P.f.a0 = st.amt; P.f.ang = Math.atan2(y - s.y, x - s.x); P.f.cx = s.x; P.f.cy = s.y; st.idle = 0; if (st.start) st.start(); } }
       if (st.kind === 'free') { P.f.on = true; }
-      if (P.step === st && !P.f.on) { st.miss++; st.idle = Math.max(st.idle, .2); } // a touch that did nothing: help comes sooner
+      if (P.step === st && !P.f.on && (st.finger || st.tool)) { st.miss++; st.idle = Math.max(st.idle, .2); } // a touch that did nothing: help comes sooner
     };
     P.move = e => {
       const f = P.f; if (!f || f.id !== e.pointerId) return; const dx = e.clientX - f.lx, dy = e.clientY - f.ly; f.lx = f.x = e.clientX; f.ly = f.y = e.clientY; f.e = e; f.moved += Math.hypot(dx, dy); if (f.toy) return; const st = P.step; if (!st) return; P.idle = 0;
