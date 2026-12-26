@@ -7,15 +7,36 @@
   /* ---------- chains: strands of hair, the hem of a skirt, a cape ----------
      k: how strongly it returns to its shape, down the chain; m: how far it may ever swing out; g: how much it hangs straight down; d: how fast it calms; air: drag */
   const SD = ['L', 'R'], KIND = {
-    hair: { m: [.40, .55, .7], k: [130, 95, 75], g: [.35, .5, .6], d: 5.5, air: 1.1, pad: .042, hit: { body: 1, arm: 1, hand: 1, leg: 1, bag: 1 }, wob: .5 },
+    hair: { m: [.50, .62, .72, .82, .9], k: [130, 98, 74, 56, 44], g: [.35, .5, .62, .70, .76], d: 5.0, air: 1.1, pad: .042, hit: { body: 1, arm: 1, hand: 1, leg: 1, bag: 1, head: 1 }, wob: .5 },
     tail: { m: [.7, .8, .9], k: [120, 85, 65], g: [.3, .5, .6], d: 4.2, air: 1.0, pad: .055, hit: { body: 1, arm: 1, hand: 1, bag: 1 }, wob: .5 },
     kilt: { m: [1.7, 1.7, 1.7], k: [150, 105, 80], g: [.10, .16, .2], d: 6.5, air: 1.8, pad: .016, hit: { leg: 1, hand: 1 }, wob: .3 },
     cape: { m: [.9, 1.0, 1.1], k: [80, 55, 45], g: [.3, .4, .5], d: 4.0, air: 2.6, pad: .030, hit: { body: 1, leg: 1, arm: 1 }, wob: 1 },
     scarf: { m: [.8, 1], k: [110, 80], g: [.4, .6], d: 4.5, air: 1.6, pad: .018, hit: { body: 1, arm: 1, hand: 1 }, wob: .6 },
     ears: { m: [.6, .8], k: [260, 170], g: [0, 0], d: 5.0, air: .8, pad: 0, hit: null, wob: .4 },
   };
+  /* ---------- her clothes as her hair feels them ----------
+     how far everything she wears stands out behind and in front of her, on a coarse grid, and how thick her sleeves are. Worked out once for each piece of clothing */
+  const NX = 17, NY = 14, CX = .04, Y0 = .60, SB = 7, BD = K.BODY, INV = { L: BD.REST.armL.clone().invert(), R: BD.REST.armR.clone().invert() }, TB = {}, AB = {}; ['hips', 'spine', 'chest', 'wl', 'wr'].forEach(n => { TB[BD.IX[n]] = 1; }); for (let i = 0; i < 8; i++) TB[BD.IX['k' + i + 0]] = 1; SD.forEach(s => { AB[BD.IX['arm' + s]] = AB[BD.IX['fore' + s]] = s; });
+  const shellOf = geo => {
+    if (geo.shell) return geo.shell; const S = geo.shell = { b: new Float32Array(NX * NY), f: new Float32Array(NX * NY), a: new Float32Array(SB) }, p = geo.attributes.position, si = geo.attributes.skinIndex, sw = geo.attributes.skinWeight, ix = geo.index; if (!si) return S; const v = V();
+    const kind = new Int8Array(p.count); for (let i = 0; i < p.count; i++) { let t = 0, a = 0; for (let j = 0; j < 4; j++) { const b = si.array[i * 4 + j], w = sw.array[i * 4 + j]; if (TB[b]) t += w; else if (AB[b]) a += w; } kind[i] = t > .5 ? 1 : a > .5 ? 2 : 0; if (kind[i] === 2) { v.fromBufferAttribute(p, i).applyMatrix4(INV[v.x > 0 ? 'L' : 'R']); const k = clamp(Math.round((-v.y + .05) / .065), 0, SB - 1); S.a[k] = Math.max(S.a[k], Math.hypot(v.x, v.z) - (v.y < -.185 ? .036 : .043)); } }
+    const put = (x, y, z) => { const i = Math.round(x / CX) + 8, j = Math.round((y - Y0) / CX); if (i < 0 || i >= NX || j < 0 || j >= NY) return; const n = j * NX + i; if (-z > S.b[n]) S.b[n] = -z; if (z > S.f[n]) S.f[n] = z; }, P = p.array;
+    for (let i = 0; i < ix.count; i += 3) { const a = ix.array[i], b = ix.array[i + 1], c = ix.array[i + 2]; if (kind[a] !== 1 || kind[b] !== 1 || kind[c] !== 1) continue; for (let k = 0; k < 7; k++) { const u = [1, 0, 0, .5, .5, 0, .34][k], w = [0, 1, 0, .5, 0, .5, .33][k], t = 1 - u - w; put(P[a * 3] * u + P[b * 3] * w + P[c * 3] * t, P[a * 3 + 1] * u + P[b * 3 + 1] * w + P[c * 3 + 1] * t, P[a * 3 + 2] * u + P[b * 3 + 2] * w + P[c * 3 + 2] * t); } }
+    return S;
+  };
+  const CHEST0 = V().setFromMatrixPosition(BD.REST.chest), HIPS0 = V().setFromMatrixPosition(BD.REST.hips);
+  const softOf = (girl, capsOf, lite) => { // everything soft on one person
   const CH = girl.chains.map(c => { const n = c.nodes.length, N = c.nodes.map(p => V(...p)); const hs = c.kind === 'hair' || c.kind === 'tail' || c.kind === 'ears' ? K.HS : 1; return Object.assign({}, c, KIND[c.kind], { hs, pad: KIND[c.kind].pad * hs, n, N, R: N.map(() => V()), R1: N.map(() => V()), P: N.map(() => V()), Q: N.map(() => V()), len: N.map((p, i) => i ? p.distanceTo(N[i - 1]) : 0), dir: N.map((p, i) => i ? p.clone().sub(N[i - 1]).normalize() : V()), B: c.names.map(b => girl.B[b]), PB: girl.B[c.parent], on: 0, ph: rnd(0, 6) }); });
   const RING = CH.filter(c => c.kind === 'kilt'), LAP = { L: { a: V(), b: V(), d: V(), up: 0 }, R: { a: V(), b: V(), d: V(), up: 0 }, d: V() }, LOCKS = CH.filter(c => c.kind === 'hair'), q0 = new Quaternion(), q1 = new Quaternion(), iq = new Quaternion(), t0 = V(), t1 = V(), t2 = V(), o = V(), ax = V(), DOWN = V(0, -1, 0), sc = V(), po = V();
+  // everything she wears now, put together
+  const SH = { rev: -1, b: new Float32Array(NX * NY), f: new Float32Array(NX * NY), a: new Float32Array(SB) }, CP = CH.find(c => c.kind === 'cape'), MC = girl.B.chest, MH = girl.B.hips, lp = V(), wp = V();
+  const dress = () => { if (SH.rev === girl.rev) return; SH.rev = girl.rev; SH.b.fill(0); SH.f.fill(0); SH.a.fill(0); ['body', 'under', 'top', 'bottom', 'dress', 'jacket', 'back', 'neck'].forEach(k => { const q = girl.parts[k]; if (!q) return; const s = shellOf(q.geo); for (let i = 0; i < SH.b.length; i++) { if (s.b[i] > SH.b[i]) SH.b[i] = s.b[i]; if (s.f[i] > SH.f[i]) SH.f[i] = s.f[i]; } if (k !== 'body') for (let i = 0; i < SB; i++) if (s.a[i] > SH.a[i]) SH.a[i] = s.a[i]; }); capsOf().forEach(q => { if (q.n === 'arm') q.sl = q.b === girl.B.foreL || q.b === girl.B.foreR ? .185 : 0; }); };
+  const thick = s => { const k = clamp((s + .05) / .065, 0, SB - 1.001), i = Math.floor(k); return Math.max(0, lerp(SH.a[i], SH.a[i + 1], k - i)); };
+  const deep = (A, x, y) => { const u = clamp(x / CX + 8, 1, NX - 2.001), v = clamp((y - Y0) / CX, 0, NY - 1.001), i = Math.floor(u), j = Math.floor(v), f = u - i, g = v - j, at = (a, b2) => { const n = b2 * NX + a; return Math.max(A[n], A[n - 1] * .92, A[n + 1] * .92); }; return lerp(lerp(at(i, j), at(i + 1, j), f), lerp(at(i, j + 1), at(i + 1, j + 1), f), g); };
+  // hair lies on top of whatever she wears: a collar, a cape, wings, a sack, puffed sleeves
+  const over = c => { for (let i = 1; i < c.used; i++) { const p = c.P[i]; lp.copy(p); MC.worldToLocal(lp); lp.add(CHEST0); let M = MC, O = CHEST0; if (lp.y < .78) { lp.copy(p); MH.worldToLocal(lp); lp.add(HIPS0); M = MH; O = HIPS0; } let z = lp.z; if (lp.y > .58 && lp.y < 1.16 && Math.abs(lp.x) < .34) { const front = c.az != null && cos(c.az) > .2, d = deep(front ? SH.f : SH.b, lp.x, lp.y); if (d > .012) { const need = d + c.pad * .9; if (front ? z < need : z > -need) z = front ? need : -need; } }
+      if (CP.on && z < .02) { for (let k = 0; k < 3; k++) { const a = CP.P[k], b = CP.P[k + 1]; if (p.y > a.y && k || p.y < b.y && k < 2) continue; const t = clamp((a.y - p.y) / ((a.y - b.y) || 1)); wp.lerpVectors(a, b, t); M.worldToLocal(wp); wp.add(O); const need = wp.z - .034 + Math.pow(lp.x - wp.x, 2) * 2.2; if (z > need) z = need; break; } }
+      if (z === lp.z) continue; wp.copy(p); lp.z = z; lp.sub(O); M.localToWorld(lp); const a = c.P[i - 1], L = c.len[i] * girl.group.scale.x * c.hs; lp.sub(a).normalize(); p.copy(a).addScaledVector(lp, L); c.Q[i].add(p).sub(wp); } };
   const live = c => { const s = girl.soft || {}; return c.kind === 'kilt' ? !!s.kilt : !!s[c.kind]; };
   const nodesUsed = c => { if (c.kind !== 'kilt') return c.n; const y = girl.soft.kilt.y; return y > .52 ? 2 : y > .33 ? 3 : 4; }; // a short skirt needs fewer
   let T = 0, lapUp = 0, tuck = 0, wideL = 0; CH.forEach(c => { let s = 0; c.arc = c.len.map(l => s += l); });
@@ -24,15 +45,15 @@
   // push one point out of her arms, legs and body
   const hit = (c, i, p, caps, up) => {
     const kilt = c.kind === 'kilt', off = kilt ? clamp((girl.world.KILT[i][1]) - (girl.soft.kilt.r[i - 1] || .3), -.30, .06) : 0;
-    for (let j = 0; j < caps.length; j++) { const q = caps[j]; if (!c.hit[q.n]) continue; const ax0 = q.a.x, ay = q.a.y, az = q.a.z, bx = q.c.x - ax0, by = q.c.y - ay, bz = q.c.z - az, L = bx * bx + by * by + bz * bz, t = L ? clamp(((p.x - ax0) * bx + (p.y - ay) * by + (p.z - az) * bz) / L) : 0; let dx = p.x - ax0 - bx * t, dy = p.y - ay - by * t, dz = p.z - az - bz * t, d = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1e-4, r = Math.max(.012, q.r + c.pad + (kilt && girl.wide ? .022 : 0) + (q.n === 'leg' ? off : off * .5));
+    for (let j = 0; j < caps.length; j++) { const q = caps[j]; if (!c.hit[q.n]) continue; const ax0 = q.a.x, ay = q.a.y, az = q.a.z, bx = q.c.x - ax0, by = q.c.y - ay, bz = q.c.z - az, L = bx * bx + by * by + bz * bz, t = L ? clamp(((p.x - ax0) * bx + (p.y - ay) * by + (p.z - az) * bz) / L) : 0; let dx = p.x - ax0 - bx * t, dy = p.y - ay - by * t, dz = p.z - az - bz * t, d = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1e-4, r = Math.max(.012, q.r + (q.n === 'head' ? -.004 : c.pad) + (c.kind === 'hair' && q.sl != null ? thick(q.sl + t * .175) : 0) + (kilt && girl.wide ? .022 : 0) + (q.n === 'leg' ? off : off * .5));
       if (d >= r) continue; if (!kilt && q.n !== 'body' && q.n !== 'head' && q.n !== 'bag') r = Math.min(r, d + .035); dx /= d; dy /= d; dz /= d;
       if (kilt && dx * o.x + dy * (o.y + .6) + dz * o.z < 0) { // it is on the wrong side of her leg: out over the top, never through
         ax.set(bx, by, bz).normalize(); t2.set(o.x, o.y + .6, o.z); t2.addScaledVector(ax, -t2.dot(ax)).normalize(); dx = t2.x; dy = t2.y; dz = t2.z; }
       p.x = ax0 + bx * t + dx * r; p.y = ay + by * t + dy * r; p.z = az + bz * t + dz * r; }
   };
   function chains(dt) {
-    tuck = damp(tuck, G.riding && G.riding() ? 1 : 0, 8, dt); // on the swing and the slide her skirt is tucked round her legs
-    wideL = damp(wideL, G.lapWide && G.lapWide() ? 1 : 0, 7, dt); laps(); const caps = G.capsules(), scale = girl.group.scale.x, n = Math.max(1, Math.min(6, Math.ceil(dt / .0085))), h = dt / n; T += dt;
+    dress(); tuck = damp(tuck, !lite && G.riding && G.riding() ? 1 : 0, 8, dt); // on the swing and the slide her skirt is tucked round her legs
+    wideL = damp(wideL, !lite && G.lapWide && G.lapWide() ? 1 : 0, 7, dt); laps(); const caps = capsOf(), scale = girl.group.scale.x, n = Math.max(1, Math.min(lite ? 3 : 6, Math.ceil(dt / (lite ? .0125 : .0085)))), h = dt / n; T += dt;
     CH.forEach(c => { const on = live(c); if (!on) { if (c.on) { c.on = 0; c.B.forEach(b => b.quaternion.identity()); } return; } c.used = nodesUsed(c); c.N.forEach((p, i) => { c.R1[i].copy(c.R[i]); c.R[i].copy(p).applyMatrix4(c.PB.matrixWorld); }); if (!c.on || c.R[0].distanceToSquared(c.R1[0]) > .12 || scale < .9) { c.on = 1; c.R.forEach((p, i) => { c.P[i].copy(p); c.Q[i].copy(p); c.R1[i].copy(p); }); } });
     if (scale < .9 || !dt) return;
     for (let s = 1; s <= n; s++) { const f = s / n; CH.forEach(c => {
@@ -46,11 +67,14 @@
         if (c.hit && !(c.kind === 'kilt' && tuck > .5)) hit(c, i, p, caps, up); if (c.kind === 'cape') { const e = girl.B.hips.matrixWorld.elements, kl = girl.soft.kilt, hy = p.y - e[13] + .62, rr = !kl || hy < kl.y ? .15 : hy > .70 ? .14 : hy > .54 ? lerp(kl.r[0], .14, (hy - .54) / .16) : hy > .36 ? lerp(kl.r[1], kl.r[0], (hy - .36) / .18) : lerp(kl.r[2], kl.r[1], clamp((hy - .14) / .22)), dx = p.x - e[12], dz = p.z - e[14], bx = -e[8], bz = -e[10], out = dx * bx + dz * bz, need = rr + .075; if (e[5] > .6 && out < need) { p.x += bx * (need - out); p.z += bz * (need - out); } } if (lapUp > .3 && tuck < .5 && cos(c.az) > -.2) { let y = -9; for (const s of SD) { const q = LAP[s], tt = (p.x - q.a.x) * q.d.x + (p.z - q.a.z) * q.d.z, h2 = q.d.x * q.d.x + q.d.z * q.d.z || 1; y = Math.max(y, q.a.y + q.d.y * clamp(tt / h2, 0, q.len)); } y += .082; if (p.y < y) p.y = lerp(p.y, y, clamp((lapUp - .3) * 2.5)); } if (p.y < .03) p.y = .03;
         t1.subVectors(p, a).normalize(); t0.copy(c.R[i]).sub(c.R[i - 1]).normalize(); const co = clamp(t1.dot(t0), -1, 1), lim = (c.kind === 'kilt' && lapUp < .05 && tuck < .1 ? .75 : c.m[i - 1]) + (1 - lean) * .8 + (c.kind === 'hair' || c.kind === 'tail' ? Math.acos(clamp(-t0.y, -1, 1)) * .9 : 0), an = Math.acos(co); if (an > lim) { t2.copy(t1).addScaledVector(t0, -co).normalize(); t1.copy(t0).multiplyScalar(cos(lim)).addScaledVector(t2, sin(lim)); q.lerp(p, .5); } p.copy(a).addScaledVector(t1, L); }
     });
-      if (LOCKS[0].on) for (let i = 1; i < 4; i++) for (let j = 0; j < 7; j++) { const c = LOCKS[j], a = LOCKS[Math.max(0, j - 1)], b = LOCKS[Math.min(6, j + 1)]; t0.set((a.P[i].x - a.R[i].x + b.P[i].x - b.R[i].x) * .5, (a.P[i].y - a.R[i].y + b.P[i].y - b.R[i].y) * .5, (a.P[i].z - a.R[i].z + b.P[i].z - b.R[i].z) * .5).add(c.R[i]); c.P[i].lerp(t0, .14); } // strands next to each other stay together
+      if (LOCKS[0].on) for (let i = 1; i < 6; i++) for (let j = 0; j < 7; j++) { const c = LOCKS[j], a = LOCKS[Math.max(0, j - 1)], b = LOCKS[Math.min(6, j + 1)]; t0.set((a.P[i].x - a.R[i].x + b.P[i].x - b.R[i].x) * .5, (a.P[i].y - a.R[i].y + b.P[i].y - b.R[i].y) * .5, (a.P[i].z - a.R[i].z + b.P[i].z - b.R[i].z) * .5).add(c.R[i]); c.P[i].lerp(t0, .12 + i * .03); } // strands next to each other stay together
+      if (LOCKS[0].on) LOCKS.forEach(over); const TL = CH[CH.length - 1]; if (TL.on) over(TL);
       if (RING[0].on) for (let i = 1; i < RING[0].used; i++) for (let j = 0; j < 8; j++) { const a = RING[(j + 7) % 8], b = RING[(j + 1) % 8], c = RING[j]; t0.set((a.P[i].x - a.R[i].x + b.P[i].x - b.R[i].x) * .5, (a.P[i].y - a.R[i].y + b.P[i].y - b.R[i].y) * .5, (a.P[i].z - a.R[i].z + b.P[i].z - b.R[i].z) * .5).add(c.R[i]); c.P[i].lerp(t0, .10); } // the cloth between two folds pulls on both
     }
     CH.forEach(c => { if (!c.on) return; c.PB.matrixWorld.decompose(po, q0, sc); for (let i = 1; i < c.n; i++) { const b = c.B[i - 1]; if (i < c.used) { t0.subVectors(c.P[i], c.P[i - 1]).normalize().applyQuaternion(iq.copy(q0).invert()); b.quaternion.setFromUnitVectors(c.dir[i], t0); q0.multiply(b.quaternion); } else { b.quaternion.identity(); } } });
   }
+  return { chains, CH, SH }; };
+  const q0 = new Quaternion(), q1 = new Quaternion(), iq = new Quaternion(), t2 = V(), ax = V(), mineS = softOf(girl, G.capsules), CH = mineS.CH, chains = mineS.chains;
   G.strand = i => CH[i];
 
   /* ---------- fingers ---------- */
@@ -140,6 +164,8 @@
     else { life.p = null; girl.leanTo = 0; if (A && A.name === 'hair' && CH[0].on) { const s = A.o.side > 0 ? 'L' : 'R', c = CH[A.o.side > 0 ? 0 : 6], k = smooth(.15, .85, (A.t / A.d) * 1.5 % 1); ik[s] = { at: () => t2.lerpVectors(c.P[0], c.P[1], .2 + k * 1.1).clone().add(V(0, 0, .055)), curl: .28, dir: V(0, .5, .2), palm: V(0, 0, -1).applyAxisAngle(V(0, 1, 0), girl.yaw), max: 1.6, elbow: [1, -.4, .2] }; } }
     if (G.mk && G.mk.ik) Object.assign(ik, G.mk.ik); if (G.frIk) Object.assign(ik, G.frIk); girl.ik = ik;
   };
-  G.soft = dt => { fingers(dt); G.breeze = G.blow || (girl.pos.x > 5 * 8.4 - 4.2 && G.place !== 'salon' && G.place !== 'store' ? 1.1 : .22); chains(dt); };
+  // her friends' hair, skirts and capes move the same way
+  const others = new Map(); const pals = dt => { if (!G.kids) return; G.kids.list.forEach(k => { const b = k.b; let s = others.get(b); if (!s) others.set(b, s = softOf(b, G.capsFor(b), 1)); if (!b.group.visible) return; if (Math.abs(b.group.position.x - G.cam.position.x) > 6) return; b.group.updateMatrixWorld(true); s.chains(dt); }); }; G.softOf = (b, dt) => { let s = others.get(b); if (!s) others.set(b, s = softOf(b, G.capsFor(b), 1)); b.group.updateMatrixWorld(true); s.chains(dt); };
+  G.soft = dt => { fingers(dt); G.breeze = G.blow || (girl.pos.x > 5 * 8.4 - 4.2 && G.place !== 'salon' && G.place !== 'store' ? 1.1 : .22); chains(dt); pals(dt); }; G.softState = b => b ? others.get(b) : mineS;
   G.handShapes = SHAPE; G.hands = hands;
 })();

@@ -13,6 +13,8 @@
     ['chest', [-.055, -.06, -.150], [-.055, .07, -.150], .072, 'bag'], ['chest', [.055, -.06, -.150], [.055, .07, -.150], .072, 'bag'], // her backpack, when she wears one
   ].map(([b, a, c, r, n]) => ({ b: girl.B[b], a0: V(...a), b0: V(...c), r0: b === 'head' ? r * K.HS : r, r: b === 'head' ? r * K.HS : r, n, a: V(), c: V() }));
   let capT = -1, clock = 0; const body = () => { if (capT === clock) return CAPS; capT = clock; CAPS.forEach(q => { if (q.n === 'bag') q.r = girl.bag ? q.r0 : -9; q.a.copy(q.a0).applyMatrix4(q.b.matrixWorld); q.c.copy(q.b0).applyMatrix4(q.b.matrixWorld); }); return CAPS; };
+  // the same round shapes for a friend
+  G.capsFor = b => { const L = CAPS.map(q => { const n = Object.keys(girl.B).find(k => girl.B[k] === q.b); return Object.assign({}, q, { b: b.B[n], a: V(), c: V() }); }); return () => { L.forEach(q => { if (q.n === 'bag') q.r = b.bag ? q.r0 : -9; q.a.copy(q.a0).applyMatrix4(q.b.matrixWorld); q.c.copy(q.b0).applyMatrix4(q.b.matrixWorld); }); return L; }; };
   const nr = V(); let nd = 0; // the way out of the nearest part of her
   const touch = (x, y, z, only) => { let best = 9; for (let i = 0; i < CAPS.length; i++) { const q = CAPS[i]; if (only && !only[q.n]) continue; const ax = q.a.x, ay = q.a.y, az = q.a.z, bx = q.c.x - ax, by = q.c.y - ay, bz = q.c.z - az, L = bx * bx + by * by + bz * bz, t = L ? clamp(((x - ax) * bx + (y - ay) * by + (z - az) * bz) / L) : 0, dx = x - ax - bx * t, dy = y - ay - by * t, dz = z - az - bz * t, d = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1e-4; if (d - q.r < best) { best = d - q.r; nr.set(dx / d, dy / d, dz / d); } } nd = best; return best; };
 

@@ -10,7 +10,8 @@
     const HEM = [0, .12, .24, .36, .48, .6, .72, .84, .93, .965, .985, 1], rows = n => Array.from({ length: n + 1 }, (_, i) => i / n);
     const cuff = (s0, s1, inf, bulge) => v => { const k = clamp(v / .93), s = lerp(s0, s1, k), e = inf + (bulge ? bulge(k) : 0); if (v <= .93) return [s, e]; const e1 = inf + (bulge ? bulge(1) : 0), t = (v - .93) / .07; return [s1 + sin(clamp(t * 2) * PI) * .006, lerp(e1, -.004, t)]; };
     const crisp = (vs, f, color) => { if (typeof color !== 'function') return vs; const out = vs.slice(), a = vs[0], b = vs[vs.length - 1]; let last = null; for (let i = 0; i <= 300; i++) { const v = a + (b - a) * i / 300, c = color(f(0, v), [0, v]); if (last !== null && c !== last) out.push(v - (b - a) / 300, v); last = c; } return [...new Set(out)].sort((x, y) => x - y); };
-    return (M, flags = {}) => {
+    return (M, flags = {}) => { const BIG = flags.puff ? mat(...HC).multiply(new THREE.Matrix4().makeScale(1.27, 1.27, 1.12)).multiply(mat(-HC[0], -HC[1], -HC[2])) : null, big = (bone, m) => BIG && bone === 'head' ? m.premultiply(BIG) : m; // on big round hair everything sits further out
+
       const T = {
         M,
         torso(y0, y1, inf, color = A, { flare = null, scoop = 0, line = 1, side = 0 } = {}) { // scoop: a rounded neckline; side: one shoulder bare
@@ -30,9 +31,9 @@
           M.add(surf(pleats > 9 ? 64 : 54, crisp(vs, f, color), f), color, { w, line, pc: (q, uv) => [uv[0] * N, uv[1] * Math.hypot(y0 - y1, R - wa) / .064] }); return { f, w };
         },
         decal(f, w, u, v, shape, su, sv, color = B, lift) { if (f) M.add(K.decal(f, u, v, shape, su, sv, lift), color, { w, line: 0 }); },
-        at(bone, part, color, m, line = 1, pc = null) { M.add(part, color, { m: REST[bone].clone().multiply(m || mat()), w: only(bone), line, pc }); },
+        at(bone, part, color, m, line = 1, pc = null) { M.add(part, color, { m: big(bone, REST[bone].clone().multiply(m || mat())), w: only(bone), line, pc }); },
         chest(part, color, m, line = 1) { M.add(part, color, { m, w: wTorso, line }); },
-        head(part, color, m, line = 1) { M.add(part, color, { m: mat(...HC).multiply(m || mat()), w: only('head'), line, pc: part.around ? (q, uv) => [uv[0] * part.around, (q[1] + .45 - Math.hypot(q[0], q[2])) / .085] : null }); },
+        head(part, color, m, line = 1) { M.add(part, color, { m: big('head', mat(...HC).multiply(m || mat())), w: only('head'), line, pc: part.around ? (q, uv) => [uv[0] * part.around, (q[1] + .45 - Math.hypot(q[0], q[2])) / .085] : null }); },
         band(y, inf, r, color = B, r2 = .009) { const [a, b] = TORSO(y); T.chest(ring(1, [r, r2], { sx: a + inf, sz: b + inf, y, m: 30 }), color); },
         // a ruffle standing off the body all the way round
         frill(y, inf, out, drop, n = 14, color = B, amp = .10, scal = .014) { const [a, b] = TORSO(y), f = (u, i) => { const t = u * TAU, k = [0, .5, 1, 1, .4][i], d = [0, 0, 0, -.006, -.010][i], wv = 1 + amp * k * cos(t * n), r = inf + out * Math.sqrt(k); return [(a + r) * wv * sin(t), y - drop * k - scal * k * (.5 - .5 * cos(t * n)) + d, (b + r) * wv * cos(t)]; }; M.add(surf(n * 5, [0, 1, 2, 3, 4], f), color, { w: wTorso, pc: (q, uv) => [uv[0] * 14, q[1] / .062] }); },
@@ -250,4 +251,5 @@
     hibiscus(T) { const m = on(.78, .92, 1.05); for (let i = 0; i < 5; i++) { const a = i / 5 * TAU; T.head(ball(.056, .062, .014, 10), A, m.clone().multiply(mat(sin(a) * .062, cos(a) * .062, .006, .25 * cos(a), -.25 * sin(a), -a))); } T.head(ball(.024, .024, .018, 9), B, m.clone().multiply(mat(0, 0, .014))); T.head(tube([[0, 0, .01], [.02, .03, .07]], .007, { n: 6, m: 4 }), G, m); T.head(ball(.012, .012, .012, 7), G, m.clone().multiply(mat(.02, .03, .074))); },
     scrunchie(T) { [-1, 1].forEach(d => T.head(surf(40, 10, (u, v) => { const t = u * TAU, s = v * TAU, r = .030 * (1 + .22 * cos(t * 11)); return [(.062 + r * cos(s)) * sin(t), r * sin(s), (.062 + r * cos(s)) * cos(t)]; }), A, on(d * 1.35, 1.05, 1.03).multiply(mat(0, 0, .01, PI / 2)))); },
   };
+  K.TC = { A, B, P, A2, B2, G, W, HX, HY, HZ, around, dome, brim, TILT, on, arc, held, cord, chain, beads, lens, lensM, arms, shapeLens, wing, bodice, pants, tuck, HEAD: mat(0, .36, 0), w0: () => W0 }; // for gala.js
 })();
