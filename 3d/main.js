@@ -56,7 +56,7 @@
     if (Array.isArray(save.layout) && save.layout.length === 6) { save.layout.splice(HO.KIDS, 0, cp(HO.START[HO.KIDS])); const room = (i, id, lo, hi, zs) => { const it = save.layout[i].items = save.layout[i].items || [], q = cp(HO.START[i].items.find(k => k.id === id)), f = K.FURN[id], free = (x, z) => !it.some(o => { const g = K.FURN[o.id]; return g && g.mount === 'floor' && !(o.y > .1) && Math.abs(o.x - x) < (g.w * (o.s || 1) + f.w) / 2 + .05 && Math.abs(o.z - z) < (g.d * (o.s || 1) + f.d) / 2 + .05; }); for (const z of [q.z, ...zs]) for (let k = 0; k < 60; k++) { const x = q.x + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * .16; if (x > lo && x < hi && free(x, z)) { q.x = +x.toFixed(2); q.z = z; it.push(q); return; } } }; room(HO.KITCHEN, 'petbowls', -3.2, 3.5, [.5, .9]); room(HO.GARDEN, 'kennel', -3, 4.4, [.2, .6, -1.5]); }
     if (save.x > G0) save.x += HO.w; for (const k in save.toys || {}) mv(save.toys[k]); for (const k in save.pets || {}) mv(save.pets[k]); }
   if (!Array.isArray(save.layout) || save.layout.length !== HO.rooms) save.layout = JSON.parse(JSON.stringify(HO.START)); save.layout.forEach((r, i) => { r.items = (r.items || []).filter(q => K.FURN[q.id]); if (!HO.FLOORS[r.floor]) r.floor = HO.START[i].floor; if (!HO.PAPERS[r.paper]) r.paper = HO.START[i].paper; });
-  save.look = L; save.at = PEOPLE[who].at; save.people = PEOPLE; save.who = who; let keepT = 0; const keep = G.keep = () => { clearTimeout(keepT); keepT = setTimeout(() => { try { save.sound = Snd.on; Object.assign(PEOPLE[who], { look: L, at: save.at, sep: save.sep }); localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) { } }, 250); };
+  save.look = L; save.at = PEOPLE[who].at; save.people = PEOPLE; save.who = who; let keepT = 0; const keep = G.keep = now => { clearTimeout(keepT); keepT = setTimeout(() => { try { save.sound = Snd.on; Object.assign(PEOPLE[who], { look: L, at: save.at, sep: save.sep }); localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) { } }, now === 1 ? 0 : 250); };
   girl.apply(0); if (save.x == null || !isFinite(save.x)) save.x = HO.BED * HO.w; girl.pos.set(clamp(+save.x, -3, (HO.rooms - 1) * HO.w), 0, .8); girl.yaw = girl.turn = 0; scene.add(girl.group);
 
   /* ---------- sparkles, bubbles, drops, steam ---------- */
@@ -76,7 +76,7 @@
 
   /* ---------- camera: goes where you swipe and stays there. An activity or a drawer can ask for a close-up ---------- */
   let X0 = -3.75, X1 = (HO.rooms - 1) * HO.w + 3.75; const HOME = [X0, X1]; G.area = (a, b) => { X0 = a == null ? HOME[0] : a; X1 = b == null ? HOME[1] : b; }; G.base = null; // where she can go; what she wears underneath an activity (at the beach: her swimsuit)
-  let W = 1, H = 1, dpr = Math.min(devicePixelRatio || 1, 2), dist = 7.2, zoom = 1, camX = girl.pos.x, camV = 0, hold = 0, follow = false, drawerH = 0; const D = { d: 7.2 }, TAN = Math.tan(19 * PI / 180), VW = { f: 0, v: [0, 0, 0, 0, 0, 0, 0], on: null, x: 0, y: 1, z: 0, d: 5, el: 0, az: 0 };
+  let W = 1, H = 1, dpr = Math.min(devicePixelRatio || 1, 2), dist = 7.2, camX = girl.pos.x, camV = 0, hold = 0, follow = false, drawerH = 0; const D = { d: 7.2 }, TAN = Math.tan(19 * PI / 180), VW = { f: 0, v: [0, 0, 0, 0, 0, 0, 0], on: null, x: 0, y: 1, z: 0, d: 5, el: 0, az: 0 };
   const halfW = z => TAN * (D.d - (z - .6)) * cam.aspect, lim = x => { const m = Math.min(2.4, halfW(.6) * .72); return clamp(x, X0 + m, X1 - m + 1.2); };
   const size = () => { W = canvas.clientWidth || innerWidth; H = canvas.clientHeight || innerHeight; gl.setPixelRatio(dpr); gl.setSize(W, H, false); cam.aspect = W / H; dist = lerp(8.4, 7.3, clamp((cam.aspect - .5) / .7)); cam.updateProjectionMatrix(); pm.uniforms.uH.value = H * dpr; if (G.onsize) G.onsize(); if (G.hand && open) { fitTabs(); measure(); if (open !== 'deco') focusOn(); } };
   // a tablet that was turned, or a game that comes back from the background, may report its old shape at first: so the picture is measured again and again, and always fits the screen
@@ -94,7 +94,7 @@
     if (follow && mode !== 'pan') { const hw = halfW(girl.pos.z), m = Math.max(.12, Math.min(hw - .95, hw * .5)), dx = girl.pos.x - camX; if (Math.abs(dx) > m) camX = damp(camX, girl.pos.x - Math.sign(dx) * m, 5, dt); }
     camX = lim(camX); const v = VW.on; VW.f = K.glide(VW.f, VW.v, 0, v ? 1 : 0, 8, dt); const cut = VW.cut; if (cut) { VW.cut = 0; VW.f = v ? 1 : 0; VW.v.fill(0); }  if (!v && VW.f < .002) VW.f = VW.v[0] = 0;
     if (v) { const top = Math.min(v.top, H * .14), pad = v.pad || (v.drawer ? drawerH : 0), fh = (H - pad - top) / H, d = Math.max(v.h / 2 / TAN / fh, v.w / 2 / TAN / cam.aspect, .55) * (act ? 1.1 : 1), py = (pad - top) / H * TAN * d, k = VW.f < .02 || cut, to = [v.x, v.z, v.el, v.az, v.y - py, d]; ['x', 'z', 'el', 'az', 'y', 'd'].forEach((n, i) => { if (k) { VW[n] = to[i]; VW.v[i + 1] = 0; } else VW[n] = K.glide(VW[n], VW.v, i + 1, to[i], 8, dt); }); if (v.free) camX = damp(camX, lim(girl.pos.x), 3, dt); }
-    const base = dist * zoom, by = lerp(1.38, 1.14, clamp(base / 5.4)) + Math.max(0, base - 5.4) * .11, f = VW.f; D.d = lerp(base, VW.d, f); const sea = G.away ? 1 : 0, x = lerp(camX, VW.x, f), y = lerp(by + sea * .10, VW.y, f), z = lerp(.6, VW.z, f), el = lerp(sea ? .17 : .08, VW.el, f), az = VW.az * f;
+    const base = dist, by = lerp(1.38, 1.14, clamp(base / 5.4)) + Math.max(0, base - 5.4) * .11, f = VW.f; D.d = lerp(base, VW.d, f); const sea = G.away ? 1 : 0, x = lerp(camX, VW.x, f), y = lerp(by + sea * .10, VW.y, f), z = lerp(.6, VW.z, f), el = lerp(sea ? .17 : .08, VW.el, f), az = VW.az * f;
     cam.position.set(x + Math.sin(az) * Math.cos(el) * D.d, y + Math.sin(el) * D.d, z + Math.cos(az) * Math.cos(el) * D.d); cam.lookAt(x, y, z); cam.updateMatrixWorld(); G.camAt = x;
     const sx = Math.round(x / .5) * .5; sun.target.position.x = sx; sun.position.x = sx - 2.4; sun.target.updateMatrixWorld();
   }
@@ -113,7 +113,7 @@
   const boxOf = o => { const b = new THREE.Box3(), q = new THREE.Box3(); o.updateWorldMatrix(true, true); o.traverse(m => { if (m.isMesh && m.geometry && m.visible) { if (!m.geometry.boundingBox) m.geometry.computeBoundingBox(); b.union(q.copy(m.geometry.boundingBox).applyMatrix4(m.matrixWorld)); } }); return b; };
   const ents = []; // everything in the house that can be touched: furniture and built-in things
   const nearRooms = () => HO.R.filter(R => R && R.g.visible);
-  function thingAt(x, y, furnOnly) { const r = aim(x, y); let b = null, bd = 1e9; nearRooms().forEach(R => { R.items.forEach(e => { if (e.held) return; if (!e.box || e.dirty) { e.box = boxOf(e.h); e.dirty = 0; } const rug = e.f.mount === 'rug' ? 3 : 0; if (r.intersectBox(e.box, tmp)) { const d = tmp.distanceTo(cam.position) + rug; if (d < bd) { bd = d; b = e; } } }); if (!furnOnly) for (const k in R.fix) { const o = R.fix[k]; if (!o.box) o.box = boxOf(o); if (k === 'towelrail') continue; if (r.intersectBox(o.box, tmp)) { const d = tmp.distanceTo(cam.position) - (/toaster|blender|food/.test(k) ? 1 : 0); if (d < bd) { bd = d; b = { fix: k, h: o, R, at: tmp.clone(), box: o.box }; } } } }); return b; }
+  function thingAt(x, y, furnOnly) { const r = aim(x, y); let b = null, bd = 1e9; nearRooms().forEach(R => { R.items.forEach(e => { if (e.held) return; if (!e.box || e.dirty) { e.box = boxOf(e.h); e.dirty = 0; } const rug = e.f.mount === 'rug' ? 3 : 0; if (r.intersectBox(e.box, tmp)) { const d = tmp.distanceTo(cam.position) + rug; if (d < bd) { bd = d; b = e; } } }); if (!furnOnly) for (const k in R.fix) { const o = R.fix[k]; if (!o.box) o.box = boxOf(o); if (k === 'towelrail') continue; if (r.intersectBox(o.box, tmp)) { const d = tmp.distanceTo(cam.position) - (k === 'seasign' ? 2 : /toaster|blender|food/.test(k) ? 1 : 0); if (d < bd) { bd = d; b = { fix: k, h: o, R, at: tmp.clone(), box: o.box }; } } } }); return b; }
 
   /* ---------- toys and pets: they can be picked up, thrown and given to her ---------- */
   const TOYS = G.toys = [['teddy', HO.w + 1.95, .35], ['book', HO.w - 1.0, .3], ['cat', 2 * HO.w - 3.1, .5], ['duck', 2.3, .5], ['unicorn', 4 * HO.w - 2.4, .55], ['ball', 4 * HO.w + 2.4, .7], ['dogball', 2 * HO.w - .2, .95], ['puppy', 5 * HO.w + 1.35, .55], ['bunny', 5 * HO.w - 3.4, .75]].map(([id, x, z]) => { const T = K.TOY[id], p = (save.toys || {})[id], o = T.make(); const t = Object.assign({}, T, { id, obj: o, pos: V(p ? clamp(p[0], X0 + .2, X1) : x, T.r, p ? clamp(p[1], .1, 1.5) : z), v: V(), yaw: rnd(-.4, .4) }); if (T.flat) t.r = .03; o.position.copy(t.pos); scene.add(o); return t; });
@@ -313,10 +313,10 @@
   const handPos = e => { planeZ.constant = -carry.z; const p = aim(e.clientX, e.clientY - lift(e)).intersectPlane(planeZ, V()); if (p) carry.to.set(clamp(p.x, X0, X1), clamp(p.y, carry.t.r, 2.8), carry.z); };
   const overGirl = () => { const c = scr(carry.t.obj.position); return part(c.x, c.y) || part(c.x, c.y + 16); };
   canvas.addEventListener('pointerdown', e => {
-    Snd.init(); idle = 0; canvas.setPointerCapture && canvas.setPointerCapture(e.pointerId); if (act) { act.down(e); return; } P.map.set(e.pointerId, e);
+    Snd.init(); idle = 0; canvas.setPointerCapture && canvas.setPointerCapture(e.pointerId); if (act) { act.down(e); return; } if (e.isPrimary && P.map.size) { if (carry) letGo(); if (lf) putGirl(); P.map.clear(); P.a = null; mode = null; } P.map.set(e.pointerId, e);
     if (P.map.size === 2 && open === 'bag') { bagPinch(true); P.a = null; return; }
-    if (P.map.size === 2) { if (carry) letGo(); if (lf) { mode = null; P.a = null; putGirl(); return; } mode = 'pinch'; const [a, b] = [...P.map.values()]; P.pinch = { d: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY), z: zoom }; P.a = null; return; }
-    if (P.map.size > 1) return; const x = e.clientX, y = e.clientY; P.a = { x, y, lx: x, ly: y, t: now, still: now, moved: 0, id: e.pointerId, part: null, vx: 0 }; camV = 0; hold = 0; mode = 'press';
+    if (P.map.size > 1) { if (P.a) { P.map.delete(e.pointerId); return; } P.map.clear(); P.map.set(e.pointerId, e); } // the view keeps its size: a second finger does nothing
+    const x = e.clientX, y = e.clientY; P.a = { x, y, lx: x, ly: y, t: now, still: now, moved: 0, id: e.pointerId, part: null, vx: 0 }; camV = 0; hold = 0; mode = 'press';
     if (deco) { P.a.furn = thingAt(x, y, true); return; }
     if (open === 'bag') { bagDown(P.a, x, y); return; }
     spinV = 0; if (open === 'wardrobe') { P.a.part = part(x, y); P.a.place = K.closetAt(closet(), aim(x, y)); return; }
@@ -326,7 +326,6 @@
   canvas.addEventListener('pointermove', e => {
     if (act) { point(e); act.move(e); return; } if (mode === 'paint') { idle = 0; if (P.a && P.a.id === e.pointerId) G.mk.move(e); return; } if (P.map.has(e.pointerId)) P.map.set(e.pointerId, e); else { point(e); return; } point(e);
     if (mode === 'bpinch') return bagPinch();
-    if (mode === 'pinch' && P.pinch) { const [a, b] = [...P.map.values()]; if (b) zoom = clamp(P.pinch.z * P.pinch.d / Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY), .45, 1.12); return; }
     const a = P.a; if (!a || a.id !== e.pointerId) return; const dx = e.clientX - a.lx, dy = e.clientY - a.ly; a.lx = e.clientX; a.ly = e.clientY; a.moved = Math.max(a.moved, Math.hypot(e.clientX - a.x, e.clientY - a.y));
     if (mode === 'press' && a.moved > 9) {
       if (open === 'bag') { mode = a.bst ? 'bst' : 'spin'; if (a.bst) { bagT.moved = 1; Snd.pop(); } }
@@ -347,7 +346,7 @@
   });
   function letGo() { const c = carry; carry = null; if (!c) return; const t = c.t; t.pos.copy(t.obj.position); if (c.kid) { G.friend.give(c.kid, t); return; } if (c.over) { give(t); return; } t.v.copy(c.v).multiplyScalar(.6).clampLength(0, 4); t.v.z = .25; t.land = true; later(1.2, keepToys); }
   const up = e => {
-    if (act) { act.up(e); return; } P.map.delete(e.pointerId); if (mode === 'pinch' || mode === 'bpinch') { if (!P.map.size) { if (mode === 'bpinch') keep(); mode = null; } return; } const a = P.a; if (!a || a.id !== e.pointerId) return; P.a = null; const m = mode; mode = null; hold = 0; if (m === 'paint') return G.mk.up();
+    if (act) { act.up(e); return; } P.map.delete(e.pointerId); if (mode === 'bpinch') { if (!P.map.size) { keep(); mode = null; } return; } const a = P.a; if (!a || a.id !== e.pointerId) return; P.a = null; const m = mode; mode = null; hold = 0; if (m === 'paint') return G.mk.up();
     if (m === 'turn') { spinV = now - (a.lm || 0) < .09 ? clamp(a.vx * .6, -6, 6) : 0; return; } if (m === 'spin') return; if (m === 'bst') return bagDrop(a); if (m === 'press' && open === 'bag') { if (e.type !== 'pointercancel') bagTap(a); return; }
     if (m === 'lift') return putGirl(); if (m === 'carry') return letGo(); if (m === 'stick') return dropStick(a.stick); if (m === 'furn') { a.furn.held = false; putDown(a.furn); return; } if (m === 'pan') { camV = now - (a.lm || 0) < .09 ? clamp(a.vx * .5, -5, 5) : 0; return; } if (m !== 'press' || e.type === 'pointercancel') return;
     if (deco) { select(a.furn || null); Snd.tap(); return; } if (open === 'vanity') { if (a.part) touch(a.part === 'nose' ? 'nose' : 'head'); return; } if (open === 'wardrobe') { if (a.part) touch(a.part); else if (a.place) openPlace(a.place); return; }
@@ -457,6 +456,7 @@
       if (k === 'bag') { open = 'bag'; bagStart(); } else if (open === 'bag') { open = id; bagEnd(); if (girl.bag) { burst(bone('chest', 0, .05, -.1), 8, .8); Snd.sparkle(); } }
     }
     if (id === 'vanity' && k !== 'hair' && k !== 'hairColor') { girl.turn = 0; spinV = 0; } tabI = i; bare(id === 'vanity' && k === 'nail'); row.textContent = ''; if (io) io.disconnect(); dropShots(); lit(tabs, i);
+    if (id === 'wardrobe' && k !== 'bag') { const b = document.createElement('button'); b.className = 'dot none'; b.k = 'off'; b.v = k; b.innerHTML = svg('x', 26, 3); b.setAttribute('aria-label', 'take off'); b.onclick = () => { idle = 0; Snd.init(); takeOff(k); }; b.classList.toggle('on', isOff(k)); row.append(b); }
     all.forEach((v, j) => tile(row, k, v, j, all.length, k === 'furn' ? 'f-' + T.ic : id === 'wardrobe' && k !== 'bag' ? k : null));
     if (k === 'stick') { const b = document.createElement('button'); b.className = 'dot none'; b.innerHTML = svg('bin', 26); b.setAttribute('aria-label', 'remove stickers'); b.onclick = () => { L.makeup.stickers = []; girl.apply(); keep(); Snd.whoosh(); }; row.prepend(b); }
     toOn(row); deckOn();
@@ -470,6 +470,16 @@
   function focusOn() { if (!open || open === 'deco') { if (!open) G.unlook(); return; } const T = open === 'bag' ? MENU.bag[bagI] : MENU[open][tabI]; if (open === 'vanity' && T.k === 'nail') { VW.foc = FOC.hand; girl.pose1 = 'hand'; return G.mk.hand(); } if (G.mk && !G.mk.on) G.mk.ik = null; let f = FOC[T.foc || 'full']; VW.foc = f; if (open === 'wardrobe') { const wide = W > (H - drawerH) * 1.15; f = [f[0] + (wide ? .30 : -.27), f[1], f[2], Math.max(f[3], wide ? 0 : 1.30), f[4]]; VW.foc = f; } G.look(girl.pos.x + f[0], f[1], girl.pos.z + f[2], f[3], f[4], { drawer: 1, free: 1, el: .05 }); girl.pose1 = T.foc; }
   let reactT = 0;
   const react = k => { if (now - reactT < .9 || (girl.busy && girl.act.t < .5)) return; reactT = now; if (/shoes|socks|bottom/.test(k)) girl.do('kickup', 1000); else if (/hat|hairacc|hair|hairColor/.test(k)) girl.do('pat', 1000); else if (/lips|blush|shadow|lash|eyes|skin|stick|eyewear/.test(k)) girl.do('wink', 900); else if (k === 'nail') { if (open !== 'vanity') girl.do('nails', 1500); } else girl.do(pick(['curl', 'sway', 'proud']), 1100); };
+  // nobody is ever without clothes: under a dress or a swimsuit are the clothes from before, under a top or trousers the plain ones
+  const PRE = save.pre = save.pre && typeof save.pre === 'object' ? save.pre : {}, isSwim = o => /^swim_/.test(o.dress || ''), plain = () => Object.assign({ top: 'top_tee_0', bottom: 'bottom_skater_0' }, (({ top, bottom } = {}) => top && bottom ? { top, bottom } : {})(K.PEOPLE[who].outfit)), before = () => { const q = save.sep || {}, p = plain(); return { top: okId(q.top) ? q.top : p.top, bottom: okId(q.bottom) ? q.bottom : p.bottom }; };
+  const isOff = k => { const o = L.outfit, p = plain(); return k === 'dress' ? !o.dress || isSwim(o) : k === 'swim' ? !isSwim(o) : k === 'top' || k === 'bottom' ? !o.dress && o[k] === p[k] : !o[k]; };
+  function takeOff(k) {
+    const o = L.outfit; if (isOff(k)) { Snd.tap(); react(k); return; }
+    if (k === 'swim') { const p = PRE[who] || {}, n = {}; for (const c in p) if (okId(p[c])) n[c] = p[c]; delete PRE[who]; delete o.dress; if (n.dress || n.top && n.bottom) for (const c in n) { if (!o[c]) o[c] = n[c]; } else Object.assign(o, before()); }
+    else if (k === 'dress') { delete o.dress; Object.assign(o, before()); } else if (k === 'top' || k === 'bottom') { if (o.dress) { delete o.dress; Object.assign(o, before()); } o[k] = plain()[k]; } else delete o[k];
+    girl.apply(); keep(); remark(); Snd.whoosh(); Snd.tone(620, .08, 'sine', .07, 0, .8); react(k);
+  }
+  const remark = () => [...row.children].forEach(c => { if (c.k === 'off') c.classList.toggle('on', isOff(c.v)); else if (c.k) c.classList.toggle('on', isOn(c.k, c.v)); });
   // everything changes at once; she notices and smiles
   function wear(k, v, b) {
     if (k.slice(0, 3) === 'bag') return bagWear(k, v);
@@ -478,8 +488,8 @@
     if (k === 'stick') return addStick(v);
     const was = isOn(k, v); if (was && ['hair', 'hairColor', 'skin', 'eyes', 'nail'].includes(k)) { Snd.tap(); react(k); return; }
     if (k === 'hair') L.hair.style = v; else if (k === 'hairColor') L.hair.color = v; else if (k === 'skin' || k === 'eyes' || k === 'nail') L[k] = v; else if (k === 'lips' || k === 'blush' || k === 'shadow') M[k] = was ? null : v; else if (k === 'lash') { if (v === 'liner') M.liner = M.liner ? 0 : 1; else M.lashes = v; }
-    else { const s = slotOf(k); if (was) { if (s === 'dress' || s === 'top' || s === 'bottom') { Snd.tap(); react(k); return; } delete o[s]; } else { o[s] = v; if (s === 'dress') { save.sep = { top: o.top || (save.sep || {}).top, bottom: o.bottom || (save.sep || {}).bottom }; delete o.top; delete o.bottom; if (k === 'swim') { delete o.jacket; } } if (s === 'top' || s === 'bottom') { delete o.dress; const q = save.sep || {}; if (!o.top) o.top = okId(q.top) ? q.top : 'top_tee_0'; if (!o.bottom) o.bottom = okId(q.bottom) ? q.bottom : 'bottom_skater_0'; } if (s === 'hat') delete o.hairacc; if (s === 'hairacc' && o.hat && !/earmuffs/.test(o.hat)) delete o.hat; if (s === 'hand' && held) drop(held); } }
-    girl.apply(); keep(); mark(k); Snd.tone(was ? 620 : 880, .08, 'sine', .08, 0, was ? .8 : 1.4); if (!was) Snd.tone(1320, .14, 'sine', .05, .07); react(k);
+    else { const s = slotOf(k); if (was) return takeOff(k); else { if (k === 'swim') { if (!isSwim(o)) PRE[who] = Object.assign({}, o); ['jacket', 'shoes', 'socks', 'hat', 'back', 'neck'].forEach(c => { delete o[c]; }); } o[s] = v; if (s === 'dress' && (o.top || o.bottom)) { save.sep = { top: o.top || (save.sep || {}).top, bottom: o.bottom || (save.sep || {}).bottom }; delete o.top; delete o.bottom; } if (s === 'top' || s === 'bottom') { delete o.dress; const q = save.sep || {}; if (!o.top) o.top = okId(q.top) ? q.top : 'top_tee_0'; if (!o.bottom) o.bottom = okId(q.bottom) ? q.bottom : 'bottom_skater_0'; } if (s === 'hat') delete o.hairacc; if (s === 'hairacc' && o.hat && !/earmuffs/.test(o.hat)) delete o.hat; if (s === 'hand' && held) drop(held); } }
+    girl.apply(); keep(); remark(); mark(k); Snd.tone(was ? 620 : 880, .08, 'sine', .08, 0, was ? .8 : 1.4); if (!was) Snd.tone(1320, .14, 'sine', .05, .07); react(k);
   }
   const mark = k => [...row.children, ...srow.children].forEach(c => c.k === k && c.classList.toggle('on', isOn(k, c.v)));
   // every tab is always in view: they share the width, over two rows on a narrow screen
@@ -701,20 +711,26 @@
     const o = girl.pos, x = o.x, y = o.y; const gv = q.gv || (q.gv = [0, 0, 0]), om = lerp(11, 22, smooth(0, .5, q.t)); o.x = K.glide(o.x, gv, 0, clamp(p.x + q.gx, X0 + .2, X1), om, dt); o.y = K.glide(o.y, gv, 1, clamp(p.y - q.gy + .24, .20, 2.0), om, dt); o.z = K.glide(o.z, gv, 2, q.z, 11, dt); /* she has weight: she starts to rise, she does not snap to the finger */ q.v.lerp(tmp.set((o.x - x) / dt, (o.y - y) / dt, 0), 1 - Math.exp(-9 * dt)); if ((q.w -= dt) < 0 && q.v.length() > 2.2) { q.w = 1.3; Snd.tone(520, .32, 'sine', .07, 0, 1.6); if (Math.random() < .5) Snd.giggle(); }
   }
   function putGirl() {
-    const v = lf ? lf.v.clone() : V(); lf = null; busyWith = null; idle = 0; lastUse = now; still = now + 5; close = true; sat = 0; const kind = e => e && e.f && (U[e.f.id] ? e.f.id : WHO[e.f.id]); let e = null, bd = 1e9; // which seat or trampoline is she held over, as you see it on the screen
+    const wp = lf && G.away && G.onY(lf.x, lf.y, 0), sea = !!wp && wp.z < -1.9; const v = lf ? lf.v.clone() : V(); lf = null; busyWith = null; idle = 0; lastUse = now; still = now + 5; close = true; sat = 0; const kind = e => e && e.f && (U[e.f.id] ? e.f.id : WHO[e.f.id]); let e = null, bd = 1e9; // which seat or trampoline is she held over, as you see it on the screen
     if (girl.pos.y > .24) { const pts = ['hips', 'footL', 'footR'].map(n => scr(bone(n))).map(p => ({ x: p.x, y: p.y })); HO.R[HO.roomAt(girl.pos.x)].items.forEach(q => { if (!/^(seat|trampoline)$/.test(kind(q))) return; const B = boxOf(q.h); let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (let i = 0; i < 8; i++) { const c = scr(V(i & 1 ? B.max.x : B.min.x, i & 2 ? B.max.y : B.min.y, i & 4 ? B.max.z : B.min.z)); x0 = Math.min(x0, c.x); x1 = Math.max(x1, c.x); y0 = Math.min(y0, c.y); y1 = Math.max(y1, c.y); } const up = 60 + (y1 - y0); if (!pts.some(p => p.x > x0 && p.x < x1 && p.y > y0 - up && p.y < y1 + 6)) return; /* over it, or just above it: she drops onto it */ const d = Math.abs((x0 + x1) / 2 - pts[0].x); if (d < bd) { bd = d; e = q; } }); }
     const id = e && e.f.id, u = kind(e);
     if (u === 'seat') { done.add(id); still = now + 9; ownLast.push(id); return sitOn(e, null, v); } if (u === 'trampoline') { done.add(id); return U.trampoline(e); } // over a seat she sits down, over the trampoline she bounces
     // otherwise she falls, lands on her feet and bends her knees; from high up she ends on her bottom and laughs about it
     NAV.build(X0 + .1, X1); const h = girl.pos.y, x = clamp(girl.pos.x + clamp(v.x, -2.2, 2.2) * .22, X0 + .2, X1), p = NAV.free(x, girl.pos.z) || [x, .85], big = h > .95; busyWith = 'lift'; fallTo(V(p[0], 0, p[1]), () => {
-      girl.poser = null; lastUse = now; still = now + (big ? 7 : 4.8); burst(V(p[0], .05, p[1] + .1), big ? 9 : 5, .7, .2); if (!big) { later(.75, () => { busyWith = null; girl.do('giggle', 1000); }); return; }
-      later(.10, () => { girl.poser = K.FLOOR; }); later(.42, () => { Snd.thud(.8); girl.do('giggle', 1500); Snd.giggle(); }); later(2.3, () => getUp(() => { busyWith = null; }));
+      girl.poser = null; lastUse = now; still = now + (big ? 7 : 4.8); burst(V(p[0], .05, p[1] + .1), big ? 9 : 5, .7, .2); if (!big) { later(.75, () => { busyWith = null; if (sea) return G.start('sea'); girl.do('giggle', 1000); }); return; }
+      later(.10, () => { girl.poser = K.FLOOR; }); later(.42, () => { Snd.thud(.8); girl.do('giggle', 1500); Snd.giggle(); }); later(2.3, () => getUp(() => { busyWith = null; if (sea) G.start('sea'); }));
     }, v);
   }
 
   /* ---------- every frame ---------- */
   let last = 0, acc = 0, frames = 0, slow = 0, stepPh = 0, ready = false; const fps = $('#fps'), Q = [dpr, 1.75, 1.5, 1.25, 1].filter((q, i) => !i || q < dpr), QK = 'twirl3d-q'; let ql = 0;
   const ctx = gl.getContext(), px1 = new Uint8Array(4), timed = n => { const t = performance.now(); for (let i = 0; i < n; i++) draw(); ctx.readPixels(0, 0, 1, 1, ctx.RGBA, ctx.UNSIGNED_BYTE, px1); return (performance.now() - t) / n; }; // waits until the picture is really finished
+  // what held the picture up lately: shown under the speed number (hold the sound button)
+  const hangs = [], note = (s, k) => { hangs.unshift((k || s.toFixed(1) + 's') + ' ' + (act ? act.job + (act.step ? ':' + act.step.kind : '') : open || 'home')); hangs.length = Math.min(3, hangs.length); };
+  // the tablet took the graphics away (too little memory): save, and start again where she was
+  canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); keep(1); let n = 0; try { n = +sessionStorage.getItem('twirl3d-lost') || 0; sessionStorage.setItem('twirl3d-lost', n + 1); localStorage.setItem(QK, Math.min(Q.length - 1, ql + 1)); } catch (e) { } if (n < 4) setTimeout(() => location.reload(), 150); });
+  // draws everything in a new place once, out of sight, and picks a picture this device can keep up with there
+  G.warm = (roots, views) => { const hid = [], cul = []; roots.forEach(r => r.traverse(o => { if (!o.visible) { hid.push(o); o.visible = true; } if (o.frustumCulled) { cul.push(o); o.frustumCulled = false; } })); const p = cam.position.clone(), q = cam.quaternion.clone(), t0 = performance.now(); gl.setViewport(0, 0, 64, 64); try { gl.render(scene, cam); } catch (e) { } gl.setViewport(0, 0, W, H); hid.forEach(o => { o.visible = false; }); cul.forEach(o => { o.frustumCulled = true; }); for (const [x, y, z, d, on, off] of views) { if (on) on(); cam.position.set(x, y + d * .2, z + d); cam.lookAt(x, y, z); cam.updateMatrixWorld(); timed(1); let m = timed(2); while (m > 13 && ql < Q.length - 1 && performance.now() - t0 < 1600) { dpr = Q[++ql]; size(); timed(1); m = timed(2); } if (off) off(); } cam.position.copy(p); cam.quaternion.copy(q); cam.updateMatrixWorld(); slow = 0; };
   const lower = () => { if (ql < Q.length - 1) { dpr = Q[++ql]; size(); } else if (sun.shadow.mapSize.x > 512) { sun.shadow.mapSize.set(512, 512); sun.shadow.map && sun.shadow.map.dispose(); sun.shadow.map = null; } else liteMir = true; try { localStorage.setItem(QK, ql); } catch (e) { } };
   // everything is drawn once before the curtain opens, so nothing has to be prepared while playing. Then the sharpest picture this device can draw 60 times a second is chosen
   function warmRoom(i) { const hid = [], cul = []; HO.R.forEach((R, j) => { R.g.visible = j === i; }); scene.traverse(o => { if (o.isLight) return; if (!o.visible && !(o.parent === scene && HO.R.some(R => R.g === o))) { hid.push(o); o.visible = true; } if (o.frustumCulled) { cul.push(o); o.frustumCulled = false; } }); gl.setViewport(0, 0, 64, 64); try { gl.render(scene, cam); } catch (e) { } gl.setViewport(0, 0, W, H); hid.forEach(o => { o.visible = false; }); cul.forEach(o => { o.frustumCulled = true; }); }
@@ -733,7 +749,7 @@
     Snd.hush = !act && !inView(-.4);
     for (let i = 0; i < seq.length; i++) if (seq[i].at <= now) { const s = seq.splice(i--, 1)[0]; s.f(); }
     if (mode === 'pan' && P.a && P.a.panned && now - P.a.still > .28 && P.a.dir && (!open || deco)) hold = P.a.dir; if (spinV) { girl.turn += spinV * dt; spinV *= Math.exp(-3.2 * dt); if (Math.abs(spinV) < .05) spinV = 0; } if (dragPan) camX = lim(camX + dragPan * 1.6 * dt);
-    if (mode === 'press' && P.a && P.a.part && !open && !deco && !pf && now - P.a.t > .34) liftUp(P.a); liftTick(dt); whoTick(dt); ownTick(dt); // hold her: up she goes
+    if (!act && mode === 'press' && P.a && P.a.part && !open && !deco && !pf && now - P.a.t > .34) liftUp(P.a); liftTick(dt); whoTick(dt); ownTick(dt); // hold her: up she goes
     if (tween) { const w = tween; if (w.wait > 0) w.wait -= dt; else { w.t = Math.min(1, w.t + dt / w.d); const q = w.t; if (w.f) w.f(q); else { girl.pos.lerpVectors(w.a, w.b, q); girl.pos.y = w.g ? lerp(w.a.y + w.vy * q * w.d - .5 * w.g * q * q * w.d * w.d, w.b.y, q > .999 ? 1 : 0) : lerp(w.a.y, w.b.y, q) + 4 * q * (1 - q) * w.h; }
       if (q >= 1) { tween = null; if (!w.f) { Snd.thud(clamp((w.hit || 2) / 5, .3, 1)); if (w.b.y < .05) girl.land(w.hit || 2); } if (!girl.poser && !w.f) girl.turn = 0; if (w.done) w.done(); if (girl.over && girl.over !== G.base && !act && busyWith !== 'seat') { girl.over = G.base; girl.apply(); } } } }
     if (ride) { const r = ride, x = Math.sin(r.t * 1.1) * .55; r.t += dt; r.e.h.position.x = clamp(r.x0 + x, -3.2, 3.2); r.e.to.x = r.e.h.position.x; r.e.roll = x; girl.pos.x = r.e.h.getWorldPosition(tmp).x + r.gx; girl.pos.y = r.y + Math.abs(Math.sin(r.t * 9)) * .012; if (Math.floor(r.t * 3) !== r.n) { r.n = Math.floor(r.t * 3); Snd.tone(160, .08, 'square', .03); } if (r.t > 5.7) { r.e.to.x = r.e.q.x; ride = null; busyWith = null; standUp(() => girl.do('cheer', 1000)); } }
@@ -756,12 +772,14 @@
   // the picture, and her reflection when the tall mirror is in view
   const petV = V(); let liteMir = false; // on a slow device only she is reflected, not the room
   const mirror = new K.Mirror(gl, [sun, sun.hemi]); const draw = () => { gl.render(scene, cam); const R = HO.R[HO.BED], g = R && R.fix.dressmirror, gx = g && R.X + g.position.x; if (!g || Math.abs(girl.pos.x - gx) > 2.2 || Math.abs((G.camAt || camX) - gx) > 6) return; mirror.draw(scene, cam, g.glass, liteMir ? [girl.group] : [girl.group, ...(R.floorM ? R.floorM.ms : []), ...R.items.filter(e => e.f.mount === 'rug').map(e => e.h), ...TOYS.filter(t => Math.abs(t.pos.x - gx) < 2.5).map(t => t.obj), ...PETS.list.filter(p => Math.abs(p.pos.x - gx) < 2.5).map(p => p.o), bagT && bagT.obj]); };
+  // whatever goes wrong in one frame, the picture never stands still
+  let oops = 0; const safe = (f, dt) => { try { f(dt); } catch (e) { if (oops++ < 3) { console.error(e); hangs.unshift('! ' + String(e && e.message).slice(0, 40) + ' ' + (act ? act.job : '-')); hangs.length = Math.min(hangs.length, 6); } } };
   function frame(t) {
-    requestAnimationFrame(frame); const rawT = (t - last) / 1000; last = t; if (rawT > 1 || rawT <= 0) return; step(Math.min(rawT, .05)); think(rawT);
+    requestAnimationFrame(frame); const rawT = (t - last) / 1000; last = t; if (rawT <= 0) return; if (rawT > .35 && now > 1 && rawT < 60) note(rawT); safe(step, Math.min(rawT, .05)); safe(think, Math.min(rawT, .25));
     if (shots.length && drawer.classList.contains('on')) { if ((frames & 1) === 0) snap(shots.shift()); }
     if (G.friend && frames % 3 === 0) G.friend.shoot(); if (frames % 15 === 0) fits(); gl.info.reset(); draw();
-    acc += rawT; frames++; if (acc > 1) { const f = frames / acc; fps.textContent = Math.round(f); acc = frames = 0; // struggling? make the picture a little softer, never slower
-      if (f < 50 && now > 2) { if (++slow > 1) { slow = 0; if (timed(2) > 10) lower(); } } else slow = 0; } // a tablet saving its battery holds every page at 30: a softer picture would not help then
+    acc += rawT; frames++; if (acc > 1) { const f = frames / acc; fps.textContent = [Math.round(f), ...hangs].join('\n'); acc = frames = 0; // struggling? make the picture a little softer, never slower
+      if (f < 50 && now > 2 && !liteMir) { if (++slow > (act ? 3 : 1)) { slow = act ? -6 : 0; if (timed(2) > 10) { note(0, 'q'); lower(); } } } else slow = Math.min(slow, 0); } // a tablet saving its battery holds every page at 30: a softer picture would not help then
   }
   const snd = $('#snd'), drawSnd = () => { snd.innerHTML = `<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.500h3.500L12 5.500v13l-4.500-4H4z" fill="currentColor"/>${Snd.on ? '<path d="M15.500 9a4.500 4.500 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/>' : '<path d="M16 9.500l5 5M21 9.500l-5 5"/>'}</svg>`; };
   // the speed number is only for grown-ups: hold the speaker for a second to see it

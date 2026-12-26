@@ -94,6 +94,7 @@
   const FACE = `
     uniform vec2 uGaze; uniform float uBlink, uHappy, uSmile, uOpen, uWide, uBrow, uTilt, uPout; uniform vec3 uIris, uHairC, uLip, uCheek, uLid; uniform float uGloss, uShade, uRouge, uLidA, uLipA, uCheekA, uLash, uGrin, uDizzy, uSpin, uFoam, uPuff, uLiner, uDirt[8]; uniform sampler2D uMask; uniform float uPk, uGh, uLashN; uniform vec2 uLashK; uniform vec3 uNew;
     // makeup being put on: how much of it is here already (uGh is the faint hint of where it belongs)
+    float sqr(float x) { return x * x; }
     float mk(vec2 q) { return max(smoothstep(.12, .70, texture2D(uMask, q / .72 + .5).r), uGh); }
     varying vec3 vRest;
     float seg(vec2 p, vec2 a, vec2 b, float r0, float r1) { vec2 q = p - a, d = b - a; float h = clamp(dot(q, d) / dot(d, d), 0., 1.); return length(q - d * h) - mix(r0, r1, h); }
@@ -108,10 +109,10 @@
       if (uPk == 2.) { float c1 = .92 * (1. - smoothstep(.10, 1., length((vec2(ax0, p.y) - vec2(.232, -.128)) / vec2(.086, .062)))), k = mk(p); float a = mix(cheek.a, c1, k); cheek = vec4(mix(cheek.rgb, uNew, k), a); } o = vec4(cheek.rgb, cheek.a); o = over(o, uCheek, .20 * dot2(p - vec2(0., -.104), vec2(.026, .022)));
       // nose: light on the ridge and the tip, shade beside it and underneath, two nostrils
       float br = smoothstep(.035, -.02, p.y) * smoothstep(-.112, -.080, p.y);
-      gSh += br * (.26 * exp(-pow((p.x - .034) / .013, 2.)) + .10 * exp(-pow((p.x + .033) / .012, 2.))); gSh += .55 * dot2(p - vec2(.004, -.1385), vec2(.040, .0085));
+      gSh += br * (.26 * exp(-sqr((p.x - .034) / .013)) + .10 * exp(-sqr((p.x + .033) / .012))); gSh += .55 * dot2(p - vec2(.004, -.1385), vec2(.040, .0085));
       float wing = abs(length((vec2(ax0, p.y) - vec2(.029, -.112)) / vec2(1., .95)) - .0225) - .0016; gSh += .75 * (1. - smoothstep(-.001, .004, wing)) * smoothstep(.030, .042, ax0) * smoothstep(-.095, -.108, p.y);
       gSh += 1.5 * (1. - smoothstep(.55, 1.15, length((vec2(ax0, p.y) - vec2(.0165 + (p.y + .1275) * .5, -.1275)) / vec2(.0105, .0056))));
-      gHi += .50 * dot2(p - vec2(-.007, -.092), vec2(.012, .011)) + .20 * br * exp(-pow((p.x + .003) / .007, 2.)); gSh += .16 * exp(-pow(p.x / .008, 2.)) * smoothstep(-.176, -.166, p.y) * smoothstep(-.142, -.150, p.y);
+      gHi += .50 * dot2(p - vec2(-.007, -.092), vec2(.012, .011)) + .20 * br * exp(-sqr((p.x + .003) / .007)); gSh += .16 * exp(-sqr(p.x / .008)) * smoothstep(-.176, -.166, p.y) * smoothstep(-.142, -.150, p.y);
       // eyes
       vec2 e = vec2(abs(p.x) - .148, p.y + .022); e.y -= e.x * (.10 - uTilt * .15) * (1. - uBlink * 1.9);
       float rx = .073, ryT = .076, ryB = .066, c = mix(-.030, .030, uHappy);
@@ -140,7 +141,7 @@
       vec2 b = vec2(abs(p.x) - .150, p.y - .118 - uBrow * .017); b.y += b.x * uTilt * .5 + b.x * b.x * 3.6; float bw = mix(.0100, .0050, clamp((b.x + .055) / .115, 0., 1.)); o = over(o, uHairC, fill(max(abs(b.y) - bw, abs(b.x - .002) - .058 + abs(b.y) * .5)));
       // mouth: a full upper lip with its little dip, a rounder lower one, and the line between them
       vec2 m = p - vec2(0., -.200); float w = mix(.066, .096, uWide) * (1. - .42 * uPout), mx = clamp(1. - m.x * m.x / (w * w), 0., 1.), cv = uSmile * .036, um = abs(m.x) / w;
-      float mid = -cv * mx + cv * .55, top = mid + uOpen * .010 * mx, bot = mid - uOpen * .078 * pow(mx, .62), hU = (.0185 + .006 * uPout) * pow(mx, .72) * (1. - .34 * exp(-pow(m.x / .013, 2.))), hL = (.0255 + .006 * uPout) * pow(mx, .66), op = smoothstep(.04, .12, uOpen);
+      float mid = -cv * mx + cv * .55, top = mid + uOpen * .010 * mx, bot = mid - uOpen * .078 * pow(mx, .62), hU = (.0185 + .006 * uPout) * pow(mx, .72) * (1. - .34 * exp(-sqr(m.x / .013))), hL = (.0255 + .006 * uPout) * pow(mx, .66), op = smoothstep(.04, .12, uOpen);
       float dm = max(max((m.y - top) * .85, (bot - m.y) * .6), abs(m.x) - w);
       vec3 ins = mix(vec3(.46, .07, .13), vec3(1., .47, .52), fill(length((m - vec2(0., bot + .004)) / vec2(1.25, 1.)) - .034 * (.4 + uOpen))); ins = mix(ins, vec3(1.), fill(max(abs(m.y - top + .004) - .0125, abs(m.x) - w * .74)) * smoothstep(.25, .5, uOpen));
       gSh += (1. - op * .5) * .42 * dot2(m - vec2(.002, bot - hL - .0085), vec2(w * .62, .0075)); gSh += .45 * dot2(vec2(abs(m.x) - w - .005, m.y - cv * .55), vec2(.008, .010));

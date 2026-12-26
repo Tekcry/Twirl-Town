@@ -20,7 +20,7 @@
     body.act #who:not(.photo) { opacity: 0; pointer-events: none; transform: translateY(-20px); } body.act #who.photo { right: calc(14px + env(safe-area-inset-right)); } #who.photo button { width: 54px; height: 54px; }
     #snd { right: calc(12px + env(safe-area-inset-right)); width: 48px; height: 48px; background: #fff; color: #d94b97; box-shadow: 0 4px 0 rgba(150, 90, 170, .3); }
     svg { display: block; }
-    #fps { position: absolute; right: calc(16px + env(safe-area-inset-right)); top: calc(128px + env(safe-area-inset-top)); min-width: 40px; text-align: center; font: 700 13px/1 ui-rounded, system-ui, sans-serif; color: #a04878; background: rgba(255, 255, 255, .7); border-radius: 9px; padding: 5px 7px; pointer-events: none; font-variant-numeric: tabular-nums; }
+    #fps { position: absolute; right: calc(16px + env(safe-area-inset-right)); top: calc(128px + env(safe-area-inset-top)); min-width: 40px; text-align: center; font: 700 13px/1 ui-rounded, system-ui, sans-serif; color: #a04878; background: rgba(255, 255, 255, .7); border-radius: 9px; padding: 5px 7px; pointer-events: none; font-variant-numeric: tabular-nums; white-space: pre-line; }
     #cloud { position: absolute; left: 0; top: 0; width: 104px; height: 100px; margin: -108px 0 0 6px; pointer-events: none; opacity: 0; transition: opacity .4s; will-change: transform; }
     #cloud.flip { margin-left: -110px; } #cloud.flip svg { transform: scaleX(-1); }
     #cloud.on { opacity: 1; } #cloud svg { position: absolute; inset: 0; } #cloud b { position: absolute; left: 0; right: 0; top: 13px; text-align: center; font: 42px/1.1 system-ui, "Apple Color Emoji", "Noto Color Emoji", sans-serif; animation: bob 1.8s ease-in-out infinite; }
@@ -48,7 +48,7 @@
     .it canvas, .it i, .ob svg { width: 100%; height: 100%; display: block; } .it canvas { opacity: 0; } .it canvas.on { opacity: 1; }
     .it.on > *, .ob.on > * { filter: drop-shadow(2.5px 0 0 #ff4fa3) drop-shadow(-2.5px 0 0 #ff4fa3) drop-shadow(0 2.5px 0 #ff4fa3) drop-shadow(0 -2.5px 0 #ff4fa3); } .it:active, .ob:active { transform: scale(.94); }
     .it.sw canvas { height: 78%; margin-top: 18%; border-radius: 3px 3px 8px 8px; } .it.sw { position: relative; } .it.roll::before { content: ''; position: absolute; left: -2px; right: -2px; top: 11%; height: 13%; border-radius: 8px; background: linear-gradient(#fff, #f3d9e6 60%, #dcb4c8); }
-    #row .dot { align-self: center; } #srow .dot { width: 46px; height: 46px; }
+    #row .dot { align-self: center; } #row .dot.none, #srow .dot.none { position: sticky; left: 6px; z-index: 3; } #srow .dot { width: 46px; height: 46px; }
     @media (min-width: 600px) { #deck > div { display: flex; align-items: center; } #srow { flex: 1; } }
     .dot { flex: none; width: 58px; height: 58px; border-radius: 50%; border: 4px solid #fff; box-shadow: 0 0 0 3px #ffd0e6; padding: 0; margin: 4px 0; transition: transform .15s; } .dot.on { box-shadow: 0 0 0 5px #ff4fa3; } .dot:active { transform: scale(.92); }
     #load { position: absolute; inset: 0; background: #ffd9ea; display: grid; place-items: center; z-index: 9; transition: opacity .5s; pointer-events: none; } #load.off { opacity: 0; } #load svg { animation: beat 1s ease-in-out infinite; } @keyframes beat { 50% { transform: scale(1.18); } }
@@ -87,7 +87,7 @@
 </head>
 <body>
   <canvas id="view"></canvas>
-  <div id="ver" aria-hidden="true">v26</div>
+  <div id="ver" aria-hidden="true">v27</div>
   <a id="back" class="rb" href="../" aria-label="Back"><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H5.5M11.5 5.5L5 12l6.5 6.5"/></svg></a>
   <div id="who"></div>
   <button id="snd" class="rb" aria-label="Sound"></button>
@@ -138,6 +138,7 @@
   <script src="town.js"></script>
   <script src="beach.js"></script>
   <script src="sea.js"></script>
+  <script src="reef.js"></script>
   <script src="rewards.js"></script>
 </body>
 </html>
