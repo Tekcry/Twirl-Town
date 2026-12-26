@@ -23,7 +23,7 @@
 
   G.play = (def, arg) => {
     const P = { tools: [], ticks: [], see: null, step: null, dead: false, junk: [], anim: [], hand: {}, t: 0, idle: 0, slotH: 118, dir: V(), right: V(), upv: V(), arg, G, K, V, Snd, girl: G.girl, props: K.PROP };
-    const reject = []; const guard = p => new Promise((res, rej) => { if (P.dead) return rej(QUIT); reject.push(rej); p.then(v => { const i = reject.indexOf(rej); if (i >= 0) reject.splice(i, 1); P.dead ? rej(QUIT) : res(v); }, rej); });
+    const reject = []; const guard = p => { const w = new Promise((res, rej) => { if (P.dead) return rej(QUIT); reject.push(rej); p.then(v => { const i = reject.indexOf(rej); if (i >= 0) reject.splice(i, 1); P.dead ? rej(QUIT) : res(v); }, rej); }); w.catch(() => 0); return w; }; // leaving while something still glides along is no error
     const cur = a => a.isVector3 ? a : typeof a === 'function' ? a() : a.isObject3D ? a.getWorldPosition(V()) : a;
     const px = () => G.size().H / (2 * G.TAN * Math.max(.2, P.dist)); // pixels in one metre, at the thing we look at
 
