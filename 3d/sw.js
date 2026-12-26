@@ -1,5 +1,5 @@
 /* Twirl Town 3D service worker: keeps only this folder for offline play. The main game's cache is never touched. */
-const CACHE = 'twirl3d-v32';
+const CACHE = 'twirl3d-v33';
 const FILES = ['./', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'index.html', 'three.min.js', 'kit.js', 'items.js', 'clothes.js', 'gala.js', 'places.js', 'castle.js', 'bakery.js', 'north.js', 'sleigh.js', 'toys.js', 'girl.js', 'bag.js', 'furniture.js', 'fixtures.js', 'closet.js', 'props.js', 'petthings.js', 'art.js', 'house.js', 'nav.js', 'pets.js', 'kids.js', 'main.js', 'phys.js', 'soft.js', 'play.js', 'games.js', 'cook.js', 'makeup.js', 'menu.js', 'food.js', 'bench.js', 'petplay.js', 'friends.js', 'stock.js', 'town.js', 'beach.js', 'sea.js', 'reef.js', 'salon.js', 'groom.js', 'store.js', 'rewards.js',
   ...['tabs', 'poses', 'dress', 'swim', 'top', 'bottom', 'jacket', 'shoes', 'socks', 'hat', 'hairacc', 'neck', 'eyewear', 'back', 'hand', 'f-seat', 'f-table', 'f-bed', 'f-decor', 'f-wall', 'f-play', 'f-garden'].map(n => `pics/${n}.webp`)];
 // everything is saved in one go, straight from the server, so the saved copy is always complete and all of one version

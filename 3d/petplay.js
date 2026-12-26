@@ -3,7 +3,7 @@
 (function () {
   const G = window.G3, K = window.K3, A = G.ACT, { clamp, lerp, smooth, damp, rnd, pick } = K, V = G.V, Snd = G.Snd, girl = G.girl, save = G.save, HO = K.HOUSE, PI = Math.PI, sin = Math.sin, cos = Math.cos, W = '#ffffff';
   const pet = k => G.pets.get(k), tok = {}, later = (d, f) => T.push({ t: d, f }), T = []; let dogball = null;
-  const reward = () => { if (G.reward) G.reward(); };
+  const reward = () => 0; // playing with the pets is its own reward
   const ball = () => dogball = dogball || G.TOYS.find(t => t.id === 'dogball');
 
   /* ---------- fetch ---------- */
@@ -112,7 +112,7 @@
   A.kidbunk = { off: P => { if (P.li) { const [h, a, b] = P.li; h.intensity = a; G.sun.intensity = b; HO.night(0); } G.kids.list.forEach(k => { k.part = 0; if (k.bed) k.nap = P.done ? 16 : 0; }); }, run: async (P, e) => {
     const KD = G.kids, c = e.h.getWorldPosition(V()), Q = e.q.s; if (e.wob != null) e.wob = 0; const sx = c.x + 1.62; await P.go([[Math.min(sx, c.x + 1.7), .55]], -1.9); P.look(V(c.x + .42, 1.22, c.z + .2), 2.5, 2.75, { el: .30, tray: false, az: .10 }).catch(() => 0); girl.turn = -1.9; P.say(['😴'], 2.2); await P.do('point', 1300, { side: -1 });
     const in1 = {}; KD.list.forEach((k, i) => { if (k.bed && k.nap != null) { k.nap = 99; in1[k.id] = 1; return; } if (k.bed) { in1[k.id] = 0; } KD.take(k, async S => { if (i) await S.wait(.7); if (await KD.toBed(S, e, k.slot)) { in1[k.id] = 1; k.bq.zz = 0; await S.until(() => k.tuck || P.dead); await KD.asleep(S, 99); } else in1[k.id] = 2; }); k.tuck = 0; });
-    for (let i = 0; i < 260 && KD.list.some(k => !in1[k.id]); i++) await P.wait(.1); const L = KD.list.filter(k => in1[k.id] === 1).sort((a, b) => a.slot - b.slot); P.dots(L.length + 1, 0); let n = 0;
+    for (let i = 0; i < 260 && KD.list.some(k => !in1[k.id]); i++) await P.wait(.1); const L = KD.list.filter(k => in1[k.id] === 1).sort((a, b) => a.slot - b.slot); P.pics = L.map(() => '🛏️').concat('🌙'); P.dots(L.length + 1, 0); let n = 0;
     for (const k of L) { const lv = k.slot, y = c.y + (lv ? 1.75 : .49) * Q; let u = 0; await P.look(V(c.x + .1, y + .22, c.z + .12), 1.75, 1.35, { el: lv ? .52 : .34, tray: false, pad: 20 }); await P.pull(() => V(c.x + .1, y + .16, c.z + (.93 - 1.26 * lerp(.24, 1, u)) * Q), [0, .45], { r: .3, any: 1, show: v => { u = v; k.du = v; } }); k.du = 1; k.tuck = 1; Snd.whoosh(); Snd.good(); G.burst(V(c.x, y + .35, c.z), 8, .8); P.dots(L.length + 1, ++n); await P.wait(.35); }
     // light off
     await P.look(V(c.x + .55, 1.35, c.z + .3), 2.6, 2.7, { el: .16, tray: false, t: .5 }); const cord = K.mk(a => { a(K.tube([[0, 1.6, 0], [0, 0, 0]], .010, { n: 6, m: 3 }), '#ffffff'); a(K.flat('star', .18, .05), '#ffcf4a', 0, -.05, 0); }, '#fff', '#fff', { shadow: false }), cp = V(c.x + 1.10, 1.45, c.z + .9); P.add(cord, cp); await P.pull(() => cord.position.clone().add(V(0, -.05, 0)), [0, -.22], { r: .3, any: 1, show: v => { cord.position.y = cp.y - .16 * v; } }); Snd.tone(620, .06, 'square', .06); P.tween(.3, k => { cord.position.y = cp.y - .16 * (1 - k); }).then(() => P.fadeOut(cord, .3)).catch(() => 0); const h = hemi(), a = h.intensity, b = G.sun.intensity; P.li = [h, a, b]; P.tween(.9, k => { HO.night(k); h.intensity = lerp(a, .85, k); G.sun.intensity = lerp(b, .25, k); }).catch(() => 0); P.dots(L.length + 1, n + 1);
