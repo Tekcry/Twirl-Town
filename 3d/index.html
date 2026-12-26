@@ -71,6 +71,7 @@
     #flash { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; z-index: 6; } #flash.on { animation: flash .5s ease-out; } @keyframes flash { 0% { opacity: .95; } 100% { opacity: 0; } }
     #hand.still svg { animation: none; }
     /* nothing on the screen but what is needed: during a task or while dressing up only the way back stays */
+    #ver { position: absolute; left: calc(8px + env(safe-area-inset-left)); bottom: calc(5px + env(safe-area-inset-bottom)); font: 600 10px/1 ui-rounded, system-ui, sans-serif; color: #6b3a58; opacity: .38; pointer-events: none; user-select: none; -webkit-user-select: none; } /* the same number as CACHE in sw.js */
     #fps { display: none; } body.fps #fps { display: block; } #snd { transition: opacity .3s, transform .12s; touch-action: manipulation; -webkit-touch-callout: none; } body.act #snd, body:has(#drawer.on) #snd, body:has(#drawer.on):not(.deco) #deco { opacity: 0; pointer-events: none; }
     #stars { position: absolute; left: 50%; top: calc(20px + env(safe-area-inset-top)); transform: translate(-50%, -130px); transition: transform .4s cubic-bezier(.3, 1.4, .5, 1); display: flex; gap: 6px; padding: 9px 16px; border-radius: 30px; background: rgba(255, 255, 255, .94); box-shadow: 0 5px 16px rgba(180, 80, 140, .25); pointer-events: none; z-index: 6; } #stars.on { transform: translate(-50%, 0); }
     #stars svg { width: 38px; height: 38px; fill: #f3dfe9; stroke: #e9c9da; stroke-width: 1.2; stroke-linejoin: round; } #stars > svg.on, #stars b svg { fill: #ffd24a; stroke: #e9a21f; }
@@ -82,6 +83,7 @@
 </head>
 <body>
   <canvas id="view"></canvas>
+  <div id="ver" aria-hidden="true">v24</div>
   <a id="back" class="rb" href="../" aria-label="Back"><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H5.5M11.5 5.5L5 12l6.5 6.5"/></svg></a>
   <button id="snd" class="rb" aria-label="Sound"></button>
   <div id="fps" aria-hidden="true"></div>
