@@ -63,7 +63,7 @@
       const climb = (S1, up) => { let st = 0; q.up = 1; return mv(S1, 1.7, { y: up ? top + .18 : .62 * s, z: near2[1] }, 0, u => { const a = u * 9.4; q.leg = -.35; q.kn = .5 * sin(a); if (Math.floor(a / PI) !== st) { st = Math.floor(a / PI); snd(k, () => Snd.thud(.25)); } }); };
       k.exit = async S2 => { // out again: up, over the edge and down
         q.zz = 0; k.du = 0; k.snore = 0; b.poser = BEDP(q); await mv(S2, .9, { t: 0, y: top + .105 * s, leg: -1.42, shin: .12, hd: 0, kn: 0, sp: lvl ? 0 : .34 }); if (lvl) { await mv(S2, .8, { x: near2[0], z: near2[1], y: top + .20, yaw: PI, leg: -.35, shin: .3 }, .30); await climb(S2, 0); } else { await mv(S2, .8, { x: x + .48 * Q, z: near2[1], yaw: PI / 2, leg: -1.45, shin: 1.35, sp: .42 }, .03); await mv(S2, .6, { x: near2[0], y: .62 * s, leg: 0, shin: 0, sp: 0 }, 0); }
-        b.tilt = b.tiltTo = 0; b.group.rotation.order = 'YXZ'; b.poser = null; b.pos.y = 0; b.turn = 0; k.bed = null; k.wear(G.away ? 'swim' : 'day'); if (heard(k)) { Snd.sparkle(); } };
+        b.tilt = b.tiltTo = 0; b.group.rotation.order = 'YXZ'; b.poser = null; b.pos.y = 0; b.turn = 0; k.bed = null; k.wear(G.place === 'beach' ? 'swim' : 'day'); if (heard(k)) { Snd.sparkle(); } };
       if (lvl) { await climb(S, 1); q.up = 0; await mv(S, .85, { x, z: hz, y: top + .105 * s, yaw: 0, leg: -1.42, shin: .12, kn: 0 }, .34); } else { await mv(S, .65, { x: x + .50 * Q, y: top + .105 * s, z: near2[1], leg: -1.45, shin: 1.35, sp: .42, hd: -.2 }, .10); snd(k, () => Snd.boing(.8)); await S.wait(.3); await mv(S, .85, { x, z: hz, yaw: 0, leg: -1.42, shin: .12, sp: .30 }, .03); }
       snd(k, () => Snd.thud(.4)); await mv(S, .95, { t: -PI / 2, y: top + .115, hd: .30, sp: 0 }, 0, u => { q.leg = -(PI / 2 + at.t) * .95; q.shin = .12 * (1 - u); }); return true;
     };
@@ -106,7 +106,7 @@
       reset: k => { const b = k.b; k.tok = null; k.list = []; k.tw = []; k.exit = null; k.bed = null; k.on = null; k.sits = 0; k.snore = 0; k.du = 0; k.job = 0; k.part = 0; k.hid = 0; k.see = null; b.goal = null; b.poser = null; b.act = null; b.ik = {}; b.eat = 0; b.tilt = b.tiltTo = 0; b.footAt = null; b.vel = 0; b.group.rotation.order = 'YXZ'; },
       // to a place in the picture while nobody is looking
       bring: (k, x, z, fn) => { KID.reset(k); if (k.wearing === 'night') k.wear('day'); k.pos.set(x, 0, z); k.b.yaw = k.b.turn = 0; k.veil = 0; return KID.take(k, fn); },
-      area: (away, spots) => L.forEach((k, i) => { const b = k.b; KID.reset(k); if (away) { k.was = k.was || [k.pos.x, k.pos.z]; b.pos.set(spots[i][0], 0, spots[i][1]); k.wear('swim'); } else { const w = k.was || [HO.KIDS * HO.w, .8]; k.was = null; const e = C.bounds(); NAV.build(e[0], e[1]); const f = NAV.free(clamp(w[0], -3, 50), clamp(w[1], 0, 1.4)) || [w[0], .9]; b.pos.set(f[0], 0, f[1]); k.wear('day'); } b.vel = 0; k.last = []; k.t = rnd(.4, 1.6); }) });
+      area: (away, spots, w0 = 'swim') => L.forEach((k, i) => { const b = k.b; KID.reset(k); if (away) { k.was = k.was || [k.pos.x, k.pos.z]; b.pos.set(spots[i][0], 0, spots[i][1]); k.wear(w0); } else { const w = k.was || [HO.KIDS * HO.w, .8]; k.was = null; const e = C.bounds(); NAV.build(e[0], e[1]); const f = NAV.free(clamp(w[0], -3, 50), clamp(w[1], 0, 1.4)) || [w[0], .9]; b.pos.set(f[0], 0, f[1]); k.wear('day'); } b.vel = 0; k.last = []; k.t = rnd(.4, 1.6); }) });
     /* ---------- every frame ---------- */
     KID.tick = (dt, now) => {
       const cx = G.camX(), hw = C.halfW(), view = C.view(), busy = C.busy(); L.forEach(k => {

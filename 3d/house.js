@@ -3,7 +3,7 @@
 (function () {
   const K = window.K3, { TAU, lerp, smooth, clamp, rnd, mat, surf, ball, tube, box, cyl, flat, mk } = K, { Vector3 } = THREE;
   const sin = Math.sin, PI = Math.PI, W = '#ffffff', G = '#ffcf4a';
-  const H = K.HOUSE = { w: 8.4, back: -2.2, front: 5.6, h: 4.4, rooms: 7, z0: -.30, z1: 1.55, BATH: 0, BED: 1, LIVING: 2, KITCHEN: 3, PLAY: 4, KIDS: 5, GARDEN: 6, BEACH: 7, bx: 120 };
+  const H = K.HOUSE = { w: 8.4, back: -2.2, front: 5.6, h: 4.4, rooms: 7, z0: -.30, z1: 1.55, BATH: 0, BED: 1, LIVING: 2, KITCHEN: 3, PLAY: 4, KIDS: 5, GARDEN: 6, BEACH: 7, bx: 120, SALON: 8, sx: 240 };
   // wallpapers and floors: [first colour, second colour, pattern]
   H.PAPERS = [['#ffd9ea', '#ffffff', 'hearts'], ['#ffd9ea', '#ffcfe4', 'stripes'], ['#e6dcff', '#ffffff', 'stars'], ['#e6dcff', '#d6c8ff', 'stripes'], ['#d4f3ea', '#ffffff', 'dots'], ['#d4f3ea', '#c0eadd', 'stripes'], ['#d8efff', '#ffffff', 'clouds'], ['#d8efff', '#c2e4ff', 'stripes'], ['#fff3cf', '#ffd86a', 'stars'], ['#fff3cf', '#ffe9a8', 'stripes'], ['#ffe6d6', '#ff9a8a', 'floral'], ['#fdf0f6', '#ff8fc7', 'floral'], ['#fff6ec', '#ffc6a8', 'dots'], ['#ffc2dd', '#ffffff', 'dots'], ['#c9b8ff', '#ffffff', 'floral'], ['#bfe6ff', '#ffffff', 'checks'], ['#ffd0e6', '#ffffff', 'checks'], ['#fdf7f0', '#e8d8c8', 'brick'], ['#ffb9a0', '#ffe9dc', 'brick'], ['#4b3f86', '#ffe066', 'stars'], ['#f7c9de', '#ff6fb5', 'plaid'], ['#c8f0dc', '#5fc49a', 'plaid'], ['g:unicorn', '#ffffff', 'stars'], ['g:sunset', '#ffffff', 'clouds']];
   H.FLOORS = [['#f3cd9e', '#b0703c', 'wood'], ['#e2ab72', '#8f5a30', 'wood'], ['#fbe9dc', '#d8bca8', 'wood'], ['#ffc6dc', '#e08fb4', 'wood'], ['#cdbdf2', '#957fd0', 'wood'], ['#a8d8f5', '#6aa6d0', 'wood'], ['#c9f0e6', '#ffffff', 'tile'], ['#ffd6ea', '#ffffff', 'tile'], ['#d9e6ff', '#ffffff', 'tile'], ['#fff1c9', '#ffffff', 'tile'], ['#e9dcff', '#ffffff', 'tile'], ['#ffb3d4', '#ffd0e6', 'dots'], ['#b8a2f0', '#ffe066', 'stars'], ['#8fd87a', '#a8e690', 'grass'], ['#ffe2a8', '#ffeec8', 'grass'], ['#ffc2e0', '#ffd6ea', 'grass'], ['#ffd0e6', '#ff8fc7', 'hearts']];
@@ -78,7 +78,7 @@
     });
     if (R.gone) R.gone = R.gone.filter(e => { e.pop -= dt * 4; e.h.scale.setScalar(Math.max(.001, e.pop * e.q.s)); if (e.pop <= 0) { R.g.remove(e.h); return false; } return true; });
   });
-  H.roomAt = x => x > H.bx - 30 ? H.BEACH : clamp(Math.round(x / H.w), 0, H.rooms - 1);
+  H.roomAt = x => x > H.sx - 25 && x < H.sx + 30 ? H.SALON : x > H.bx - 30 ? H.BEACH : clamp(Math.round(x / H.w), 0, H.rooms - 1);
 
   /* ---------- bits that belong to each room ---------- */
   function sky(w, h) {

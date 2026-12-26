@@ -202,6 +202,21 @@
     m.customProgramCacheKey = () => 'ink' + t;
     return m;
   };
+  // hair: uDye = a new colour is being brushed in, only where the brush has been (adye); uGlit = glitter in it
+  K.hairPair = () => {
+    const U = Object.assign(K.uni(), { uE: uv3('#ffffff'), uE0: uv3('#ffffff'), uE1: uv3('#ffffff'), uE2: uv3('#ffffff'), uE3: uv3('#ffffff'), uEn: { value: 0 }, uDye: { value: 0 }, uGlit: { value: 0 }, uGlC: uv3('#ffffff'), uT: { value: 0 } });
+    const patch = sh => {
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float adye; varying float vDye; varying vec3 vBp;').replace('#include <begin_vertex>', '#include <begin_vertex>\n vDye = adye; vBp = position;');
+      sh.fragmentShader = sh.fragmentShader.replace('void fadeCut()', `varying float vDye; varying vec3 vBp; uniform vec3 uE, uE0, uE1, uE2, uE3, uGlC; uniform float uEn, uDye, uGlit, uT;
+        vec3 dyed(vec3 vc) { vec3 a = uE; if (uEn > .5) { float t = clamp(vGy, 0., 1.) * 3.; a = t < 1. ? mix(uE0, uE1, t) : t < 2. ? mix(uE1, uE2, t - 1.) : mix(uE2, uE3, t - 2.); } float L = clamp((sqrt(a.r) + sqrt(a.g) + sqrt(a.b)) * .5, 0., 1.); return mix(vc * a, vec3(1., .78, .50), clamp(vFab.y, 0., 1.) * (.12 + .34 * L)); }
+        void fadeCut()`).replace('diffuseColor.rgb = cloth(vColor.rgb);', `diffuseColor.rgb = cloth(vColor.rgb);
+        if (vFab.x > 4.5) { float dk = smoothstep(.28, .60, vDye); if (uDye > .5 && uDye < 1.5) diffuseColor.rgb = mix(diffuseColor.rgb, dyed(vColor.rgb), dk);
+          if (uGlit > .5) { vec3 q = vBp * 78., id = floor(q); float h = hsh(id.xy + id.z * 7.31); float s = step(.86, h) * smoothstep(.46, .16, length(fract(q) - .5)) * (.45 + .55 * sin(uT * 2.6 + h * 420.)) * (uDye > 1.5 ? dk : 1.); diffuseColor.rgb = mix(diffuseColor.rgb, uGlC, clamp(s * 1.25, 0., 1.)); } }`);
+    };
+    return { U, toon: K.toon({ U, patch, key: 'hair' }), ink: K.ink(.0065, U) };
+  };
+  // what colours hair: [solid] or the four steps of a gradient, from the tips up
+  K.hairCols = (c, tip) => { const g = c[0] === 'g' && K.GRADS[c.slice(2)]; if (!tip) return g ? { g: g.slice().reverse(), c: g[1] } : { g: null, c }; const top = g ? g[0] : c, mid = g ? g[1] : c; return { g: [tip, tip, mid, top], c: mid }; };
   K.pair = (t = .0065, rim) => { const U = K.uni(); return { U, toon: K.toon({ U, rim }), ink: K.ink(t, U) }; };
   const MAT = K.MAT = { toon: K.toon(), ink: K.ink(), inkThin: K.ink(.0045) };
   // a plain (not skinned) model with its outline

@@ -89,6 +89,7 @@
     const hair = () => bone('head', 0, .74, .12), cap = foam(P, [['head', 0, .70, .10]], 16, .30, 1.7); cap.L.forEach((o, i) => { const a = i * 2.4, r = Math.sqrt((i + .5) / 16), th = r * 1.05; o.position.set(sin(a) * sin(th) * .42, .36 + Math.cos(th) * .43, Math.cos(a) * sin(th) * .40); }); const t = P.tool('shampoo', { tip: [0, .15], grip: null }); await P.pick([t], { goal: hair }); await P.auto(t, hair, .5, { rz: 1.9, show: p => cap.set(p * .4) }); let ph = 0, go = 0; P.face = F => { if (go > 0) { F.shut = 1; F.happy = 1; F.smile = 1; } }; const every = P.every; P.every = (dt, tt) => { if (every) every(dt, tt); go -= dt; ph += dt * (go > 0 ? 11 : 2); }; ['L', 'R'].forEach((q, i) => { const d = i ? -1 : 1; P.hand[q] = { at: () => bone('head', d * (.385 + sin(ph + i * 2) * .012), .34 + sin(ph + i * PI) * .055, .18 + Math.cos(ph + i * 2) * .03), curl: .35, max: 1.8, elbow: [1, -.2, .1], dir: V(-d * .15, 1, 0), palm: V(-d, 0, 0) }; }); // her own hands scrub along
     await P.rub(null, hair, 1.1, { r: .3, show: p => cap.set(.4 + p * .6), fx: at => { go = .25; if (Math.random() < .3) { Snd.scrub(); G.emit('bub', at, 1, { up: .7 }); } } }); P.free(); P.face = null; P.every = every; return cap;
   }
+  G.washFx = { foam, shampoo, wet, drip };
   // give her the towel and she dries herself: hair first, then her body
   const WETDOWN = /bun|pony|pig|twin|braid|half/; // washed hair hangs loose until she does it again
   async function dryOff(P) {

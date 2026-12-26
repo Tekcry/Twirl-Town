@@ -7,6 +7,9 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <title>Twirl Town 3D</title>
+  <link rel="icon" href="icon-192.png" type="image/png">
+  <link rel="apple-touch-icon" href="icon-180.png">
+  <link rel="manifest" href="manifest.webmanifest">
   <style>
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     html, body { margin: 0; height: 100%; overflow: hidden; background: #ffd9ea; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; overscroll-behavior: none; }
@@ -53,6 +56,8 @@
     .dot { flex: none; width: 58px; height: 58px; border-radius: 50%; border: 4px solid #fff; box-shadow: 0 0 0 3px #ffd0e6; padding: 0; margin: 4px 0; transition: transform .15s; } .dot.on { box-shadow: 0 0 0 5px #ff4fa3; } .dot:active { transform: scale(.92); }
     #load { position: absolute; inset: 0; background: #ffd9ea; display: grid; place-items: center; z-index: 9; transition: opacity .5s; pointer-events: none; } #load.off { opacity: 0; } #load svg { animation: beat 1s ease-in-out infinite; } @keyframes beat { 50% { transform: scale(1.18); } }
     #deco { right: calc(12px + env(safe-area-inset-right)); top: calc(70px + env(safe-area-inset-top)); width: 48px; height: 48px; background: #fff; color: #8b5cf6; box-shadow: 0 4px 0 rgba(150, 90, 170, .3); transition: opacity .3s, transform .12s; }
+    #other { position: absolute; left: calc(14px + env(safe-area-inset-left)); top: 50%; width: 64px; height: 64px; margin-top: -120px; padding: 0; border: 4px solid #fff; border-radius: 50%; background: #ffd9ec; display: none; place-items: center; z-index: 4; box-shadow: 0 5px 14px rgba(170, 70, 130, .35); } #other.on { display: grid; } #other:active { transform: scale(.92); } #other.flip svg { transform: scaleX(-1); }
+    body.dogs #who { opacity: 0; pointer-events: none; }
     body.act #deco, body.away #deco { opacity: 0; pointer-events: none; } body.deco #who { opacity: 0; pointer-events: none; } body.deco #deco { background: #35b97a; color: #fff; }
     #load .bar { position: absolute; left: 50%; top: calc(50% + 78px); width: 150px; height: 12px; margin-left: -75px; border-radius: 6px; background: #fff; overflow: hidden; } #load .bar i { display: block; height: 100%; width: 0; background: #ff6fb5; border-radius: 6px; transition: width .2s; }
     .cb { width: 66px; height: 66px; border: 4px solid #fff; border-radius: 50%; background: #fff0f8; color: #e0489a; display: grid; place-items: center; padding: 0; box-shadow: 0 5px 14px rgba(170, 70, 130, .35); transition: transform .12s; } .cb:active { transform: scale(.9); } .cb.on { box-shadow: 0 0 0 5px #ff4fa3; } .cb b { font: 34px/1 system-ui, "Apple Color Emoji", "Noto Color Emoji", sans-serif; }
@@ -87,7 +92,7 @@
 </head>
 <body>
   <canvas id="view"></canvas>
-  <div id="ver" aria-hidden="true">v27</div>
+  <div id="ver" aria-hidden="true">v28</div>
   <a id="back" class="rb" href="../" aria-label="Back"><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H5.5M11.5 5.5L5 12l6.5 6.5"/></svg></a>
   <div id="who"></div>
   <button id="snd" class="rb" aria-label="Sound"></button>
@@ -139,6 +144,8 @@
   <script src="beach.js"></script>
   <script src="sea.js"></script>
   <script src="reef.js"></script>
+  <script src="salon.js"></script>
+  <script src="groom.js"></script>
   <script src="rewards.js"></script>
 </body>
 </html>
