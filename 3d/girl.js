@@ -249,7 +249,7 @@
     if (!hat && style === 'bun') { knot(0, .50, -.10, .150, 0); M.add(K.ring(.105, .020, { m: 22 }), '@2', { m: m.clone().multiply(mat(0, .395, -.08, -.15)), w: hh }); } if (hat && style === 'bun') knot(0, -.14, -.40, .12, 0);
     if (!hat && style === 'half') { knot(0, .455, -.12, .095, 0); M.add(K.ring(.066, .016, { m: 18 }), '@2', { m: m.clone().multiply(mat(0, .385, -.11, -.2)), w: hh }); }
   }
-  K.HAIR_ORDER = ['long', 'wavy', 'bob', 'pixie', 'pigtails', 'ponytail', 'bun', 'spacebuns', 'braids', 'afro', 'mermaid', 'half', 'curlylong', 'sidepony', 'twintails', 'lob'];
+  K.HAIR_ORDER = ['long', 'wavy', 'bob', 'pixie', 'pigtails', 'ponytail', 'bun', 'spacebuns', 'braids', 'afro', 'mermaid', 'half', 'curlylong', 'sidepony', 'twintails', 'lob', 'short'];
 
   const headGeoTo = headGeo;
   // little stickers stuck anywhere on her face: x, y measured from the middle of her head
@@ -300,7 +300,7 @@
     apply() {
       const L = this.look, O = Object.assign({}, this.over && this.over.outfit ? this.over.outfit : L.outfit), hs = (this.over && this.over.hair) || L.hair.style, C = window.CLOTHES, M = L.makeup;
       this.tint(this.skin, L.skin); this.tint(this.U.uIris, L.eyes, 1); const hc = L.hair.color, g = hc[0] === 'g' && K.GRADS[hc.slice(2)], base = g ? g[1] : hc; this.tint(this.U.uHairC, K.mix(base, '#2a1522', .45), 1);
-      this.tint(this.U.uCheek, M.blush || K.mix(L.skin, '#ff4f78', .55), 1); this.U.uCheekA.value = M.blush ? .92 : .42; this.U.uRouge.value = M.blush ? 1 : 0; this.U.uGloss.value = M.lips ? 1 : 0; this.U.uShade.value = M.shadow ? 1 : 0; this.tint(this.U.uLip, M.lips || K.mix(L.skin, '#ff4a78', .74), 1); this.U.uLipA.value = M.lips ? 1 : .88;
+      this.tint(this.U.uCheek, M.blush || K.mix(L.skin, '#ff4f78', .55), 1); this.U.uCheekA.value = M.blush ? .92 : L.cheekA || .42; this.U.uRouge.value = M.blush ? 1 : 0; this.U.uGloss.value = M.lips ? 1 : 0; this.U.uShade.value = M.shadow ? 1 : 0; this.tint(this.U.uLip, M.lips || K.mix(L.skin, '#ff4a78', .74), 1); this.U.uLipA.value = M.lips ? 1 : L.lipA || .88;
       this.tint(this.U.uLid, M.shadow || K.mix(L.skin, '#d9607c', .5), 1); this.U.uLidA.value = M.shadow ? .95 : .30; this.U.uLash.value = { none: .3, natural: 1, long: 1.6, glam: 2.2 }[M.lashes] || 1; this.U.uLiner.value = M.liner ? 1 : 0;
       this.part('body', 'body|1', skinBody, U => { U.uC1.value.set(L.nail); }); this.parts.body.P.U.uC1.value.set(L.nail); this.part('head', 'head|1', M2 => headGeoTo(M2), null, this.fp); this.fp.U.uSkin = this.skin;
       const cat = id => id ? id.split('_') : null, hat = O.hat ? O.hat.split('_')[1] : null, knots = hat && !['unicorn', 'earmuffs', 'party'].includes(hat);

@@ -15,6 +15,9 @@
     .rb { position: absolute; top: calc(12px + env(safe-area-inset-top)); border: 0; border-radius: 50%; display: grid; place-items: center; padding: 0; cursor: pointer; transition: transform .12s; z-index: 5; }
     .rb:active { transform: scale(.92); }
     #back { left: calc(12px + env(safe-area-inset-left)); width: 64px; height: 64px; background: #ff4fa3; color: #fff; border: 4px solid #fff; box-shadow: 0 5px 0 rgba(150, 40, 110, .35); }
+    #who { position: absolute; top: calc(12px + env(safe-area-inset-top)); right: calc(70px + env(safe-area-inset-right)); display: flex; gap: 7px; z-index: 5; transition: opacity .2s, transform .2s; } #who button { position: relative; width: 48px; height: 48px; border: 0; padding: 0; border-radius: 50%; background: rgba(255, 255, 255, .88); box-shadow: 0 3px 0 rgba(150, 40, 110, .22); transition: transform .15s; } #who button:active { transform: scale(.92); } #who canvas { width: 100%; height: 100%; display: block; border-radius: 50%; }
+    #who button.on { background: #ffd3e8; box-shadow: 0 0 0 4px #ff4fa3; } #who button.off canvas { opacity: .32; filter: grayscale(1); } #who button i { display: none; position: absolute; right: -5px; top: -5px; width: 22px; height: 22px; border-radius: 50%; background: #ff4fa3; color: #fff; place-items: center; border: 2px solid #fff; } #who.photo button.on:not(.one) i, #who.photo button.off i { display: grid; } #who.photo button.off i { transform: rotate(45deg); background: #35c98e; }
+    body.act #who:not(.photo) { opacity: 0; pointer-events: none; transform: translateY(-20px); } body.act #who.photo { right: calc(14px + env(safe-area-inset-right)); } #who.photo button { width: 54px; height: 54px; }
     #snd { right: calc(12px + env(safe-area-inset-right)); width: 48px; height: 48px; background: #fff; color: #d94b97; box-shadow: 0 4px 0 rgba(150, 90, 170, .3); }
     svg { display: block; }
     #fps { position: absolute; right: calc(16px + env(safe-area-inset-right)); top: calc(128px + env(safe-area-inset-top)); min-width: 40px; text-align: center; font: 700 13px/1 ui-rounded, system-ui, sans-serif; color: #a04878; background: rgba(255, 255, 255, .7); border-radius: 9px; padding: 5px 7px; pointer-events: none; font-variant-numeric: tabular-nums; }
@@ -50,7 +53,7 @@
     .dot { flex: none; width: 58px; height: 58px; border-radius: 50%; border: 4px solid #fff; box-shadow: 0 0 0 3px #ffd0e6; padding: 0; margin: 4px 0; transition: transform .15s; } .dot.on { box-shadow: 0 0 0 5px #ff4fa3; } .dot:active { transform: scale(.92); }
     #load { position: absolute; inset: 0; background: #ffd9ea; display: grid; place-items: center; z-index: 9; transition: opacity .5s; pointer-events: none; } #load.off { opacity: 0; } #load svg { animation: beat 1s ease-in-out infinite; } @keyframes beat { 50% { transform: scale(1.18); } }
     #deco { right: calc(12px + env(safe-area-inset-right)); top: calc(70px + env(safe-area-inset-top)); width: 48px; height: 48px; background: #fff; color: #8b5cf6; box-shadow: 0 4px 0 rgba(150, 90, 170, .3); transition: opacity .3s, transform .12s; }
-    body.act #deco, body.away #deco { opacity: 0; pointer-events: none; } body.deco #deco { background: #35b97a; color: #fff; }
+    body.act #deco, body.away #deco { opacity: 0; pointer-events: none; } body.deco #who { opacity: 0; pointer-events: none; } body.deco #deco { background: #35b97a; color: #fff; }
     #load .bar { position: absolute; left: 50%; top: calc(50% + 78px); width: 150px; height: 12px; margin-left: -75px; border-radius: 6px; background: #fff; overflow: hidden; } #load .bar i { display: block; height: 100%; width: 0; background: #ff6fb5; border-radius: 6px; transition: width .2s; }
     .cb { width: 66px; height: 66px; border: 4px solid #fff; border-radius: 50%; background: #fff0f8; color: #e0489a; display: grid; place-items: center; padding: 0; box-shadow: 0 5px 14px rgba(170, 70, 130, .35); transition: transform .12s; } .cb:active { transform: scale(.9); } .cb.on { box-shadow: 0 0 0 5px #ff4fa3; } .cb b { font: 34px/1 system-ui, "Apple Color Emoji", "Noto Color Emoji", sans-serif; }
     #tools { position: absolute; left: 0; top: 0; display: flex; gap: 12px; opacity: 0; pointer-events: none; transition: opacity .25s; z-index: 3; will-change: transform; } #tools.on { opacity: 1; pointer-events: auto; }
@@ -84,8 +87,9 @@
 </head>
 <body>
   <canvas id="view"></canvas>
-  <div id="ver" aria-hidden="true">v25</div>
+  <div id="ver" aria-hidden="true">v26</div>
   <a id="back" class="rb" href="../" aria-label="Back"><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H5.5M11.5 5.5L5 12l6.5 6.5"/></svg></a>
+  <div id="who"></div>
   <button id="snd" class="rb" aria-label="Sound"></button>
   <div id="fps" aria-hidden="true"></div>
   <div id="cloud" aria-hidden="true"><svg viewBox="0 0 104 100"><g fill="#fff" stroke="#e7a9cb" stroke-width="3"><circle cx="9" cy="93" r="4.5"/><circle cx="21" cy="82" r="7"/><path d="M28 71C10 72 5 52 20 45 13 27 33 13 47 22 57 5 83 9 84 27c17 2 19 27 3 32-3 14-22 18-31 9-8 8-22 9-28 3z"/></g></svg><b></b></div>
@@ -130,6 +134,7 @@
   <script src="cook.js"></script>
   <script src="makeup.js"></script>
   <script src="petplay.js"></script>
+  <script src="friends.js"></script>
   <script src="town.js"></script>
   <script src="beach.js"></script>
   <script src="sea.js"></script>

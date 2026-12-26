@@ -107,13 +107,15 @@
   /* ---------- hands that take hold of things ----------
      girl.ik[side] = { at: point, ax: the direction a handle runs (or null), dir: where the fingers point, curl: 0..1, max: how far she will stretch } */
   const ARM = [.185, .165], m4 = new THREE.Matrix4(), qa = new Quaternion(), qb = new Quaternion(), X = V(), Y = V(), Z = V(), S0 = V(), T = V(), A = V(), F = V(), E = V(), pole = V(), palm = V(), HG = V(), PP = V(), PE = V(), PQ = new Quaternion(), HM = new THREE.Matrix4();
-  girl.ik = {}; const fresh = () => ({ w: 0, wv: [0], p: V(), pv: [0, 0, 0], q: new Quaternion(), pole: V(), c: 0, age: 0 }), now = { L: fresh(), R: fresh() };
+  girl.ik = {}; const fresh = () => ({ w: 0, wv: [0], p: V(), pv: [0, 0, 0], q: new Quaternion(), pole: V(), c: 0, age: 0 });
   const setW = (b, qw, w) => { b.parent.getWorldQuaternion(qb).invert(); qa.copy(qb).multiply(qw); b.quaternion.slerp(qa, w); b.updateMatrixWorld(true); }, q1 = new Quaternion(), q2 = new Quaternion(), q3 = new Quaternion();
   const basis = (dir, hinge, out) => { Y.copy(dir).negate(); X.copy(hinge).addScaledVector(Y, -hinge.dot(Y)).normalize(); Z.crossVectors(X, Y); return out.setFromRotationMatrix(m4.makeBasis(X, Y, Z)); };
-  G.handNow = now; G.capsules = () => body();
+  G.capsules = () => body();
   G.shoulder = s => girl.B['arm' + s].getWorldPosition(V());
   // too far for her arm? She leans over to it, her arm does not grow
-  let lean = 0, lf = 0, ls = 0; const need = { L: 0, R: 0 }, nd2 = { L: V(), R: V() };
+  // everybody has arms like these: arms(b) moves the two arms of that body
+  const arms = girl => {
+  const now = { L: fresh(), R: fresh() }; let lean = 0, lf = 0, ls = 0; const need = { L: 0, R: 0 }, nd2 = { L: V(), R: V() };
   const leanTo = dt => { const s = need.L > need.R ? 'L' : 'R', st = need[s], v = nd2[s]; let up = 0; if (st > 1.04 && !girl.tilt) up = Math.min(2.2, (st - 1.03) * 9); else if (st < 1.0) up = -1.7; if (girl.eat) up = lean > .02 ? -2.4 : 0; /* food comes to her mouth, she does not dive after it */ lean = clamp(lean + up * dt); if (st > 1.04) { const h = Math.hypot(v.x, v.z) || 1, f = Math.max(0, v.z / h) * .85 + .15 + Math.max(0, -v.y) * .5, a = clamp(f, 0, 1), b = clamp(v.x / h, -1, 1) * .75; lf = damp(lf, a, 5, dt); ls = damp(ls, b, 5, dt); } const k = lean * lean * (3 - 2 * lean); girl.reachF = k * lf; girl.reachS = k * ls; };
   const reach = dt => ['L', 'R'].forEach(sd => {
     const d = sd === 'L' ? 1 : -1, n = now[sd], arm = girl.B['arm' + sd], fore = girl.B['fore' + sd], hand = girl.B['hand' + sd], g = girl.ik[sd], t = g && (typeof g.at === 'function' ? g.at() : g.at);
@@ -130,11 +132,14 @@
     const w = n.w; A.copy(E).sub(S0).normalize(); F.copy(T).sub(E).normalize(); const hinge = HG.copy(X); // the same way round, even with a straight arm
     { Y.set(0, -1, 0).applyQuaternion(q3); const an = Math.acos(clamp(Y.dot(F), -1, 1)); n.over = damp(n.over || 0, Math.max(0, an - 1.15), 16, dt); if (n.over > .002) { Z.crossVectors(Y, F); if (Z.lengthSq() > 1e-6) q3.premultiply(qa.setFromAxisAngle(Z.normalize(), Math.min(n.over, an))); } } /* no wrist bends further than a wrist can */ fore.position.y = -lerp(ARM[0], a, w); hand.position.y = -lerp(ARM[1], b, w); setW(arm, basis(A, hinge, q1), w); setW(fore, basis(F, hinge, q2), w); setW(hand, q3, w); hand.getWorldQuaternion(q1); { const an = n.hq.angleTo(q1), mx = 17 * dt; if (an > mx) { n.hq.slerp(q1, mx / an); setW(hand, n.hq, 1); } else n.hq.copy(q1); }
   });
+  return { now, step: dt => { reach(dt); leanTo(dt); } }; };
+  const mine = arms(girl); G.handNow = mine.now; const theirs = new Map(); // the friends' arms only work while they reach for something
+  G.arms = (b, dt) => { let q = theirs.get(b); const on = b.ik && (b.ik.L || b.ik.R); if (!q) { if (!on) return; theirs.set(b, q = arms(b)); } if (!on && !q.now.L.g && !q.now.R.g) return; b.group.updateMatrixWorld(true); q.step(dt); };
   G.handAt = (s, x = 0, y = -.055, z = 0) => girl.B['hand' + s].localToWorld(V(x, y, z));
 
   /* ---------- every frame, after she and the camera have moved ---------- */
   G.phys = dt => {
-    clock += dt; reach(dt); leanTo(dt); body(); G.soft(dt); W.step(dt); things.forEach(s => s.step(dt)); W.pools.forEach(p => { if (!p.water) return; if (p.swim) { const y = p.y(); CAPS.forEach(q => { const o = q.o || (q.o = q.c.clone()), v = Math.hypot(q.c.x - o.x, q.c.y - o.y, q.c.z - o.z) / Math.max(dt, .001); o.copy(q.c); if (v > .06 && v < 6 && Math.abs(q.c.y - y) < q.r + .03 && inPool(p, q.c.x, q.c.z)) p.water.poke(q.c, clamp(v * .22, 0, .35) * (Math.random() < .5 ? -1 : 1), q.r + .02); }); } p.water.wave(dt); });
+    clock += dt; mine.step(dt); if (G.kids) G.kids.list.forEach(k => { if (k.b.group.visible) G.arms(k.b, dt); }); body(); G.soft(dt); W.step(dt); things.forEach(s => s.step(dt)); W.pools.forEach(p => { if (!p.water) return; if (p.swim) { const y = p.y(); CAPS.forEach(q => { const o = q.o || (q.o = q.c.clone()), v = Math.hypot(q.c.x - o.x, q.c.y - o.y, q.c.z - o.z) / Math.max(dt, .001); o.copy(q.c); if (v > .06 && v < 6 && Math.abs(q.c.y - y) < q.r + .03 && inPool(p, q.c.x, q.c.z)) p.water.poke(q.c, clamp(v * .22, 0, .35) * (Math.random() < .5 ? -1 : 1), q.r + .02); }); } p.water.wave(dt); });
   };
   G.unphys = () => { girl.ik = {}; W.clear(); things.splice(0).forEach(s => { if (s.end) s.end(); if (s.parent) s.parent.remove(s); s.children.forEach(m => m.geometry.dispose()); }); };
 })();

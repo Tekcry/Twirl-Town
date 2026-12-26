@@ -116,6 +116,10 @@
 
   G.fed = () => { save.fed = Date.now(); G.keep(); }; G.petHungry = () => Date.now() - (save.fed || 0) > 15 * 60e3;
 
-  G.petTick = (dt, now) => { for (let i = 0; i < T.length; i++) if ((T[i].t -= dt) <= 0) { const q = T.splice(i--, 1)[0]; q.f(); } if (G.away) return; if (L.on && G.busyAct()) leashOff(1); if (L.hold && G.busyAct()) { L.hold = 0; const h = door(); if (h) h.rope.visible = true; const p = pet('dog'); if (p.job === 'leash') p.job = 0; } fetchTick(dt); leashTick(dt); };
-  G.petStop = () => { if (F.on) fetchEnd(); leashOff(1); };
+  G.petTick = (dt, now) => { for (let i = 0; i < T.length; i++) if ((T[i].t -= dt) <= 0) { const q = T.splice(i--, 1)[0]; q.f(); } if (G.away && !G.pets.out) return; if (L.on && G.busyAct() && G.actJob() !== 'town') leashOff(1); if (L.hold && G.busyAct()) { L.hold = 0; const h = door(); if (h) h.rope.visible = true; const p = pet('dog'); if (p.job === 'leash') p.job = 0; } fetchTick(dt); leashTick(dt); };
+  G.petStop = keep => { if (F.on) fetchEnd(); if (!keep) leashOff(1); };
+  // to the beach on its leash; there it runs free. Home again, and the leash is back on its hook
+  const beside = (x, z) => { const p = pet('dog'); p.bed = null; p.hopT = null; p.path = null; p.then = null; p.scr = null; p.dig = 0; p.st = 'rest'; p.pose = 'stand'; p.t = 1.2; p.pos.set(x, 0, z); p.last.copy(p.pos); p.yaw = .4; p.face = .3; p.v = 0; return p; };
+  G.dogOut = (x, z) => { if (!G.leashed && !G.pets.out) return; const b = ball(), p = beside(x, z); if (L.on) { L.on = 0; G.leashed = 0; L.set = 0; if (rope) rope.visible = false; p.job = 0; } G.pets.out = 1; { const h = door(); if (h) h.rope.visible = false; } p.happy = 1; Snd.woof(); if (b && !L.ball) { L.ball = b.pos.clone(); b.pos.set(x + 1.1, b.r, z + .25); b.v.set(0, 0, 0); b.obj.position.copy(b.pos); b.obj.visible = true; } };
+  G.dogHome = (x, z) => { const h = door(), b = ball(); if (G.pets.out) { G.pets.out = 0; const p = beside(x, z); p.job = 0; if (h) { h.rope.visible = true; h.sw = 1; } if (b && L.ball) { b.pos.copy(L.ball); b.v.set(0, 0, 0); b.obj.position.copy(b.pos); L.ball = null; } Snd.woof(); } else if (L.on) { beside(x, z).job = 'leash'; L.set = 0; } };
 })();

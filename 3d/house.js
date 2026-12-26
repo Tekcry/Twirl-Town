@@ -27,7 +27,7 @@
       const g = new THREE.Group(), X = i * H.w; g.position.x = X; scene.add(g); const R = { i, g, X, faces: { paper: [], floor: [] }, items: [], fix: {} }; H.R[i] = R;
       const data = layout[i], garden = i === H.GARDEN, hw = H.w / 2, L = H.front - H.back, mz = (H.front + H.back) / 2;
       const plane = (w, h, m, px, py, line) => { const M = new K.Mesher(); M.add({ pos: [[-w / 2, h / 2, 0], [w / 2, h / 2, 0], [-w / 2, -h / 2, 0], [w / 2, -h / 2, 0]], uv: [[0, 1], [1, 1], [0, 0], [1, 0]], idx: [0, 2, 1, 1, 2, 3], flip: false }, '@1', { m, line: 0, pc: q => [(q[0] + w / 2) / px, (q[1] + h / 2) / py] }); return M.geo(); };
-      R.faces.floor.push(plane(H.w, L, mat(0, 0, mz, -PI / 2), .56, .56)); if (garden) R.faces.floor.push(plane(8, L, mat(H.w, 0, mz, -PI / 2), .56, .56));
+      const LF = L + 4.48, mf = mz + 2.24; /* the floor goes on in front, for a photo of everybody on a phone */ R.faces.floor.push(plane(H.w, LF, mat(0, 0, mf, -PI / 2), .56, .56)); if (garden) R.faces.floor.push(plane(8, LF, mat(H.w, 0, mf, -PI / 2), .56, .56));
       if (!garden) R.faces.paper.push(plane(H.w, H.h, mat(0, H.h / 2, H.back), .55, .55));
       // the walls between rooms stop halfway, so you can see through and she can walk past
       const side = (s, full) => plane(full ? L : 1.5, H.h, mat(s * (hw - .07), H.h / 2, full ? mz : H.back + .75, 0, -s * PI / 2), .55, .55);
