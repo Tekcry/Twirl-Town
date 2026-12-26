@@ -473,10 +473,11 @@
           for (let k = G0.i, s = td, px = this.pos.x, pz = this.pos.z; k < L.length - 1 && s < 1.6; k++) { const ax = L[k][0] - px, az = L[k][1] - pz, bx = L[k + 1][0] - L[k][0], bz = L[k + 1][1] - L[k][1], la = Math.hypot(ax, az), lb = Math.hypot(bx, bz); if (la > .02 && lb > .02) { const c = clamp((ax * bx + az * bz) / la / lb, -1, 1), t = Math.sqrt(Math.max(.0001, 2 - 2 * c)); lim = Math.min(lim, Math.sqrt((1.5 / t) ** 2 + 11 * s)); } s += lb; px = L[k][0]; pz = L[k][1]; }
           want = Math.min(G0.v, lim) * (face > .7 ? 1 : face > 0 ? .3 + face : .12) * (this.poser ? 1 : clamp(1.25 - this.low * 6)); }
       }
+      if (this.push != null && !G0) want = this.push; // walking behind a trolley, which leads the way
       this.vel = Math.min(lim, damp(this.vel, want, want > this.vel ? 7 : 11, dt));
       const cx = this.pos.x, cz = this.pos.z;
       if (this.goal && this.goal === G0 && this.vel > .01) { const st = Math.min(td, this.vel * dt); this.pos.x += (wx - this.pos.x) / (td || 1) * st; this.pos.z += (wz - this.pos.z) / (td || 1) * st; }
-      else if (!this.goal && !this.poser && this.mvx && this.vel > .06 && Math.abs(this.endX - cx) < .001 && Math.abs(this.endZ - cz) < .001) { const h = Math.hypot(this.mvx, this.mvz) || 1, nx = this.pos.x + this.mvx / h * this.vel * dt, nz = this.pos.z + this.mvz / h * this.vel * dt; if (!K.nav || !K.nav.hit(nx, nz, .8)) { this.pos.x = nx; this.pos.z = nz; } } // called away in the middle of a step: she does not stop dead
+      else if (this.push == null && !this.goal && !this.poser && this.mvx && this.vel > .06 && Math.abs(this.endX - cx) < .001 && Math.abs(this.endZ - cz) < .001) { const h = Math.hypot(this.mvx, this.mvz) || 1, nx = this.pos.x + this.mvx / h * this.vel * dt, nz = this.pos.z + this.mvz / h * this.vel * dt; if (!K.nav || !K.nav.hit(nx, nz, .8)) { this.pos.x = nx; this.pos.z = nz; } } // called away in the middle of a step: she does not stop dead
       if (this.goal || this.vel <= .06) { this.mvx = this.pos.x - cx; this.mvz = this.pos.z - cz; } this.endX = this.pos.x; this.endZ = this.pos.z;
       let dy = 0;
       if (this.turn != null) { let da = this.turn - this.yaw; while (da > PI) da -= TAU; while (da < -PI) da += TAU; const y0 = this.yaw; this.yaw = glide(this.yaw, this.yawV, 0, this.yaw + da, 15, dt); dy = this.yaw - y0; } else this.yawV[0] = 0;

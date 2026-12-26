@@ -140,6 +140,6 @@
     else { life.p = null; girl.leanTo = 0; if (A && A.name === 'hair' && CH[0].on) { const s = A.o.side > 0 ? 'L' : 'R', c = CH[A.o.side > 0 ? 0 : 6], k = smooth(.15, .85, (A.t / A.d) * 1.5 % 1); ik[s] = { at: () => t2.lerpVectors(c.P[0], c.P[1], .2 + k * 1.1).clone().add(V(0, 0, .055)), curl: .28, dir: V(0, .5, .2), palm: V(0, 0, -1).applyAxisAngle(V(0, 1, 0), girl.yaw), max: 1.6, elbow: [1, -.4, .2] }; } }
     if (G.mk && G.mk.ik) Object.assign(ik, G.mk.ik); if (G.frIk) Object.assign(ik, G.frIk); girl.ik = ik;
   };
-  G.soft = dt => { fingers(dt); G.breeze = G.blow || (girl.pos.x > 5 * 8.4 - 4.2 && G.place !== 'salon' ? 1.1 : .22); chains(dt); };
+  G.soft = dt => { fingers(dt); G.breeze = G.blow || (girl.pos.x > 5 * 8.4 - 4.2 && G.place !== 'salon' && G.place !== 'store' ? 1.1 : .22); chains(dt); };
   G.handShapes = SHAPE; G.hands = hands;
 })();

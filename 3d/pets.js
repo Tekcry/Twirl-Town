@@ -121,6 +121,7 @@
     const intoBed = (p, e) => { const at = e.h.getWorldPosition(V()), b = NAV.build(C.X0 + .1, C.X1), f = NAV.free(at.x, at.z + .55) || [at.x, at.z + .6]; void b; return goTo(p, f[0], f[1], () => { const c = e.h.getWorldPosition(V()); if (other(p).bed === e || !HO.R.some(R => R.items.includes(e))) return rest(p, 'sit', 2); const ken = e.f.id === 'kennel'; hop(p, V(c.x, bedY(e), c.z + bedZ(e)), () => { p.bed = e; p.face = ken ? 0 : p.kind === 'cat' ? .9 : -.9; rest(p, ken ? 'lie' : 'nap', rnd(18, 34)); }, ken ? .02 : .2); }); };
     // what next?
     function decide(p) {
+      if (G.place === 'store') return rest(p, pick(['sit', 'sit', 'lie']), rnd(6, 12)); // it waits by the door of the shop
       if (G.away) { // on the sand: near her, or digging, or running about
         const r = Math.random(), s = Math.sign(p.pos.x - girl.pos.x) || 1, d = Math.abs(p.pos.x - girl.pos.x); if (p.pose === 'nap') return rest(p, 'bow', 1.5); if (d > 2.2 || r < .34) { if (goTo(p, girl.pos.x + s * rnd(.65, 1.1), clamp(girl.pos.z + rnd(0, .5), .1, 1.5), () => rest(p, 'sit', rnd(3, 7)), p.S.v * (d > 2.2 ? 2.2 : 1.3))) return; }
         if (r < .62 && G.place === 'beach') { if (goTo(p, girl.pos.x + rnd(-2, 2), rnd(.5, 1.5), () => { p.dig = rnd(2.4, 3.6); rest(p, 'eat', p.dig + .3); }, p.S.v * 1.6)) return; } if (r < .82) { if (goTo(p, girl.pos.x + s * rnd(-2.6, 2.6), rnd(.3, 1.5), () => rest(p, pick(['bow', 'sit', 'stand']), rnd(1.5, 4)), p.S.v * 2.2)) return; } return rest(p, pick(['sit', 'lie', 'nap']), rnd(5, 10)); }

@@ -30,10 +30,12 @@
   const MN = G.menu = { on: false, k: 0, set, get list() { return G.morning() === 'eat' ? MORNING : ALL; }, wide: () => MN.list.length > 6 ? 2.25 : 1.35 };
   let cur = null, gone = null, wob = 2, seq = 0;
   const place = () => { const L = MN.list, n = L.length / 2; cur = L; L.forEach((id, i) => { const e = set[id]; if (!e) return; const back = i < n, c = i % n; e.x = (c - (n - 1) / 2) * (n > 3 ? .358 : .42); e.y = back ? ST : 0; e.z = back ? -.20 : .18; e.o.position.set(e.x, e.y, e.z); e.ord = c + (back ? 0 : .5); e.q.scale.setScalar(L.length > 6 ? .94 : 1.05); }); };
-  const build = id => { const e = set[id] = { id, k: 0, w: 0, o: new THREE.Group(), q: new THREE.Group() }, d = K.bake(plated(id)), t = TILT[id] == null ? .16 : TILT[id], s = 1 * ({ pizza: .84, pancakes: 1.06, cookies: .94 }[id] || 1); d.scale.setScalar(s); d.rotation.x = t; d.position.y = Math.sin(t) * .155 * s + .004; d.position.z = .01; e.q.add(d); e.o.add(e.q); e.o.scale.setScalar(.001); e.o.visible = false; M.add(e.o); cur = null; };
+  const build = id => { const e = set[id] = { id, k: 0, w: 0, o: new THREE.Group(), q: new THREE.Group() }, d = K.bake(plated(id)), t = TILT[id] == null ? .16 : TILT[id], s = 1 * ({ pizza: .84, pancakes: 1.06, cookies: .94 }[id] || 1); d.scale.setScalar(s); d.rotation.x = t; d.position.y = Math.sin(t) * .155 * s + .004; d.position.z = .01; e.q.add(d); e.o.add(e.q); e.o.scale.setScalar(.001); e.o.visible = false; M.add(e.o); cur = null; e.full = d; };
+  // something is missing for it: only a faded picture of the dish
+  const lacks = (e, on) => { if (e.off === on) return; e.off = on; if (on && !e.gh) { e.gh = K.ghost(e.full); e.gh.cut.value = .42; e.gh.position.copy(e.full.position); e.gh.quaternion.copy(e.full.quaternion); e.gh.scale.copy(e.full.scale); e.q.add(e.gh); } e.full.visible = !on; if (e.gh) e.gh.visible = on; };
   const tick = (dt, t) => {
     const a = G.job && G.job(), want = Math.abs((G.camAt || 0) - HO.KITCHEN * HO.w) < 5.6 && a === 'menu' ? 1 : 0; MN.on = want;
-    if (want && !gone && cur !== MN.list) place();
+    if (want && !gone && cur !== MN.list) place(); if (want && !MN.was) MN.list.forEach(id => set[id] && lacks(set[id], G.stock.miss(id).length > 0)); MN.was = want;
     if (want && (wob -= dt) < 0) { wob = 1.1; const L = MN.list, e = set[L[(seq += 5) % L.length]]; if (e) e.w = 1; } // now and then one of them does a little hop
     let any = 0; for (const id in set) { const e = set[id], on = want && MN.list.includes(id) && (!gone || gone === id); e.t = on ? (e.t || 0) + dt : 0; e.k = damp(e.k, on && e.t > .35 + e.ord * .045 ? 1 : 0, on ? 11 : 16, dt); e.w = Math.max(0, e.w - dt * 1.4); const k = e.k, u = 1 - e.w; e.o.visible = k > .01; any = Math.max(any, k); if (!e.o.visible) continue; e.o.scale.setScalar(Math.max(.001, k * (1 + (e.big || 0) * .25))); const h = e.w ? Math.abs(sin(u * PI * 2)) * (1 - u) : 0; e.q.position.y = h * .07; e.q.rotation.z = e.w ? sin(u * 26) * .10 * (1 - u) : 0; e.o.position.y = e.y + (e.big || 0) * .16; e.o.position.z = e.z + (e.big || 0) * .06; }
     MN.k = any; shelf.visible = any > .02; shelf.scale.set(1, Math.max(.001, any), 1); shelf.scale.x = MN.list.length > 6 ? 1 : .62;
@@ -57,10 +59,16 @@
   // which dish is under the finger? big enough to hit on this screen, or null
   MN.hit = (x, y) => { let b = null, bd = 1e9, gap = 1e9; const L = MN.list.filter(q => set[q] && set[q].k > .6), S = L.map(q => G.scr(MN.at(q))); S.forEach((p, i) => { const d = Math.hypot(p.x - x, p.y - y); if (d < bd) { bd = d; b = L[i]; } if (i) gap = Math.min(gap, Math.hypot(p.x - S[i - 1].x, p.y - S[i - 1].y)); }); return gap > 42 && bd < gap * .75 ? b : null; };
 
+  // tap a faded dish: up pops what it still needs, and a trolley
+  async function missing(P, id, m) {
+    const at = MN.at(id), L = m.slice(0, 3), n = L.length + 1, g = new THREE.Group(); set[id].w = 1; Snd.tone(330, .16, 'sine', .08); Snd.tone(262, .24, 'sine', .08, .15); [...L.map(i => { const o = G.stock.thing(i), b = G.stock.make(i); o.scale.setScalar(.26 / Math.max(b.w, b.h)); return o; }), G.stock.cart()].forEach((o, i) => { o.position.set((i - (n - 1) / 2) * .27, 0, 0); g.add(o); });
+    const bg = K.mk(a => { a(K.box(n * .27 + .10, .36, .02, .009), '#ffffff', 0, 0, -.10); a(K.box(n * .27 + .16, .42, .02, .009), '#ff8fc7', 0, 0, -.115); }, '#fff', '#fff', { shadow: false }); g.add(bg); const w = M.getWorldPosition(V()).x, hw = MN.wide() / 2 - n * .135 - .1; P.add(g, V(clamp(at.x, w - hw, w + hw), at.y + .38, at.z + .30), 1); g.quaternion.copy(G.cam.quaternion); G.stock.shop = 1; await P.wait(1.9); P.fadeOut(g);
+  }
+
   G.ACT.menu = {
     run: async (P, id) => {
       const L = MN.list, c = M.localToWorld(V(0, .20, 0)); P.hide(true).catch(() => 0);
-      if (!id || !L.includes(id)) { G.look(c.x, c.y + .10, c.z, MN.wide(), 1.35, { el: .30 }); const i = await P.tap(L.map(q => ({ at: () => MN.at(q), r: .20 }))); id = L[i]; } else G.look(c.x, c.y + .10, c.z, MN.wide(), 1.5, { el: .30 });
+      if (!id || !L.includes(id)) { G.look(c.x, c.y + .10, c.z, MN.wide(), 1.35, { el: .30 }); for (;;) { const i = await P.tap(L.map(q => ({ at: () => MN.at(q), r: .20 })), { at: () => MN.at(L.find(q => !set[q].off) || L[0]) }); id = L[i]; const m = G.stock.miss(id); if (!m.length) break; await missing(P, id, m); } } else G.look(c.x, c.y + .10, c.z, MN.wide(), 1.5, { el: .30 });
       gone = id; const e = set[id]; e.w = 0; Snd.sparkle(); G.burst(MN.at(id), 14, 1.2); await P.tween(.3, k => { e.big = sin(k * PI / 2); }); await P.wait(.25); P.leave = null; P.next = () => G.start('cook', id);
     }, off: () => { gone = null; for (const k in set) { set[k].big = 0; } }
   };

@@ -2,7 +2,7 @@
 'use strict';
 (function () {
   const G = window.G3, K = window.K3, A = G.ACT, SL = G.salon, S = G.sl, { clamp, lerp, smooth, damp, rnd, pick, ball, tube, box, cyl, lathe, flat, ring, mk } = K, V = G.V, Snd = G.Snd, girl = G.girl, save = G.save, HO = K.HOUSE, PI = Math.PI, TAU = PI * 2, sin = Math.sin, cos = Math.cos, W = '#ffffff', GOLD = '#ffcf4a', SKY = '#8cc8ff', SIL = '#d5dce8', px = SL.px, pz = SL.pz, TOP = .665, TUB = .36;
-  const dog = () => G.pets.get('dog'), D = () => save.dog, here = () => G.pets.out;
+  const dog = () => G.pets.get('dog'), D = () => save.dog, here = () => G.pets.trip;
 
   SL.dogCorner = fix => {
     fix('dogtub', mk(a => { [-1, 1].forEach(s => [-1, 1].forEach(q => { a(tube([[s * .40, .22, q * .20], [s * .46, .02, q * .24]], .030, { n: 8, m: 3 }), GOLD); a(ball(.045), GOLD, s * .46, .03, q * .24); })); a(lathe([[.001, .06], [.30, .08], [.42, .18], [.50, .44], [.545, .46], [.555, .49], [.53, .515], [.485, .49], [.43, .22], [.28, .14], [.001, .13]].map(([r, y]) => [r, y + .08]), 46), W); a(lathe([[.425, .20], [.485, .38], [.492, .38], [.432, .20]].map(([r, y]) => [r + .004, y + .08]), 46), SKY, 0, 0, 0, 0, 0, 0, 0); a(cyl(.475, .475, .02, .006, 40), '#bfe9ff', 0, .44, 0, 0, 0, 0, 0); a(flat('heart', .16, .03), '#ff8fc7', 0, .36, .50, .25);

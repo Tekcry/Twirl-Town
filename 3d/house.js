@@ -3,7 +3,7 @@
 (function () {
   const K = window.K3, { TAU, lerp, smooth, clamp, rnd, mat, surf, ball, tube, box, cyl, flat, mk } = K, { Vector3 } = THREE;
   const sin = Math.sin, PI = Math.PI, W = '#ffffff', G = '#ffcf4a';
-  const H = K.HOUSE = { w: 8.4, back: -2.2, front: 5.6, h: 4.4, rooms: 7, z0: -.30, z1: 1.55, BATH: 0, BED: 1, LIVING: 2, KITCHEN: 3, PLAY: 4, KIDS: 5, GARDEN: 6, BEACH: 7, bx: 120, SALON: 8, sx: 240 };
+  const H = K.HOUSE = { w: 8.4, back: -2.2, front: 5.6, h: 4.4, rooms: 7, z0: -.30, z1: 1.55, BATH: 0, BED: 1, LIVING: 2, KITCHEN: 3, PLAY: 4, KIDS: 5, GARDEN: 6, BEACH: 7, bx: 120, SALON: 8, sx: 240, STORE: 9, mx: 286 };
   // wallpapers and floors: [first colour, second colour, pattern]
   H.PAPERS = [['#ffd9ea', '#ffffff', 'hearts'], ['#ffd9ea', '#ffcfe4', 'stripes'], ['#e6dcff', '#ffffff', 'stars'], ['#e6dcff', '#d6c8ff', 'stripes'], ['#d4f3ea', '#ffffff', 'dots'], ['#d4f3ea', '#c0eadd', 'stripes'], ['#d8efff', '#ffffff', 'clouds'], ['#d8efff', '#c2e4ff', 'stripes'], ['#fff3cf', '#ffd86a', 'stars'], ['#fff3cf', '#ffe9a8', 'stripes'], ['#ffe6d6', '#ff9a8a', 'floral'], ['#fdf0f6', '#ff8fc7', 'floral'], ['#fff6ec', '#ffc6a8', 'dots'], ['#ffc2dd', '#ffffff', 'dots'], ['#c9b8ff', '#ffffff', 'floral'], ['#bfe6ff', '#ffffff', 'checks'], ['#ffd0e6', '#ffffff', 'checks'], ['#fdf7f0', '#e8d8c8', 'brick'], ['#ffb9a0', '#ffe9dc', 'brick'], ['#4b3f86', '#ffe066', 'stars'], ['#f7c9de', '#ff6fb5', 'plaid'], ['#c8f0dc', '#5fc49a', 'plaid'], ['g:unicorn', '#ffffff', 'stars'], ['g:sunset', '#ffffff', 'clouds']];
   H.FLOORS = [['#f3cd9e', '#b0703c', 'wood'], ['#e2ab72', '#8f5a30', 'wood'], ['#fbe9dc', '#d8bca8', 'wood'], ['#ffc6dc', '#e08fb4', 'wood'], ['#cdbdf2', '#957fd0', 'wood'], ['#a8d8f5', '#6aa6d0', 'wood'], ['#c9f0e6', '#ffffff', 'tile'], ['#ffd6ea', '#ffffff', 'tile'], ['#d9e6ff', '#ffffff', 'tile'], ['#fff1c9', '#ffffff', 'tile'], ['#e9dcff', '#ffffff', 'tile'], ['#ffb3d4', '#ffd0e6', 'dots'], ['#b8a2f0', '#ffe066', 'stars'], ['#8fd87a', '#a8e690', 'grass'], ['#ffe2a8', '#ffeec8', 'grass'], ['#ffc2e0', '#ffd6ea', 'grass'], ['#ffd0e6', '#ff8fc7', 'hearts']];
@@ -18,7 +18,7 @@
     { paper: 15, floor: 0, items: [it('kidbunk', -2.70, -1.08), it('desk', -.55, -1.86, { w: 1 }), it('bookshelf', .85, -1.95, { w: 1 }), it('catpost', 1.98, -1.62), it('catrod', 2.52, -1.72), it('petbed', 3.38, -1.35, { w: 1 }), it('rugstripe', .30, .80, { w: 1 }), wl('frame', .85, 2.75, { w: 1 }), wl('shelf', 2.9, 2.55, { w: 1 })] },
     { paper: 0, floor: 13, items: [it('tree', -2.85, -1.35), it('flowerbed', -1.15, -1.72), it('fountain', .55, -1.35), it('swing', 2.45, -1.35), it('bush', 3.95, -1.7), it('trampoline', -.95, .15, { s: .92 }), it('kennel', 3.62, -.35)] },
   ];
-  H.FIX = [[['bathtub', -2.55, -1.45], ['shower', -.90, -1.66], ['basin', 1.15, -.88], ['toilet', 3.12, -1.62], ['towelrail', 3.12, -2.17, 1.78], ['bathmirror', 1.15, -2.16, 1.95]], [['wardrobe', 3.22, -1.84], ['vanity', .62, -1.86], ['dressmirror', 1.62, -1.42]], [['door', 2.35, -2.12], ['prizes', .78, -2.20, 1.40], ['leash', 3.62, -2.14, 2.02]], [['island', -.35, -.86], ['food', -.25, -.62, 1.74], ['fridge', -3.50, -1.82], ['pizzaoven', 2.95, -1.10], ['toaster', -.35 + 1.62, -.80, .80], ['blender', -.35 + 1.30, -.92, .80]], [], [], []];
+  H.FIX = [[['bathtub', -2.55, -1.45], ['shower', -.90, -1.66], ['basin', 1.15, -.88], ['toilet', 3.12, -1.62], ['towelrail', 3.12, -2.17, 1.78], ['bathmirror', 1.15, -2.16, 1.95]], [['wardrobe', 3.22, -1.84], ['vanity', .62, -1.86], ['dressmirror', 1.62, -1.42]], [['door', 2.35, -2.12], ['prizes', .78, -2.20, 1.40], ['leash', 3.62, -2.14, 2.02]], [['island', -.35, -.86], ['food', -.25, -.62, 1.74], ['fridge', -3.50, -1.82], ['pantry', -2.36, -2.07], ['pizzaoven', 2.95, -1.10], ['toaster', -.35 + 1.62, -.80, .80], ['blender', -.35 + 1.30, -.92, .80]], [], [], []];
   const WIN = [[-2.75, 2.35, 1.3], [-.62, 2.14, 1.5], [-1.75, 2.2, 1.7], [-.75, 2.2, 1.8], [-1.45, 2.45, 1.5], [-.55, 2.35, 1.5]];
 
   let skyT = null; H.R = []; const plane0 = (w, h, m, px, py) => { const M = new K.Mesher(); M.add({ pos: [[-w / 2, h / 2, 0], [w / 2, h / 2, 0], [-w / 2, -h / 2, 0], [w / 2, -h / 2, 0]], uv: [[0, 1], [1, 1], [0, 0], [1, 0]], idx: [0, 2, 1, 1, 2, 3], flip: false }, '@1', { m, line: 0, pc: q => [(q[0] + w / 2) / px, (q[1] + h / 2) / py] }); return M.geo(); };
@@ -78,7 +78,7 @@
     });
     if (R.gone) R.gone = R.gone.filter(e => { e.pop -= dt * 4; e.h.scale.setScalar(Math.max(.001, e.pop * e.q.s)); if (e.pop <= 0) { R.g.remove(e.h); return false; } return true; });
   });
-  H.roomAt = x => x > H.sx - 25 && x < H.sx + 30 ? H.SALON : x > H.bx - 30 ? H.BEACH : clamp(Math.round(x / H.w), 0, H.rooms - 1);
+  H.roomAt = x => x > H.mx - 15 && x < H.mx + 16 ? H.STORE : x > H.sx - 25 && x < H.sx + 30 ? H.SALON : x > H.bx - 30 ? H.BEACH : clamp(Math.round(x / H.w), 0, H.rooms - 1);
 
   /* ---------- bits that belong to each room ---------- */
   function sky(w, h) {
@@ -102,7 +102,6 @@
   function living() { }
   function kitchen(S, put) { // cupboards and shelves on the wall
     const B = H.back; [[1.05, .62], [1.70, .62]].forEach(([x, w]) => { put(box(w, .86, .34, .03), '#ffd6ea', x, 2.42, B + .18); put(box(w - .10, .74, .03, .025), W, x, 2.42, B + .36); put(ball(.024), G, x + (x < 1.3 ? .2 : -.2), 2.16, B + .39); });
-    put(box(1.10, .05, .26, .02), W, -2.36, 1.72, B + .14); put(box(.9, .05, .26, .02), W, -2.36 + .1, 2.22, B + .14); [['#ff8fc7', -2.72], ['#ffd24a', -2.50], ['#8fe0cc', -2.28]].forEach(([c, x]) => { put(cyl(.075, .075, .17), '#eafaff', x, 1.83, B + .14); put(cyl(.08, .08, .04), c, x, 1.93, B + .14); }); [0, 1, 2].forEach(i => put(cyl(.11 - i * .012, .08, .05), ['#ff8fc7', W, '#8cc8ff'][i], -2.05, 1.77 + i * .035, B + .14)); [0, 1, 2].forEach(i => { put(cyl(.05, .042, .09), ['#8cc8ff', '#ff9fcf', '#ffdf7a'][i], -2.55 + i * .20, 2.29, B + .14); });
     put(tube([[-.62, 0, 0], [.62, 0, 0]], .016, { n: 7, m: 3, up: [0, 1, 0] }), G, 2.95, 2.35, B + .10); [-.4, -.1, .2, .45].forEach((x, i) => { put(tube([[0, 0, 0], [0, -.30, 0]], .013, { n: 6, m: 3 }), '#e8b67c', 2.95 + x, 2.33, B + .11); put(i % 2 ? ball(.055, .07, .02, 10) : box(.09, .12, .015, .01), i % 2 ? '#cfd6e2' : '#ff8fc7', 2.95 + x, 1.98, B + .11); });
   }
   function bath(S, put) { const B = H.back; put(box(.95, .05, .24, .02), W, 2.42, 2.42, B + .13); [['#ff9fcf', 0], ['#8cc8ff', .16], ['#ffdf7a', .3]].forEach(([c, x]) => { put(cyl(.05, .06, .18), c, 2.09 + x, 2.54, B + .13); put(cyl(.02, .025, .05), W, 2.09 + x, 2.65, B + .13); }); [0, 1].forEach(i => put(box(.24, .07, .18, .03, 3), i ? '#ffd6ea' : '#c9f0e6', 2.69, 2.48 + i * .075, B + .13)); [[-3.6, 3.1, .13], [-3.35, 3.4, .09], [3.7, 3.3, .11], [3.45, 3.0, .07]].forEach(([x, y, r]) => { put(ball(r, r, .03, 18), '#ffffff', x, y, B + .02); put(ball(r * .3, r * .2, .02, 8), '#cfeeff', x - r * .3, y + r * .35, B + .045, 0, 0, .5, 0); }); }

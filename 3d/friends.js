@@ -19,7 +19,7 @@
   F.meet = (k, how) => {
     if (G.busyAct() || G.wish()) return; const b = k.b; G.stop(); end(); G.setBusy('friend'); const t = how === 'hand' ? G.held() : null; if (how === 'hand' && !t) return G.setBusy(null); if (k.toy && how !== 'hand') F.put(k.toy); Snd.pop();
     const S = KIDS.take(k, async S => {
-      const m = M; await S.until(() => !G.tweening()); b.turn = 0; const side = girl.pos.x < b.pos.x ? -1 : 1, gap = GAP[how], z = clamp(b.pos.z, .15, 1.25); let at = 0; if (Math.abs(b.pos.z - z) > .05) nudge(b, b.pos.x, z, 0); m.near = 1;
+      const m = M; if (!m) return; await S.until(() => !G.tweening()); if (M !== m) return; b.turn = 0; const side = girl.pos.x < b.pos.x ? -1 : 1, gap = GAP[how], z = clamp(b.pos.z, .15, 1.25); let at = 0; if (Math.abs(b.pos.z - z) > .05) nudge(b, b.pos.x, z, 0); m.near = 1;
       const x0 = b.pos.x + side * Math.max(gap, .80); if (Math.hypot(girl.pos.x - x0, girl.pos.z - z) > .25) G.goto(x0, z, () => { at = 1; }, { yaw: 0, near: 1 }); else at = 1;
       for (let i = 0; i < 60 && !at; i++) { await S.wait(.12); if (!girl.goal && !G.fading()) break; } if (Math.abs(girl.pos.x - b.pos.x) > 1.5 || Math.abs(girl.pos.z - b.pos.z) > .6) { girl.do('wave', 1300); b.do('wave', 1300); Snd.hi(); return S.wait(1.4); } // no way through: they wave
       const s = girl.pos.x < b.pos.x ? -1 : 1, ly = how === 'hug' || how === 'dance' || how === 'jump' ? 0 : how === 'five' ? 1.12 : .9; nudge(girl, b.pos.x + s * gap, b.pos.z, -s * ly); await S.until(() => !girl.goal); girl.turn = -s * ly; b.turn = s * ly; await S.wait(.3);

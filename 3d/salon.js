@@ -57,7 +57,7 @@
   /* ---------- coming in and leaving ---------- */
   G.toSalon = fresh => {
     if (!R) build(); G.away = 1; G.place = 'salon'; document.body.classList.add('away'); G.area(X - 7.75, X + 7.75); girl.pos.set(px('sdoor') + (fresh ? .55 : .1), 0, -.55); if (fresh) KIDS().area(1, [[X - 2.6, .8], [X + 2.0, .7]], 'day'); G.kidBeach = plays(); G.base = null; girl.over = null; girl.vel = 0; girl.yaw = girl.turn = 0; girl.tilt = girl.tiltTo = 0; girl.apply(); G.unlook(); lady.group.visible = true; SL.on = 1; SL.t0 = 0;
-    if (!SL.warm) { SL.warm = 1; G.warm([R.g, lady.group], [[X - 4, 1.2, -1, 4.2], [X + 1, 1.2, -1, 4.2], [X + 6, 1.2, -1, 4.2]]); } G.cut(girl.pos.x + .9); G.dogOut(girl.pos.x + .7, girl.pos.z + .55); R.fix.sdoor.open = .8; R.fix.sdoor.want = 0; Snd.tone(1175, .3, 'sine', .07); Snd.tone(1568, .5, 'sine', .06, .12); later(.6, () => lady.do('wave', 1500)); later(.9, () => girl.do('wave', 1300)); later(1.8, () => hintAt(G.pets.out ? 'dogtable' : 'chair', G.pets.out ? .7 : 1));
+    if (!SL.warm) { SL.warm = 1; G.warm([R.g, lady.group], [[X - 4, 1.2, -1, 4.2], [X + 1, 1.2, -1, 4.2], [X + 6, 1.2, -1, 4.2]]); } G.cut(girl.pos.x + .9); G.dogOut(girl.pos.x + .7, girl.pos.z + .55); R.fix.sdoor.open = .8; R.fix.sdoor.want = 0; Snd.tone(1175, .3, 'sine', .07); Snd.tone(1568, .5, 'sine', .06, .12); later(.6, () => lady.do('wave', 1500)); later(.9, () => girl.do('wave', 1300)); later(1.8, () => hintAt(G.pets.trip ? 'dogtable' : 'chair', G.pets.trip ? .7 : 1));
   };
   G.salonOff = () => { SL.on = 0; if (lady) lady.group.visible = false; G.wet.clear(); G.blow = 0; if (SL.dogDown) SL.dogDown(1); };
   const plays = () => [['sit', 3, async S => { const e = R.items.find(e => e.f.id === 'heartsofa'); if (e) await KIDS().sit(S, e); }], ['mirror', 2, async S => { if (!await S.go(X + pick([-.35, 1.95]), .1, { yaw: 0 })) return; await S.do('proud', 1400); await S.do('hair', 2000, { side: 1 }); await S.do('curl', 1000); }], ['polish', 2, async S => { if (!await S.go(X + 4.25, -.35, { yaw: -.8 })) return; await S.do('reach', 800); await S.do('think', 1500); await S.do('nails', 1500); }], ['desk', 1.6, async S => { if (!await S.go(X - 4.75 + rnd(-.4, .4), -.55, { yaw: PI - .5 })) return; await S.do('wave', 1200); lady.do('wave', 1200); await S.wait(.8); await S.do('giggle', 1000); }]];
@@ -68,7 +68,7 @@
     wash: () => G.start('hwash'), chair: () => toChair(), nails: () => toNails(),
   }, f0 = G.fixUse, w0 = fx => G.beach.wants(fx);
   G.fixUse = (k, e) => { if (G.place !== 'salon') return f0(k, e); if (FX[k]) FX[k](e); return true; };
-  G.awayWants = fx => { if (G.place !== 'salon') return w0(fx); const L0 = [['chair', '💇‍♀️', 1], ['nails', '💅', .9], ['wash', '🫧', 1]]; if (G.pets.out) L0.unshift(['dogtable', ['🐶', '🎀'], .9], ['dogtub', ['🐶', '🛁'], .8]); L0.forEach(([k, i, y]) => fx(H8, k, i, y)); };
+  G.awayWants = fx => { if (G.place !== 'salon') return w0(fx); const L0 = [['chair', '💇‍♀️', 1], ['nails', '💅', .9], ['wash', '🫧', 1]]; if (G.pets.trip) L0.unshift(['dogtable', ['🐶', '🎀'], .9], ['dogtub', ['🐶', '🛁'], .8]); L0.forEach(([k, i, y]) => fx(H8, k, i, y)); };
 
   /* ---------- sitting down ---------- */
   const CH = { chair: { f: { seat: [[0, .62, .03]], h: .9 }, q: { s: 1 } }, nail: { f: { h: .6 }, q: { s: 1 }, out: () => V(px('nails') - 1.08, 0, .28) } };
