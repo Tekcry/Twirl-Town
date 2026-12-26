@@ -60,7 +60,7 @@
   const SHAPE = {
     open: [[-.10, -.06, -.06, -.10], [.06, .06, .06, .08], 0, 0, .22], flat: [[.05, .05, .06, .08], [.10, .10, .12, .14], .08, .05, .05], soft: [[.24, .34, .42, .50], [.34, .44, .52, .58], .18, .15, .04],
     fist: [[1.30, 1.36, 1.38, 1.40], [1.45, 1.45, 1.45, 1.45], .95, .7, 0], loose: [[.62, .72, .80, .86], [.85, .92, .98, 1.02], .42, .35, 0], point: [[.02, 1.22, 1.32, 1.36], [.06, 1.40, 1.42, 1.42], .85, .6, 0],
-    dainty: [[.10, .30, .24, -.02], [.18, .42, .34, .08], .25, .1, .14], thumb: [[1.30, 1.36, 1.38, 1.40], [1.45, 1.45, 1.45, 1.45], -.35, 0, 0], reach: [[-.02, .04, .08, .10], [.24, .28, .30, .32], .10, .05, .14],
+    dainty: [[.10, .30, .24, -.02], [.18, .42, .34, .08], .25, .1, .14], thumb: [[1.30, 1.36, 1.38, 1.40], [1.45, 1.45, 1.45, 1.45], -.35, 0, 0], vee: [[-.04, .02, 1.34, 1.38], [.04, .05, 1.45, 1.45], .85, .62, .30], reach: [[-.02, .04, .08, .10], [.24, .28, .30, .32], .10, .05, .14],
   };
   const ACT = { wave: { R: 'open' }, giggle: 'flat', pat: 'soft', jump: 'open', leap: 'open', bounce: 'open', cheer: 'open', twirl: 'dainty', kick: 'loose', curl: 'fist', no: { R: 'point' }, think: { R: 'point' }, point: 'point', nails: 'open', proud: 'fist', sway: 'dainty', boop: 'open', dizzy: 'open', reach: 'reach', kickup: 'dainty', wink: 'soft' };
 
@@ -130,6 +130,10 @@
   life.touch = (obj, up) => { life.obj = obj; life.p = null; life.up = up; }; // up: it is a toy in your hand, held out to her
   life.step = dt => {
     const ik = {}, t = G.heldToy() || life.pick, A = girl.act; if (t) { if (!t.pts) life.hold(t); SD.forEach(s => { if (!(A && s === 'R' && A.name === 'wave') && !t.air) ik[s] = grasp(t, s); }); }
+    else if (life.pet) { // her hand glides over the fur, from its head down its back, and comes round again
+      const w = life.pet, p = w.p; if (!w.s) w.s = G.shoulder('L').distanceTo(p.fur(.5)) < G.shoulder('R').distanceTo(p.fur(.5)) ? 'L' : 'R'; w.t += dt; const u = w.t / 1.25, n = Math.floor(u), f = u - n, on = f < .68, k = on ? smooth(0, .68, f) : 1 - smooth(.68, 1, f), up = on ? 0 : sin((f - .68) / .32 * Math.PI) * .07; if (n !== w.n) { w.n = n; G.pets.pat(p, n % 2 ? 1 : 2); } else if (on) p.lov = 1;
+      ik[w.s] = w.ik = w.ik || { at: () => w.at, shape: 'flat', max: 1.9, fast: 16, body: 1, palm: V(0, -1, 0), elbow: [1, .1, -.2], get dir() { return p.B.head.getWorldPosition(V()).sub(G.shoulder(w.s)).setY(-.05).normalize(); } }; w.at = p.fur(k * .95).add(V(0, .022 + up, 0)); life.p = null; girl.leanTo = 0;
+    }
     else if (A && A.name === 'reach' && life.obj) { // the nearest hand goes to the thing itself
       if (!life.p) { box.setFromObject(life.obj); const c = V(), L = G.shoulder('L'), R = G.shoulder('R'), m = L.clone().add(R).multiplyScalar(.5); c.copy(m); c.y -= .08; box.clampPoint(c, c); const mid = box.getCenter(V()); mid.y = clamp(c.y, box.min.y + .04, box.max.y - .04); rc.set(m, mid.clone().sub(m).normalize()); rc.near = 0; rc.far = 3; const h = rc.intersectObject(life.obj, true).find(q => q.object.visible); life.p = h ? h.point : c; life.s = life.p.distanceTo(L) < life.p.distanceTo(R) ? 'L' : 'R'; life.gap = life.p.distanceTo(m); }
       if (life.up) { life.p.copy(life.obj.position); life.gap = .42; } const p = life.p; if (life.gap < 1.15) for (const s of life.up ? SD : [life.s]) ik[s] = { at: () => { const o2 = G.shoulder(s), v = p.clone().sub(o2), l = v.length(); return l > .62 ? o2.addScaledVector(v, .62 / l) : p; }, tip: 1, shape: 'reach', max: 1.9, get dir() { return p.clone().sub(G.shoulder(s)).add(V(0, -.05, 0)).normalize(); }, palm: V(0, -1, 0) }; girl.leanTo = clamp((life.gap - .42) * 1.1, 0, .5); }

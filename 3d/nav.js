@@ -7,13 +7,14 @@
   const FOOT = { tree: [.5, .5], palm: [.45, .45], umbrella: [.3, .3] }; // only the trunk stands on the ground
   let obs = [], X0 = 0, NX = 0, seen = null;
   const N = K.nav = { r: h => h > 1.15 ? .38 : h > .7 ? .27 : .21 };
-  N.build = (a, b) => {
+  N.build = (a, b, more = []) => {
     X0 = a; NX = Math.round((b - a) / C) + 1; obs = []; const add = (x, z, hw, hd, r, t = 0) => obs.push({ x, z, hw, hd, r, c: Math.cos(t), s: Math.sin(t), R: Math.hypot(hw, hd) + r });
     H.R.forEach(R => {
       (FIX[R.i] || []).forEach(([l, r, k, f, w]) => add(R.X + (l + r) / 2, (k + f) / 2, (r - l) / 2, (f - k) / 2, w));
       R.items.forEach(e => { if (e.f.mount !== 'floor' || e.q.y > .1 || e.held) return; const s = e.q.s, F = FOOT[e.q.id]; add(R.X + e.q.x, e.q.z, (F ? F[0] : e.f.w) * s / 2, (F ? F[1] : e.f.d) * s / 2, N.r(e.f.h * s), e.q.r * Math.PI / 4); });
       if (R.i < H.rooms - 1) add(R.X + H.w / 2, -1.45, .09, .86, .36);
     });
+    more.forEach(([x, z, r]) => add(x, z, 0, 0, r));
     if (!seen || seen.length !== NX * NZ) seen = new Int8Array(NX * NZ); seen.fill(0);
   };
   // is this spot taken? k < 1 allows her a little closer

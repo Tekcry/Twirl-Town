@@ -54,10 +54,10 @@
     if (old) old.ms.forEach(m => R.g.remove(m));
   };
   H.place = (R, q, pop = 1) => {
-    const f = K.FURN[q.id]; if (!f) return null; const o = K.furnish(q.id, q.w), h = new THREE.Group(); h.add(o); R.g.add(h); const e = { q, f, o, h, R, wob: 0, pop: pop ? 0 : 1, y: q.y || 0 }; R.items.push(e); H.sync(e, 1); return e;
+    const f = K.FURN[q.id]; if (!f) return null; const o = K.furnish(q.id, q.w), h = new THREE.Group(); h.add(o); R.g.add(h); const e = { q, f, o, h, R, wob: 0, pop: pop ? 0 : 1, y: q.y || 0 }; R.items.push(e); H.sync(e, 1); if (q.pic) K.artShow(e); return e;
   };
   H.sync = (e, now) => { const { q, f, h } = e, x = q.x, y = f.mount === 'wall' ? q.y : f.mount === 'rug' ? .004 * (e.R.items.indexOf(e) % 8) : q.y || 0, z = f.mount === 'wall' ? H.back + .05 : q.z, r = f.mount === 'wall' ? 0 : q.r * PI / 4; e.to = { x, y, z, r }; if (now) { h.position.set(x, y, z); h.rotation.y = r; } };
-  H.recolour = e => { const o = K.furnish(e.q.id, e.q.w), old = e.o; e.h.add(o); e.h.remove(old); e.o = o; };
+  H.recolour = e => { const o = K.furnish(e.q.id, e.q.w), old = e.o; e.h.add(o); e.h.remove(old); e.o = o; if (e.q.pic) K.artShow(e); };
   H.remove = e => { e.gone = 1; e.R.items.splice(e.R.items.indexOf(e), 1); e.R.gone = e.R.gone || []; e.R.gone.push(e); };
   // little movements: things settle, sway, wobble when touched, fish swim ...
   H.tick = (dt, t, camX, see = 4) => H.R.forEach(R => {
