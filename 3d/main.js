@@ -283,7 +283,10 @@
 
   /* ---------- touch ---------- */
   const P = { a: null, map: new Map(), pinch: null }; let mode = null, carry = null, deco = null; // deco = { sel: the chosen piece }
-  const lift = G.lift = e => e.pointerType === 'touch' ? 62 : 0;
+  const LIFT = 76, lift = G.lift = e => e && e.pointerType === 'touch' ? LIFT : 0; // whatever is held floats this far above the finger, so it can be seen
+  let fing = { pointerType: navigator.maxTouchPoints > 0 ? 'touch' : 'mouse' }; addEventListener('pointerdown', e => { fing = { pointerType: e.pointerType }; }, true); G.liftNow = () => lift(fing); // for the helping hand: it shows where the finger goes
+  // a tool taken by its handle keeps its place in the hand, but its working end is always kept clear of the finger. o = {x, y} from the finger to the tip
+  G.clear = (o, e, dt) => { const L = lift(e); if (!L) return o; const x = o.x * (Math.abs(o.x) > L ? 1 : .6), y = Math.abs(o.x) > L ? o.y : Math.min(o.y, -Math.sqrt(Math.max(0, L * L - x * x))), k = 1 - Math.exp(-14 * dt); if (Math.hypot(o.x, o.y) < L - 1 || o.y > 8) { o.x += (x - o.x) * k; o.y += (y - o.y) * k; } return o; };
   const handPos = e => { planeZ.constant = -carry.z; const p = aim(e.clientX, e.clientY - lift(e)).intersectPlane(planeZ, V()); if (p) carry.to.set(clamp(p.x, X0, X1), clamp(p.y, carry.t.r, 2.8), carry.z); };
   const overGirl = () => { const c = scr(carry.t.obj.position); return part(c.x, c.y) || part(c.x, c.y + 16); };
   canvas.addEventListener('pointerdown', e => {
@@ -480,7 +483,7 @@
   const bagAt = (x, y) => { if (!bagT || !bagT.obj) return null; const S = bagD().s, ray = aim(x, y); let best = null, bd = 1; const px = Math.abs(scr(bagT.obj.localToWorld(V(.026, 0, .06))).x - scr(bagT.obj.localToWorld(V(0, 0, .06))).x); S.forEach(q => { if (V(q.nx, q.ny, q.nz).transformDirection(bagT.obj.matrixWorld).dot(ray.direction) > -.05) return; const p = bagScr(q), d = Math.hypot(p.x - x, p.y - y) / Math.max(22, px * q.s * 1.1); if (d <= bd) { bd = d; best = q; } }); return best; };
   function bagDown(a, x, y) { a.bst = bagAt(x, y); if (a.bst) { const p = bagScr(a.bst); a.gx = p.x - x; a.gy = p.y - y; bagT.st = a.bst; } else { const r = aim(x, y); a.hit = bagT && bagT.obj && onBag(r.origin, r.direction); } }
   const liftOff = () => { if (bagT && bagT.lift) { scene.remove(bagT.lift); bagT.lift = null; } };
-  function bagMove(a, e) { const t = bagT, q = a.bst; if (!t || !t.obj) return; if (!t.lift) { restick(q); const o = t.lift = K.stickerModel(q.k); scene.add(o); a.up = 0; } a.up = lerp(a.up, lift(e) * .7, .25); const x = e.clientX + a.gx * (1 - Math.min(1, a.moved / 60)), y = e.clientY - a.up + a.gy * (1 - Math.min(1, a.moved / 60)), r = aim(x, y), h = onBag(r.origin, r.direction), o = t.lift; q.off = !h;
+  function bagMove(a, e) { const t = bagT, q = a.bst; if (!t || !t.obj) return; if (!t.lift) { restick(q); const o = t.lift = K.stickerModel(q.k); scene.add(o); a.up = 0; } a.up = lerp(a.up, lift(e), .25); const x = e.clientX + a.gx * (1 - Math.min(1, a.moved / 60)), y = e.clientY - a.up + a.gy * (1 - Math.min(1, a.moved / 60)), r = aim(x, y), h = onBag(r.origin, r.direction), o = t.lift; q.off = !h;
     if (h) { bagSeat(q, h); const n = V(q.nx, q.ny, q.nz); o.position.copy(t.obj.localToWorld(V(q.x, q.y, q.z).addScaledVector(n, .010))); o.quaternion.copy(t.obj.quaternion).multiply(bq.setFromUnitVectors(V(0, 0, 1), n)).multiply(tr.setFromAxisAngle(V(0, 0, 1), q.r)); o.scale.setScalar(1.12 * q.s * 1.12); }
     else { const c = t.obj.position; gPlane.setFromNormalAndCoplanarPoint(cam.getWorldDirection(V()).negate(), c.clone().add(V(0, 0, .09))); const p = r.intersectPlane(gPlane, V()); if (p) o.position.copy(p); o.quaternion.copy(cam.quaternion); o.scale.setScalar(.8 * q.s); } }
   function bagDrop(a) { liftOff(); const q = a.bst; if (!bagT || !bagT.obj) return; if (q.off) { const S = bagD().s; S.splice(S.indexOf(q), 1); bagT.st = null; Snd.whoosh(); } else { Snd.pop(); bagT.wob = .5; burst(bagT.obj.localToWorld(V(q.x, q.y, q.z)), 5, .5, .03); } delete q.off; restick(); keep(); bagPic(); }
