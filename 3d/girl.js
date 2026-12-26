@@ -201,10 +201,10 @@
   const hh = only('head');
   const circ = d => { while (d > PI) d -= TAU; while (d < -PI) d += TAU; return d; };
   function hairGeo(M, style, hat) {
-    const m = mat(...HC), c = '@5', lo = '@5#cbb6c6', tied = { ponytail: 1, spacebuns: 1, bun: 1, pigtails: 1, twintails: 1, braids: 1, sidepony: 1 }[style], pixie = style === 'pixie', afro = style === 'afro';
+    const m = mat(...HC), c = '@5', lo = '@5#cbb6c6', tied = { ponytail: 1, spacebuns: 1, bun: 1, pigtails: 1, twintails: 1, braids: 1, sidepony: 1 }[style], short = style === 'short', pixie = style === 'pixie' || short, afro = style === 'afro';
     const line = az => {
       const a = Math.abs(az), swoop = 1.02 + .20 * smooth(-.35, .95, az) + .17 * smooth(-.38, -.95, az), pts = .050 * Math.abs(sin(az * (pixie ? 6 : 4.2) + .5)) * (pixie ? 1.7 : 1);
-      const side = tied ? 1.42 : pixie ? 1.46 : 1.40, back = tied ? 2.46 : pixie ? 2.05 : 2.3;
+      const side = tied ? 1.42 : short ? 1.36 : pixie ? 1.46 : 1.40, back = tied ? 2.46 : short ? 1.93 : pixie ? 2.05 : 2.3;
       return lerp(lerp(swoop + pts, side, smooth(.86, 1.10, a)), back, smooth(1.55, 2.0, a));
     };
     const cap = (u, i) => {
@@ -230,7 +230,10 @@
     }
     const curl = (x, y, z, len, r, R, turns, w) => M.add(tube(Array.from({ length: turns * 8 + 1 }, (_, i) => { const t = i / (turns * 8), a = t * turns * TAU; return [x + sin(a) * R * (.6 + .5 * t), y - len * t, z + cos(a) * R * (.6 + .5 * t)]; }), t => r * (1 - .35 * t), { n: 7, m: turns * 10, up: [0, 1, 0] }), tone, { m, w, pc: none });
     if (style === 'curlylong') { for (let layer = 0; layer < 2; layer++) for (let i = 0; i < 10 - layer; i++) { const az = lerp(1.88, TAU - 1.88, (i + layer * .5) / 9), k = layer ? .84 : 1.02; curl(sin(az) * .385 * k, .10 - layer * .04, cos(az) * .355 * k, .78 + .06 * (i % 2) - layer * .08, .052, .040, 5, hw); } }
-    if (pixie) { [1, -1].forEach(s => [[.13, .19, -.16], [.10, .08, -.20], [.05, -.05, -.17]].forEach(([y, z, e], i) => lock([[s * .36, y, z], [s * .405, y - .12, z + .01], [s * .385, e, z + .035]], .055 - i * .004, .028, hh, [s, 0, .3], { m: 9 }))); for (let i = 0; i < 7; i++) { const a = lerp(2.0, TAU - 2.0, i / 6); lock([[sin(a) * .36, -.05, cos(a) * .34], [sin(a) * .355, -.20, cos(a) * .335], [sin(a) * .28, -.30, cos(a) * .27]], .070, .030, hh, [sin(a), 0, cos(a)], { m: 8 }); } }
+    if (short) { // a boy's haircut: short at the back, soft tufts swept over the top
+      const T = [[-.24, .26, .20, .5], [-.10, .31, .24, .35], [.05, .325, .24, .2], [.20, .28, .20, -.1], [-.20, .34, .02, .5], [-.02, .385, .03, .25], [.16, .35, .02, 0], [-.10, .36, -.16, .3], [.10, .36, -.16, .1], [0, .30, -.29, .2]]; T.forEach(([x, y, z, a], i) => lock([[x - .04, y - .055, z - .07], [x, y + .025, z], [x + .07 + a * .05, y + .035, z + .055 + .03 * (z > .1)], [x + .13 + a * .08, y - .015, z + .10]], .072, .034, hh, [0, 1, .1], { m: 10, end: .86 }));
+      [1, -1].forEach(s => lock([[s * .352, .12, .06], [s * .372, .02, .085], [s * .362, -.06, .10]], .040, .020, hh, [s, 0, .2], { m: 7, end: .7 }));
+    } else if (pixie) { [1, -1].forEach(s => [[.13, .19, -.16], [.10, .08, -.20], [.05, -.05, -.17]].forEach(([y, z, e], i) => lock([[s * .36, y, z], [s * .405, y - .12, z + .01], [s * .385, e, z + .035]], .055 - i * .004, .028, hh, [s, 0, .3], { m: 9 }))); for (let i = 0; i < 7; i++) { const a = lerp(2.0, TAU - 2.0, i / 6); lock([[sin(a) * .36, -.05, cos(a) * .34], [sin(a) * .355, -.20, cos(a) * .335], [sin(a) * .28, -.30, cos(a) * .27]], .070, .030, hh, [sin(a), 0, cos(a)], { m: 8 }); } }
     if (afro) { const N = [[0, .20, -.10, .40, .36, .36], [.30, .16, -.02, .26], [-.30, .16, -.02, .26], [.36, -.10, -.08, .22], [-.36, -.10, -.08, .22], [0, -.12, -.30, .28], [.18, .33, .02, .22], [-.18, .33, .02, .22], [0, .40, .04, .22], [.22, -.16, -.26, .22], [-.22, -.16, -.26, .22]]; N.forEach(([x, y, z, a, b, d], j) => M.add(surf(26, 16, (u, v) => { const t = v * PI, q = u * TAU, k = 1 + .035 * sin(q * 7 + j) * sin(t * 6); return [(a) * k * sin(t) * sin(q), (b || a) * k * cos(t), (d || a) * k * sin(t) * cos(q)]; }), c, { m: m.clone().multiply(mat(x, y, z)), w: hh, pc: none, line: 1 })); }
     // hair ties and tails
     const tie = (x, y, z, r = .045, rz = 0) => M.add(ball(r * 1.35, r * .8, r * 1.35, 12), '@2', { m: m.clone().multiply(mat(x, y, z, 0, 0, rz)), w: hh });
@@ -267,8 +270,8 @@
   const LAG = { foreL: .82, foreR: .82, handL: .5, handR: .5 }; // the shoulder leads, elbow and wrist follow a moment later
   const BLANK = new THREE.DataTexture(new Uint8Array(4), 1, 1); BLANK.needsUpdate = true;
   K.Girl = class {
-    constructor() {
-      this.group = new THREE.Group(); this.group.rotation.order = 'YXZ'; this.root = new THREE.Group(); this.group.add(this.root);
+    constructor(lod = 0) {
+      this.lod = lod; this.group = new THREE.Group(); this.group.rotation.order = 'YXZ'; this.root = new THREE.Group(); this.group.add(this.root);
       this.bones = BONES.map(([n, p, l, rz]) => { const b = new Bone(); b.name = n; b.position.set(...l); b.rotation.z = rz || 0; return b; });
       this.B = {}; BONES.forEach(([n, p], i) => { this.B[n] = this.bones[i]; (p ? this.B[p] : this.root).add(this.bones[i]); });
       this.root.updateMatrixWorld(true);
@@ -288,7 +291,7 @@
       const old = this.parts[slot]; if (old && old.key === key) return false;
       if (old) { delete this.parts[slot]; old.meshes.forEach(m => this.root.remove(m)); old.geo.users--; }
       if (!key) return true;
-      const geo = shape(key.split('|')[0] + '|' + (key.split('|')[1] || ''), () => { const M = new K.Mesher(); make(M); const g = M.geo(); g.soft = M.soft; return g; }), P = pair || K.pair(); geo.users = (geo.users || 0) + 1; P.U.uSkin = this.skin; if (paint) paint(P.U);
+      const geo = shape(key.split('|')[0] + '|' + (key.split('|')[1] || '') + (this.lod || ''), () => { K.lod = this.lod; const M = new K.Mesher(); make(M); const g = M.geo(); g.soft = M.soft; K.lod = 0; return g; }), P = pair || K.pair(); geo.users = (geo.users || 0) + 1; P.U.uSkin = this.skin; if (paint) paint(P.U);
       const meshes = [P.toon, P.ink].map((mt, i) => { const m = new THREE.SkinnedMesh(geo, mt); m.bind(this.skel, new Matrix4()); m.frustumCulled = false; m.castShadow = !i; this.root.add(m); return m; });
       this.parts[slot] = { key, P, meshes, geo }; return true;
     }
@@ -303,7 +306,7 @@
       const cat = id => id ? id.split('_') : null, hat = O.hat ? O.hat.split('_')[1] : null, knots = hat && !['unicorn', 'earmuffs', 'party'].includes(hat);
       const low = O.dress || O.bottom, bare = !(O.top || O.dress), snug = low && (/^swim_|mermaid|ballerina/.test(low) || /jeans|leggings|shorts|flares|joggers|overalls/.test(low)), lw = low && ((C[low.split('_')[0]] || {})[low.split('_')[1]] || [])[+low.split('_')[2]], uc = lw && !bare ? (lw[0][0] === 'g' ? '#ffffff' : lw[0]) : '#ffffff';
       this.part('under', snug && !bare ? null : ['under', bare ? 1 : 0, uc].join('|'), m => under(m, bare), U => { U.uC1.value.set(uc); U.uC2.value.set('#ffd0e6'); });
-      this.part('hair', ['hair', hs + (knots ? 'H' : ''), hc].join('|'), m => hairGeo(m, hs, knots), U => { K.paint(U, hc, L.tie || '#ff6fb5'); U.uGr.value.set(hs === 'afro' || hs === 'pixie' || hs === 'bob' ? 1.0 : .62, 1.9); });
+      this.part('hair', ['hair', hs + (knots ? 'H' : ''), hc].join('|'), m => hairGeo(m, hs, knots), U => { K.paint(U, hc, L.tie || '#ff6fb5'); U.uGr.value.set(hs === 'afro' || hs === 'short' || hs === 'pixie' || hs === 'bob' ? 1.0 : .62, 1.9); });
       ['top', 'bottom', 'dress', 'jacket', 'shoes', 'socks', 'hat', 'neck', 'hand', 'eyewear', 'back', 'hairacc'].forEach(slot => {
         let id = O[slot]; if (O.dress && (slot === 'top' || slot === 'bottom')) id = null; if (slot === 'hairacc' && hat && hat !== 'earmuffs') id = null; if (slot === 'hand' && (this.hold || this.busyHands) && id && (this.busyHands === 2 || !/swimring/.test(id))) id = null; const bag = slot === 'back' ? K.isBag(id) : null; if (slot === 'back') { this.bag = !!bag && !this.bagOff && this.hold !== 'bag'; if (bag && !this.bag) id = null; const q = this.bag && K.bagDesign(L, bag); this.part('bagst', q && q.s.length ? 'bagst|' + bag + JSON.stringify(q.s) : null, m => K.bagStickers(m, q.s), null); }
         if (!id) { this.part(slot, null, null, null); return; } const [ct, sh, n] = cat(id), bd = bag && K.bagDesign(L, bag), w = bd ? [bd.a, bd.b, bd.p] : ((C[ct] || {})[sh] || [])[+n]; if (!w || !K.CUT[ct][sh]) { this.part(slot, null, null, null); return; }
@@ -311,7 +314,7 @@
       });
       this.part('stickers', M.stickers && M.stickers.length ? ['st', M.stickers.map(q => [q.k, q.x.toFixed(3), q.y.toFixed(3)].join()).join(';')].join('|') : null, m => M.stickers.forEach(q => sticker(m, q)), null);
       this.carry = !!(O.hand && !this.hold && !this.busyHands && !/swimring/.test(O.hand)); this.wings = !!(O.back && /fairy|butterfly|angel/.test(O.back)); const soft = {}, st = L.hair.style, h2 = hs || st; for (const k in this.parts) { const q = this.parts[k].geo.soft; if (q && q.kilt) { const a = soft.kilt; soft.kilt = a ? { r: a.r.map((v, i) => Math.max(v, q.kilt.r[i])), y: Math.min(a.y, q.kilt.y) } : q.kilt; } }
-      soft.hair = !/^(pixie|bob|afro|bun|spacebuns|ponytail)$/.test(h2); soft.tail = h2 === 'ponytail'; soft.cape = !!(O.back && /cape/.test(O.back)); soft.scarf = !!(O.neck && /scarf/.test(O.neck)); soft.ears = !!(O.hairacc && /bunnyears/.test(O.hairacc) && !O.hat); this.soft = soft; this.wide = soft.kilt && soft.kilt.y < .3 ? clamp((soft.kilt.r[1] - .20) * 3, 0, .26) : 0; return this;
+      soft.hair = !/^(short|pixie|bob|afro|bun|spacebuns|ponytail)$/.test(h2); soft.tail = h2 === 'ponytail'; soft.cape = !!(O.back && /cape/.test(O.back)); soft.scarf = !!(O.neck && /scarf/.test(O.neck)); soft.ears = !!(O.hairacc && /bunnyears/.test(O.hairacc) && !O.hat); this.soft = soft; this.wide = soft.kilt && soft.kilt.y < .3 ? clamp((soft.kilt.r[1] - .20) * 3, 0, .26) : 0; return this;
     }
     do(name, ms, o = {}) { this.act = { name, t: 0, d: ms / 1000, o }; }
     get busy() { return !!this.act; }

@@ -50,7 +50,7 @@
     .dot { flex: none; width: 58px; height: 58px; border-radius: 50%; border: 4px solid #fff; box-shadow: 0 0 0 3px #ffd0e6; padding: 0; margin: 4px 0; transition: transform .15s; } .dot.on { box-shadow: 0 0 0 5px #ff4fa3; } .dot:active { transform: scale(.92); }
     #load { position: absolute; inset: 0; background: #ffd9ea; display: grid; place-items: center; z-index: 9; transition: opacity .5s; pointer-events: none; } #load.off { opacity: 0; } #load svg { animation: beat 1s ease-in-out infinite; } @keyframes beat { 50% { transform: scale(1.18); } }
     #deco { right: calc(12px + env(safe-area-inset-right)); top: calc(70px + env(safe-area-inset-top)); width: 48px; height: 48px; background: #fff; color: #8b5cf6; box-shadow: 0 4px 0 rgba(150, 90, 170, .3); transition: opacity .3s, transform .12s; }
-    body.act #deco { opacity: 0; pointer-events: none; } body.deco #deco { background: #35b97a; color: #fff; }
+    body.act #deco, body.away #deco { opacity: 0; pointer-events: none; } body.deco #deco { background: #35b97a; color: #fff; }
     #load .bar { position: absolute; left: 50%; top: calc(50% + 78px); width: 150px; height: 12px; margin-left: -75px; border-radius: 6px; background: #fff; overflow: hidden; } #load .bar i { display: block; height: 100%; width: 0; background: #ff6fb5; border-radius: 6px; transition: width .2s; }
     .cb { width: 66px; height: 66px; border: 4px solid #fff; border-radius: 50%; background: #fff0f8; color: #e0489a; display: grid; place-items: center; padding: 0; box-shadow: 0 5px 14px rgba(170, 70, 130, .35); transition: transform .12s; } .cb:active { transform: scale(.9); } .cb.on { box-shadow: 0 0 0 5px #ff4fa3; } .cb b { font: 34px/1 system-ui, "Apple Color Emoji", "Noto Color Emoji", sans-serif; }
     #tools { position: absolute; left: 0; top: 0; display: flex; gap: 12px; opacity: 0; pointer-events: none; transition: opacity .25s; z-index: 3; will-change: transform; } #tools.on { opacity: 1; pointer-events: auto; }
@@ -68,6 +68,7 @@
     @media (max-height: 480px) { #siz:not(.low) { left: auto; right: calc(12px + env(safe-area-inset-right)); bottom: auto; top: 12px; transform: translateX(40px); display: grid; grid-template-columns: 1fr 1fr; gap: 6px; } #siz.on:not(.low) { transform: none; } #siz.low { left: auto; right: calc(14px + env(safe-area-inset-right)); transform: translateX(40px); } #siz.low.on { transform: none; } }
     .dot.none { display: grid; place-items: center; background: #fff; color: #d94b97; }
     #photo { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(90, 30, 70, .35); opacity: 0; pointer-events: none; transition: opacity .4s; z-index: 4; } #photo.on { opacity: 1; pointer-events: auto; } #photo img { height: min(66vh, 104vw); aspect-ratio: 4 / 5; border: 12px solid #fff; border-bottom-width: 36px; border-radius: 10px; transform: rotate(-2deg); background: #fff; } #photo button { position: absolute; bottom: calc(26px + env(safe-area-inset-bottom)); width: 72px; height: 72px; border-radius: 50%; border: 4px solid #fff; background: #35b97a; color: #fff; display: grid; place-items: center; padding: 0; }
+    #iris { position: absolute; inset: 0; z-index: 7; background: #ffb3d6; display: flex; align-items: center; justify-content: center; opacity: 0; pointer-events: none; transition: opacity .3s ease; } #iris svg { transform: scale(.3) rotate(-14deg); transition: transform .34s cubic-bezier(.3, 1.5, .5, 1); } #iris.on { opacity: 1; pointer-events: auto; } #iris.on svg { transform: scale(1); } #iris.cut, #iris.cut svg { transition: none; }
     #flash { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; z-index: 6; } #flash.on { animation: flash .5s ease-out; } @keyframes flash { 0% { opacity: .95; } 100% { opacity: 0; } }
     #hand.still svg { animation: none; }
     /* nothing on the screen but what is needed: during a task or while dressing up only the way back stays */
@@ -83,7 +84,7 @@
 </head>
 <body>
   <canvas id="view"></canvas>
-  <div id="ver" aria-hidden="true">v24</div>
+  <div id="ver" aria-hidden="true">v25</div>
   <a id="back" class="rb" href="../" aria-label="Back"><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H5.5M11.5 5.5L5 12l6.5 6.5"/></svg></a>
   <button id="snd" class="rb" aria-label="Sound"></button>
   <div id="fps" aria-hidden="true"></div>
@@ -99,6 +100,7 @@
   <div id="pal"></div>
   <div id="photo"><img alt="Photo"><button aria-label="Save photo"></button></div>
   <div id="flash"></div>
+  <div id="iris" aria-hidden="true"><svg width="150" height="150" viewBox="0 0 24 24" fill="#fff"><path d="M12 21C5 15.500 2 12 2 8a5 5 0 0 1 10-1.500A5 5 0 0 1 22 8c0 4-3 7.500-10 13z"/></svg></div>
   <div id="drawer"><div id="deck"><div><div id="subs"></div><div id="srow"></div></div></div><div id="tabs"></div><div id="row"></div></div>
   <div id="load"><svg width="96" height="96" viewBox="0 0 24 24" fill="#ff6fb5"><path d="M12 21C5 15.500 2 12 2 8a5 5 0 0 1 10-1.500A5 5 0 0 1 22 8c0 4-3 7.500-10 13z"/></svg><div class="bar"><i></i></div></div>
   <script src="three.min.js"></script>
@@ -111,10 +113,12 @@
   <script src="fixtures.js"></script>
   <script src="closet.js"></script>
   <script src="props.js"></script>
+  <script src="petthings.js"></script>
   <script src="art.js"></script>
   <script src="house.js"></script>
 <script src="nav.js"></script>
   <script src="pets.js"></script>
+  <script src="kids.js"></script>
   <script src="main.js"></script>
   <script src="phys.js"></script>
   <script src="soft.js"></script>
@@ -125,6 +129,10 @@
   <script src="bench.js"></script>
   <script src="cook.js"></script>
   <script src="makeup.js"></script>
+  <script src="petplay.js"></script>
+  <script src="town.js"></script>
+  <script src="beach.js"></script>
+  <script src="sea.js"></script>
   <script src="rewards.js"></script>
 </body>
 </html>

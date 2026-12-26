@@ -37,7 +37,7 @@
     P.go = (pts, yaw = 0) => guard(new Promise(res => G.route(pts, res, yaw)));
     P.hop = (to, h) => guard(new Promise(res => G.hop(to, res, h)));
     P.do = (n, ms, o) => { G.girl.do(n, ms, o); return P.wait(ms / 1000); };
-    P.wear = (outfit, hair) => { G.girl.over = outfit ? { outfit, hair } : null; G.girl.apply(); Snd.sparkle(); };
+    P.wear = (outfit, hair) => { G.girl.over = outfit ? { outfit, hair } : G.base; G.girl.apply(); Snd.sparkle(); };
     P.say = (e, s) => { if (!P.solo) G.say(e, s); };
     P.hide = on => { P.solo = on; veil.to = on ? 0 : 1; return P.wait(on === (veil.k < .5) ? .01 : .3); };
     P.good = (at, big) => { G.burst(cur(at || G.pal()), big ? 26 : 12, big ? 1.8 : 1.1, .15); Snd.good(); };
@@ -161,7 +161,7 @@
     P.yay = async (o = {}) => { P.clear(); dotsEl.classList.remove('on'); const g = G.girl; Snd.sparkle(); G.burst(G.pal(), 20, 1.6); g.do(o.how || 'cheer', 850); await P.wait(.85); };
     const tidy = () => { veil.to = 1; dotsEl.classList.remove('on'); P.tools.splice(0).forEach(t => { t.gone = true; G.shrink(t.g); }); if (P.step && P.step.gh) G.scene.remove(P.step.gh); P.step = null; const j = P.junk, o = P.tools; P.junk = []; P.anim.forEach(a => a.fade ? G.shrink(a.fade) : a.end && a.end()); P.anim = []; j.forEach(x => x.parent && G.shrink(x)); if (trayM) trayM.visible = false; hand.className = ''; G.unphys(); };
     P.quit = () => { if (P.dead) return; P.dead = true; reject.splice(0).forEach(r => r(QUIT)); };
-    (async () => { try { await null; await def.run(P, arg); P.done = true; } catch (e) { if (e !== QUIT) console.error(e); } P.dead = true; const her = G.girl, was = { p: her.pos.clone(), tilt: her.tilt, yaw: her.yaw }; try { if (def.off) def.off(P, P.done); } catch (e) { console.error(e); } tidy(); const out = P.leave; G.ended(); G.settle(was, !!out); if (out) { G.route(out, null, 0); } const nx = P.done && P.next; if (P.done && !P.noStar && G.reward) G.reward(); if (nx) nx(); })();
+    (async () => { try { await null; await def.run(P, arg); P.done = true; } catch (e) { if (e !== QUIT) console.error(e); } P.dead = true; const her = G.girl, was = { p: her.pos.clone(), tilt: her.tilt, yaw: her.yaw }; try { if (def.off) def.off(P, P.done); } catch (e) { console.error(e); } tidy(); const out = P.leave; G.ended(); if (!P.moved) G.settle(was, !!out); if (out) { G.route(out, null, 0); } const nx = P.done && P.next; if (P.done && !P.noStar && G.reward) G.reward(); if (nx) nx(); })();
     return P;
   };
 })();

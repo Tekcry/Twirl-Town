@@ -127,7 +127,7 @@ icons/                app icons
 
 ## 3D house
 
-`3d/` is a separate page (`/3d/`): the girl and her whole house in 3D - bathroom, bedroom, living room, kitchen, playroom and garden - with the full wardrobe, the mirror, decorating, toys and every home activity (washing, shower, bath, teeth, toilet, bedtime, snacks, twelve things to cook, painting, piano, garden, swing, voice, photos). The town is not in 3D yet. It has its own offline cache and save, and does not change the main game. Hold the sound button for a second to show or hide the frames per second. Uses [three.js](https://threejs.org) (MIT, see `3d/three-LICENSE.txt`).
+`3d/` is a separate page (`/3d/`): the girl and her whole house in 3D - bathroom, bedroom, living room, kitchen, playroom and garden - with the full wardrobe, the mirror, decorating, toys and every home activity (washing, shower, bath, teeth, toilet, bedtime, snacks, twelve things to cook, painting, piano, garden, swing, voice, photos). The front door leads to a 3D town with a beach (see below). It has its own offline cache and save, and does not change the main game. Hold the sound button for a second to show or hide the frames per second. Uses [three.js](https://threejs.org) (MIT, see `3d/three-LICENSE.txt`).
 
 Tasks in 3D are short: one press of the soap pump, a rub, and the water rinses by itself. Taps and stove work on their own.
 
@@ -152,5 +152,9 @@ Her whole body moves on springs with weight: feet stay planted, she steps to tur
 The bath has a duck, a boat, a squirting whale and a ball: tap one, carry it about, or give it to her to play with. After washing her hair she combs it with her fingers and does it again the way it was.
 
 Hair, skirts, capes and scarves hang on small chains that swing and rest on her body, and every finger has its own joints that close around whatever she really holds or touches (`3d/soft.js`). She crouches to pick toys up with both hands. After breakfast she always wants her toothbrush.
+
+The front door opens onto a toy-sized town (`3d/town.js`): tap the beach or home; the school, shop, pool and park are still building sites. The beach (`3d/beach.js`, `3d/sea.js`) has a changing hut, sun cream, sandcastles, swimming, wave jumping, a rubber ring trip that collects litter, snorkelling, shells, beach ball, ice cream and a lifeguard. She only goes in the water in a swimsuit and with sun cream on; tap the sea first and those steps come first by themselves.
+
+Two more children live in the house (`3d/kids.js`). They play, sit, visit and nap by themselves, come along to the beach, and sleep in the bunk bed; press it to tuck them in. The pets have their own things (`3d/petplay.js`): food bowls, a kennel, a scratching post, a fish on a string for the cat, a ball the dog fetches, and a leash by the front door. The other people use lighter models (`K.lod`) so the picture stays smooth.
 
 She finds her own way around furniture and walls (`3d/nav.js`), comes at a walk or a light jog when something is pressed, and only arrives in a cloud - dizzy for a moment - from more than two rooms away or when the way is blocked. One press on a thing starts one task, never a menu: the bed starts the bedtime routine (shower, teeth, bed), the basin is for teeth, the soap pump for hands, the bathroom mirror for her face, and the playroom has a microphone and a camera.

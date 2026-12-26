@@ -3,7 +3,7 @@
 (function () {
   const K = window.K3, { TAU, lerp, smooth, clamp, rnd, mat, surf, ball, tube, box, cyl, flat, mk } = K, { Vector3 } = THREE;
   const sin = Math.sin, PI = Math.PI, W = '#ffffff', G = '#ffcf4a';
-  const H = K.HOUSE = { w: 8.4, back: -2.2, front: 5.6, h: 4.4, rooms: 6, z0: -.30, z1: 1.55, BATH: 0, BED: 1, LIVING: 2, KITCHEN: 3 };
+  const H = K.HOUSE = { w: 8.4, back: -2.2, front: 5.6, h: 4.4, rooms: 7, z0: -.30, z1: 1.55, BATH: 0, BED: 1, LIVING: 2, KITCHEN: 3, PLAY: 4, KIDS: 5, GARDEN: 6, BEACH: 7, bx: 120 };
   // wallpapers and floors: [first colour, second colour, pattern]
   H.PAPERS = [['#ffd9ea', '#ffffff', 'hearts'], ['#ffd9ea', '#ffcfe4', 'stripes'], ['#e6dcff', '#ffffff', 'stars'], ['#e6dcff', '#d6c8ff', 'stripes'], ['#d4f3ea', '#ffffff', 'dots'], ['#d4f3ea', '#c0eadd', 'stripes'], ['#d8efff', '#ffffff', 'clouds'], ['#d8efff', '#c2e4ff', 'stripes'], ['#fff3cf', '#ffd86a', 'stars'], ['#fff3cf', '#ffe9a8', 'stripes'], ['#ffe6d6', '#ff9a8a', 'floral'], ['#fdf0f6', '#ff8fc7', 'floral'], ['#fff6ec', '#ffc6a8', 'dots'], ['#ffc2dd', '#ffffff', 'dots'], ['#c9b8ff', '#ffffff', 'floral'], ['#bfe6ff', '#ffffff', 'checks'], ['#ffd0e6', '#ffffff', 'checks'], ['#fdf7f0', '#e8d8c8', 'brick'], ['#ffb9a0', '#ffe9dc', 'brick'], ['#4b3f86', '#ffe066', 'stars'], ['#f7c9de', '#ff6fb5', 'plaid'], ['#c8f0dc', '#5fc49a', 'plaid'], ['g:unicorn', '#ffffff', 'stars'], ['g:sunset', '#ffffff', 'clouds']];
   H.FLOORS = [['#f3cd9e', '#b0703c', 'wood'], ['#e2ab72', '#8f5a30', 'wood'], ['#fbe9dc', '#d8bca8', 'wood'], ['#ffc6dc', '#e08fb4', 'wood'], ['#cdbdf2', '#957fd0', 'wood'], ['#a8d8f5', '#6aa6d0', 'wood'], ['#c9f0e6', '#ffffff', 'tile'], ['#ffd6ea', '#ffffff', 'tile'], ['#d9e6ff', '#ffffff', 'tile'], ['#fff1c9', '#ffffff', 'tile'], ['#e9dcff', '#ffffff', 'tile'], ['#ffb3d4', '#ffd0e6', 'dots'], ['#b8a2f0', '#ffe066', 'stars'], ['#8fd87a', '#a8e690', 'grass'], ['#ffe2a8', '#ffeec8', 'grass'], ['#ffc2e0', '#ffd6ea', 'grass'], ['#ffd0e6', '#ff8fc7', 'hearts']];
@@ -13,18 +13,19 @@
     { paper: 7, floor: 8, items: [it('rugheart', -2.35, .55), it('vase', 2.22, -1.9, { w: 1 }), it('stool', -3.75, -.55, { w: 3 }), wl('heartmirror', .05, 2.95, { w: 0 })] },
     { paper: 0, floor: 0, items: [it('daybed', -2.86, -1.08), it('ruground', 0, .75), it('dresser', -.62, -1.86), it('radio', -.45, -1.82, { y: .93 }), it('plant', -3.72, .72), it('nightstand', -1.62, -1.9, { w: 1 }), wl('frame', -2.86, 2.75), wl('clock', 1.95, 3.35)] },
     { paper: 3, floor: 1, items: [it('sofa', -1.75, -1.35), it('rugstripe', -1.2, .72, { w: 4 }), it('tvstand', .52, -1.9), it('armchair', -3.45, -.95, { r: 1, w: 3 }), it('plant', 3.87, -1.6, { w: 1 }), wl('portrait', -3.4, 2.6), wl('birdcage', .5, 2.9)] },
-    { paper: 5, floor: 6, items: [it('cactus', -3.80, -.62), wl('clock', 2.45, 3.0, { w: 1 }), it('stool', -1.15, .0, { w: 1 })] },
+    { paper: 5, floor: 6, items: [it('cactus', -3.80, -.62), wl('clock', 2.45, 3.0, { w: 1 }), it('stool', -1.15, .0, { w: 1 }), it('petbowls', 3.30, -.02)] },
     { paper: 8, floor: 3, items: [it('dollhouse', -3.35, -1.75), it('piano', -1.55, -1.75), it('easel', .15, -1.45), it('mic', .86, -1.55), it('camera', -.58, -1.60), it('toychest', 1.62, -1.75), it('beanbag', 3.45, -1.25), it('ruground', 0, .75, { w: 3 }), it('balloons', 2.55, -1.8), wl('cloudart', 1.7, 2.75), wl('shelf', -3.35, 2.5)] },
-    { paper: 0, floor: 13, items: [it('tree', -2.85, -1.35), it('flowerbed', -1.15, -1.72), it('fountain', .55, -1.35), it('swing', 2.45, -1.35), it('bush', 3.95, -1.7), it('trampoline', -.95, .15, { s: .92 })] },
+    { paper: 15, floor: 0, items: [it('kidbunk', -2.70, -1.08), it('desk', -.55, -1.86, { w: 1 }), it('bookshelf', .85, -1.95, { w: 1 }), it('catpost', 1.98, -1.62), it('catrod', 2.52, -1.72), it('petbed', 3.38, -1.35, { w: 1 }), it('rugstripe', .30, .80, { w: 1 }), wl('frame', .85, 2.75, { w: 1 }), wl('shelf', 2.9, 2.55, { w: 1 })] },
+    { paper: 0, floor: 13, items: [it('tree', -2.85, -1.35), it('flowerbed', -1.15, -1.72), it('fountain', .55, -1.35), it('swing', 2.45, -1.35), it('bush', 3.95, -1.7), it('trampoline', -.95, .15, { s: .92 }), it('kennel', 3.62, -.35)] },
   ];
-  H.FIX = [[['bathtub', -2.55, -1.45], ['shower', -.90, -1.66], ['basin', 1.15, -.88], ['toilet', 3.12, -1.62], ['towelrail', 3.12, -2.17, 1.78], ['bathmirror', 1.15, -2.16, 1.95]], [['wardrobe', 3.22, -1.84], ['vanity', .62, -1.86], ['dressmirror', 1.62, -1.42]], [['door', 2.35, -2.12], ['prizes', .78, -2.20, 1.40]], [['island', -.35, -.86], ['food', -.25, -.62, 1.74], ['fridge', -3.50, -1.82], ['pizzaoven', 2.95, -1.10], ['toaster', -.35 + 1.62, -.80, .80], ['blender', -.35 + 1.30, -.92, .80]], [], []];
-  const WIN = [[-2.75, 2.35, 1.3], [-.62, 2.14, 1.5], [-1.75, 2.2, 1.7], [-.75, 2.2, 1.8], [-1.45, 2.45, 1.5]];
+  H.FIX = [[['bathtub', -2.55, -1.45], ['shower', -.90, -1.66], ['basin', 1.15, -.88], ['toilet', 3.12, -1.62], ['towelrail', 3.12, -2.17, 1.78], ['bathmirror', 1.15, -2.16, 1.95]], [['wardrobe', 3.22, -1.84], ['vanity', .62, -1.86], ['dressmirror', 1.62, -1.42]], [['door', 2.35, -2.12], ['prizes', .78, -2.20, 1.40], ['leash', 3.62, -2.14, 2.02]], [['island', -.35, -.86], ['food', -.25, -.62, 1.74], ['fridge', -3.50, -1.82], ['pizzaoven', 2.95, -1.10], ['toaster', -.35 + 1.62, -.80, .80], ['blender', -.35 + 1.30, -.92, .80]], [], [], []];
+  const WIN = [[-2.75, 2.35, 1.3], [-.62, 2.14, 1.5], [-1.75, 2.2, 1.7], [-.75, 2.2, 1.8], [-1.45, 2.45, 1.5], [-.55, 2.35, 1.5]];
 
-  let skyT = null; H.R = [];
+  let skyT = null; H.R = []; const plane0 = (w, h, m, px, py) => { const M = new K.Mesher(); M.add({ pos: [[-w / 2, h / 2, 0], [w / 2, h / 2, 0], [-w / 2, -h / 2, 0], [w / 2, -h / 2, 0]], uv: [[0, 1], [1, 1], [0, 0], [1, 0]], idx: [0, 2, 1, 1, 2, 3], flip: false }, '@1', { m, line: 0, pc: q => [(q[0] + w / 2) / px, (q[1] + h / 2) / py] }); return M.geo(); };
   H.buildRoom = (scene, layout, i) => {
     { skyT = skyT || sky(512, 512);
       const g = new THREE.Group(), X = i * H.w; g.position.x = X; scene.add(g); const R = { i, g, X, faces: { paper: [], floor: [] }, items: [], fix: {} }; H.R[i] = R;
-      const data = layout[i], garden = i === 5, hw = H.w / 2, L = H.front - H.back, mz = (H.front + H.back) / 2;
+      const data = layout[i], garden = i === H.GARDEN, hw = H.w / 2, L = H.front - H.back, mz = (H.front + H.back) / 2;
       const plane = (w, h, m, px, py, line) => { const M = new K.Mesher(); M.add({ pos: [[-w / 2, h / 2, 0], [w / 2, h / 2, 0], [-w / 2, -h / 2, 0], [w / 2, -h / 2, 0]], uv: [[0, 1], [1, 1], [0, 0], [1, 0]], idx: [0, 2, 1, 1, 2, 3], flip: false }, '@1', { m, line: 0, pc: q => [(q[0] + w / 2) / px, (q[1] + h / 2) / py] }); return M.geo(); };
       R.faces.floor.push(plane(H.w, L, mat(0, 0, mz, -PI / 2), .56, .56)); if (garden) R.faces.floor.push(plane(8, L, mat(H.w, 0, mz, -PI / 2), .56, .56));
       if (!garden) R.faces.paper.push(plane(H.w, H.h, mat(0, H.h / 2, H.back), .55, .55));
@@ -35,13 +36,13 @@
       const S = new K.Mesher(), put = (p, c, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, line = 1) => S.add(p, c, { m: mat(x, y, z, rx, ry, rz), line });
       if (!garden) {
         const B = H.back; put(box(H.w - .1, .20, .07, .02), W, 0, .10, B + .035); [-1, 1].forEach(s => { const l = i === 0 && s < 0 ? L : 1.5, z = B + l / 2; put(box(.05, .20, l, .02), W, s * (hw - .095), .10, z); }); put(box(H.w, .12, .10, .03), W, 0, H.h - .06, B + .04);
-        if (i === H.BED || i === H.LIVING || i === 4) { put(box(H.w - .1, .07, .05, .02), W, 0, 1.05, B + .025); for (let k = 0; k < 9; k++) put(box(.74, .62, .03, .02), '#fffafc', -hw + .57 + k * .908, .60, B + .01, 0, 0, 0, .5); }
+        if (i === H.BED || i === H.LIVING || i === H.PLAY || i === H.KIDS) { put(box(H.w - .1, .07, .05, .02), W, 0, 1.05, B + .025); for (let k = 0; k < 9; k++) put(box(.74, .62, .03, .02), '#fffafc', -hw + .57 + k * .908, .60, B + .01, 0, 0, 0, .5); }
         if (i === H.BATH) { for (let k = 0; k < 28; k++) for (let j = 0; j < 4; j++) put(box(.285, .255, .02, .015, 1), (k + j) % 2 ? '#d9f1ff' : '#fdfeff', -hw + .24 + k * .294, .32 + j * .264, B + .012, 0, 0, 0, 0); put(box(H.w - .1, .06, .05, .02), '#8cc8ff', 0, 1.36, B + .025); }
-        if (i === 4) put(box(H.w + .16, 1.2, .06, .01), '#ffe3f1', 0, H.h + .6, B + .03, 0, 0, 0, 0); // no sky above the last wall
+        if (i === H.KIDS) put(box(H.w + .16, 1.2, .06, .01), '#ffe3f1', 0, H.h + .6, B + .03, 0, 0, 0, 0); // no sky above the last wall
         put(box(.16, H.h, .14, .03), W, hw, H.h / 2, B + 1.55); // rounded post at the end of the wall
         const w = WIN[i]; if (w) windowIn(S, put, g, w[0], w[1], w[2], skyT, i);
       }
-      ([bath, bedroom, living, kitchen, playroom, gardenIn][i] || (() => 0))(S, put, g, skyT);
+      ([bath, bedroom, living, kitchen, playroom, kidsroom, gardenIn][i] || (() => 0))(S, put, g, skyT);
       const st = K.model(S); g.add(st); R.stat = st;
       H.FIX[i].forEach(([id, x, z, y]) => { const o = K.FIX[id](); o.position.set(x, y || 0, z); g.add(o); R.fix[id] = o; o.fixId = id; });
       data.items.forEach(q => H.place(R, q, 0)); return R;
@@ -53,7 +54,7 @@
     const ms = R.faces[kind].map(geo => { const m = new THREE.Mesh(geo, mt); m.receiveShadow = true; R.g.add(m); return m; }); R[kind + 'M'] = { ms, U };
     if (old) old.ms.forEach(m => R.g.remove(m));
   };
-  H.place = (R, q, pop = 1) => {
+  H.plane = plane0; H.place = (R, q, pop = 1) => {
     const f = K.FURN[q.id]; if (!f) return null; const o = K.furnish(q.id, q.w), h = new THREE.Group(); h.add(o); R.g.add(h); const e = { q, f, o, h, R, wob: 0, pop: pop ? 0 : 1, y: q.y || 0 }; R.items.push(e); H.sync(e, 1); if (q.pic) K.artShow(e); return e;
   };
   H.sync = (e, now) => { const { q, f, h } = e, x = q.x, y = f.mount === 'wall' ? q.y : f.mount === 'rug' ? .004 * (e.R.items.indexOf(e) % 8) : q.y || 0, z = f.mount === 'wall' ? H.back + .05 : q.z, r = f.mount === 'wall' ? 0 : q.r * PI / 4; e.to = { x, y, z, r }; if (now) { h.position.set(x, y, z); h.rotation.y = r; } };
@@ -61,7 +62,7 @@
   H.remove = e => { e.gone = 1; e.R.items.splice(e.R.items.indexOf(e), 1); e.R.gone = e.R.gone || []; e.R.gone.push(e); };
   // little movements: things settle, sway, wobble when touched, fish swim ...
   H.tick = (dt, t, camX, see = 4) => H.R.forEach(R => {
-    const near = Math.abs(R.X - camX) < H.w / 2 + see + .4; R.g.visible = near; if (!near) return;
+    const near = Math.abs(R.X - camX) < (R.w || H.w) / 2 + see + .4; R.g.visible = near; if (!near) return;
     for (const k in R.fix) if (R.fix[k].tick) R.fix[k].tick(dt, t);
     R.items.forEach(e => {
       const { h, o, to, q } = e; e.pop = Math.min(1, e.pop + dt * 2.6); e.wob = K.damp(e.wob, 0, 2.4, dt); const k = e.pop < 1 ? (1 - Math.pow(1 - e.pop, 3)) * (1 + .25 * sin(e.pop * PI)) : 1, w = e.wob; e.sz = K.damp(e.sz || q.s, e.hide ? .001 : q.s, 10, dt); const s = Math.max(.001, k * e.sz);
@@ -77,7 +78,7 @@
     });
     if (R.gone) R.gone = R.gone.filter(e => { e.pop -= dt * 4; e.h.scale.setScalar(Math.max(.001, e.pop * e.q.s)); if (e.pop <= 0) { R.g.remove(e.h); return false; } return true; });
   });
-  H.roomAt = x => clamp(Math.round(x / H.w), 0, H.rooms - 1);
+  H.roomAt = x => x > H.bx - 30 ? H.BEACH : clamp(Math.round(x / H.w), 0, H.rooms - 1);
 
   /* ---------- bits that belong to each room ---------- */
   function sky(w, h) {
@@ -90,7 +91,7 @@
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
   }
   function windowIn(S, put, g, wx, wy, s, t, i) {
-    const h = s * .94, z = H.back, c = ['#8cc8ff', '#ff9fd0', '#b79bff', '#ff9a8a', '#ffcf6a'][i], q = s / 2, pane = new THREE.Mesh(new THREE.PlaneGeometry(s, h), new THREE.MeshBasicMaterial({ map: t })); pane.position.set(wx, wy, z + .012); g.add(pane);
+    const h = s * .94, z = H.back, c = ['#8cc8ff', '#ff9fd0', '#b79bff', '#ff9a8a', '#ffcf6a', '#7cc8ff'][i], q = s / 2, pane = new THREE.Mesh(new THREE.PlaneGeometry(s, h), new THREE.MeshBasicMaterial({ map: t })); pane.position.set(wx, wy, z + .012); g.add(pane);
     [1, -1].forEach(k => put(box(s + .20, .11, .12, .03), W, wx, wy + k * h / 2, z + .06)); [1, -1].forEach(k => put(box(.11, h + .1, .12, .03), W, wx + k * q, wy, z + .06)); put(box(.055, h, .07, .02), W, wx, wy, z + .045); put(box(s, .055, .07, .02), W, wx, wy, z + .045); put(box(s + .40, .08, .24, .03), W, wx, wy - h / 2 - .08, z + .11);
     const y1 = wy + h / 2 + .24, L = h + .56; put(tube([[-q - .56, 0, 0], [q + .56, 0, 0]], .028, { n: 10, m: 4, up: [0, 1, 0] }), G, wx, y1, z + .18); [-1, 1].forEach(k => put(ball(.055), G, wx + k * (q + .60), y1, z + .18));
     if (i === H.BATH || i === H.KITCHEN) { const f = (u, v) => [wx + (u - .5) * (s + .5), y1 - .01 - v * (.40 + .05 * Math.abs(sin(u * PI * 6))), z + .17 + .03 * sin(u * PI * 18)]; [true, false].forEach(fl => S.add(surf(60, 8, f, { open: true, flip: fl }), (p, uv) => uv[1] > .84 ? W : c, { line: 0 })); return; } // short kitchen curtain
@@ -105,6 +106,7 @@
     put(tube([[-.62, 0, 0], [.62, 0, 0]], .016, { n: 7, m: 3, up: [0, 1, 0] }), G, 2.95, 2.35, B + .10); [-.4, -.1, .2, .45].forEach((x, i) => { put(tube([[0, 0, 0], [0, -.30, 0]], .013, { n: 6, m: 3 }), '#e8b67c', 2.95 + x, 2.33, B + .11); put(i % 2 ? ball(.055, .07, .02, 10) : box(.09, .12, .015, .01), i % 2 ? '#cfd6e2' : '#ff8fc7', 2.95 + x, 1.98, B + .11); });
   }
   function bath(S, put) { const B = H.back; put(box(.95, .05, .24, .02), W, 2.42, 2.42, B + .13); [['#ff9fcf', 0], ['#8cc8ff', .16], ['#ffdf7a', .3]].forEach(([c, x]) => { put(cyl(.05, .06, .18), c, 2.09 + x, 2.54, B + .13); put(cyl(.02, .025, .05), W, 2.09 + x, 2.65, B + .13); }); [0, 1].forEach(i => put(box(.24, .07, .18, .03, 3), i ? '#ffd6ea' : '#c9f0e6', 2.69, 2.48 + i * .075, B + .13)); [[-3.6, 3.1, .13], [-3.35, 3.4, .09], [3.7, 3.3, .11], [3.45, 3.0, .07]].forEach(([x, y, r]) => { put(ball(r, r, .03, 18), '#ffffff', x, y, B + .02); put(ball(r * .3, r * .2, .02, 8), '#cfeeff', x - r * .3, y + r * .35, B + .045, 0, 0, .5, 0); }); }
+  function kidsroom(S, put) { bunting(S, put, 3.95); [[2.1, 3.3, .34, '#ffd24a'], [2.75, 3.55, .20, '#ff8fc7'], [-3.5, 3.4, .24, '#ffffff'], [3.6, 3.2, .16, '#ffd24a']].forEach(([x, y, r, c], i) => put(flat('star', r, .03), c, x, y, H.back + .03, 0, 0, i * .35)); }
   function playroom(S, put) { bunting(S, put, 3.95); [[.6, 3.0, '#ff8fc7'], [3.3, 2.7, '#b79bff'], [3.75, 3.2, '#8fe0cc']].forEach(([x, y, c], i) => put(flat('star', .30 - i * .04, .03), c, x, y, H.back + .03, 0, 0, i * .3)); }
   function gardenIn(S, put, g, t) {
     const c = document.createElement('canvas'); c.width = 1024; c.height = 512; const q = c.getContext('2d'), s = q.createLinearGradient(0, 0, 0, 512); s.addColorStop(0, '#6fc3ff'); s.addColorStop(.75, '#def4ff'); q.fillStyle = s; q.fillRect(0, 0, 1024, 512); const cl = (x, y, k) => { q.fillStyle = '#fff'; [[0, 0, 30], [34, -12, 38], [72, 2, 30], [36, 10, 32]].forEach(([a, b, r]) => { q.beginPath(); q.arc(x + a * k, y + b * k, r * k, 0, 7); q.fill(); }); }; cl(120, 90, 1.1); cl(420, 60, .8); cl(700, 120, 1.2); cl(900, 60, .7); q.fillStyle = '#fff2b0'; q.beginPath(); q.arc(590, 90, 48, 0, 7); q.fill(); q.fillStyle = '#ffdf5e'; q.beginPath(); q.arc(590, 90, 36, 0, 7); q.fill(); [['#b8e8a0', 150, 520, 330, 170], ['#a5e08c', 560, 540, 380, 190], ['#96d67e', 930, 520, 300, 170]].forEach(([k, x, y, a, b]) => { q.fillStyle = k; q.beginPath(); q.ellipse(x, y, a, b, 0, 0, 7); q.fill(); });

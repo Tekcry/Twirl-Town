@@ -36,18 +36,21 @@
 
   /* ---------- parts: { pos, idx, uv } ---------- */
   // f(u, v) -> [x, y, z]; u goes round (closed unless open), v along
-  K.surf = (nu, nv, f, { open = false, flip = null } = {}) => {
+  K.lod = 0; // below 1: a lighter model with fewer corners, for the people in the background
+  K.surf = (nu, nv, f, { open = false, flip = null, raw = 0 } = {}) => {
+    if (K.lod && !raw) { if (nu > 12) nu = Math.max(12, Math.round(nu * K.lod)); if (!Array.isArray(nv) && nv > 9) nv = Math.max(9, Math.round(nv * K.lod)); }
     const vs = Array.isArray(nv) ? nv : Array.from({ length: nv + 1 }, (_, i) => i / nv), cols = open ? nu + 1 : nu, pos = [], uv = [], idx = [];
     vs.forEach(v => { for (let i = 0; i < cols; i++) { const p = f(i / nu, v); pos.push(p); uv.push([i / nu, v]); } });
     for (let j = 0; j < vs.length - 1; j++) for (let i = 0; i < nu; i++) {
       const a = j * cols + i, b = j * cols + (i + 1) % cols, c = a + cols, d = b + cols;
       idx.push(a, c, b, b, c, d);
     }
-    return { pos, uv, idx, flip, wide: open ? null : () => K.surf(nu, nv, (u, v) => f(u >= 1 ? 0 : u, v), { open: true, flip }) };
+    return { pos, uv, idx, flip, wide: open ? null : () => K.surf(nu, nv, (u, v) => f(u >= 1 ? 0 : u, v), { open: true, flip, raw: 1 }) };
   };
   K.ball = (rx, ry = rx, rz = rx, n = 18) => K.surf(n, Math.max(6, Math.round(n * .6)), (u, v) => { const t = v * Math.PI, a = u * TAU; return [rx * Math.sin(t) * Math.sin(a), ry * Math.cos(t), rz * Math.sin(t) * Math.cos(a)]; });
   // a tube along points; r(t) -> radius or [side, depth]; rounded ends; up = which way "depth" faces
   K.tube = (pts, r, { n = 10, m = 12, up = [0, 0, 1], cap0 = true, cap1 = true } = {}) => {
+    if (K.lod) { if (n > 7) n = Math.max(7, Math.round(n * K.lod)); if (m > 7) m = Math.max(7, Math.round(m * K.lod)); }
     const cv = new THREE.CatmullRomCurve3(pts.map(p => new Vector3(...p))), U = new Vector3(...up), R = t => { const q = typeof r === 'function' ? r(t) : r; return Array.isArray(q) ? q : [q, q]; };
     const rows = [];
     const cap = (t, s) => { for (let i = 0; i < 4; i++) { const a = (s < 0 ? i : 4 - i) / 4 * Math.PI / 2; rows.push({ t, k: Math.max(.001, Math.sin(a)), o: s * Math.cos(a) }); } };
