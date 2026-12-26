@@ -116,7 +116,7 @@
 
   G.fed = () => { save.fed = Date.now(); G.keep(); }; G.petHungry = () => Date.now() - (save.fed || 0) > 15 * 60e3;
 
-  G.petTick = (dt, now) => { for (let i = 0; i < T.length; i++) if ((T[i].t -= dt) <= 0) { const q = T.splice(i--, 1)[0]; q.f(); } if (G.away && !G.pets.trip) return; if (L.on && G.busyAct() && G.actJob() !== 'town') leashOff(1); if (L.hold && G.busyAct()) { L.hold = 0; const h = door(); if (h) h.rope.visible = true; const p = pet('dog'); if (p.job === 'leash') p.job = 0; } fetchTick(dt); leashTick(dt); };
+  G.petTick = (dt, now) => { for (let i = 0; i < T.length; i++) if ((T[i].t -= dt) <= 0) { const q = T.splice(i--, 1)[0]; q.f(); } if (G.away && !G.pets.trip) return; if (G.pets.ride) { L.set = 0; if (rope) rope.visible = false; return; } if (L.on && G.busyAct() && G.actJob() !== 'town') leashOff(1); if (L.hold && G.busyAct()) { L.hold = 0; const h = door(); if (h) h.rope.visible = true; const p = pet('dog'); if (p.job === 'leash') p.job = 0; } fetchTick(dt); leashTick(dt); };
   G.petStop = keep => { if (F.on) fetchEnd(); if (!keep) leashOff(1); };
   // to the beach on its leash; there it runs free. Home again, and the leash is back on its hook
   const beside = (x, z) => { const p = pet('dog'); p.bed = null; p.hopT = null; p.path = null; p.then = null; p.scr = null; p.dig = 0; p.st = 'rest'; p.pose = 'stand'; p.t = 1.2; p.pos.set(x, 0, z); p.last.copy(p.pos); p.yaw = .4; p.face = .3; p.v = 0; return p; };

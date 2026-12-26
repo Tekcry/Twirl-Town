@@ -8,7 +8,7 @@
   G.ids.forEach(id => { const b = document.createElement('button'), c = document.createElement('canvas'), x = document.createElement('i'); b.setAttribute('aria-label', 'person ' + id); x.innerHTML = '<svg width="12" height="12" viewBox="0 0 12 12" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M2 2l8 8M10 2l-8 8"/></svg>'; b.append(c, x); b.onclick = e => { if (F.onFace) return F.onFace(id, e.target.closest('i')); G.become(id); }; bar.append(b); btn[id] = b; b.cv = c; });
   F.bar = bar; F.btn = btn;
   F.faces = () => { G.ids.forEach(id => { const L = G.lookOf(id), o = L.outfit, k = [L.skin, L.eyes, L.hair.style, L.hair.color, o.hat, o.hairacc, o.eyewear, o.dress || o.top, o.neck, JSON.stringify(L.makeup)].join(); if (key[id] !== k) { key[id] = k; if (!todo.includes(id)) todo.push(id); } if (!F.onFace) btn[id].classList.toggle('on', id === G.who()); }); };
-  F.shoot = () => { if (++n % 12 === 1 && !G.busyAct()) F.faces(); if (todo.length && !G.busyAct()) { const id = todo.shift(); G.portrait(G.lookOf(id), btn[id].cv); } };
+  F.shoot = () => { if (++n % 12 === 1 && !G.busyAct()) F.faces(); if (todo.length && !G.busyAct()) do { const id = todo.shift(); G.portrait(G.lookOf(id), btn[id].cv); } while (n === 1 && todo.length); }; // the very first time all of them at once
 
   /* ---------- playing together ---------- */
   let M = null, turnI = 0; const WAYS = ['five', 'hug', 'dance', 'jump', 'giggle', 'twirl'], GAP = { five: .64, hug: .43, hand: .62, dance: .95, jump: .85, giggle: .62, twirl: 1.0 };

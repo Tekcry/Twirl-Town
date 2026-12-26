@@ -156,6 +156,7 @@
     A.tick = (dt, now) => {
       const cx = C.camX(), hw = C.halfW(), view = C.view(), busy = C.busy(); L.forEach(p => {
         if (G.away && !(A.out && p.kind === 'dog')) { p.o.visible = false; return; } // only the dog comes along, on its leash
+        if (A.ride && p.kind === 'dog') { p.path = null; p.hopT = null; p.st = 'rest'; p.pose = 'sit'; A.ride(p); p.last.copy(p.pos); p.v = 0; p.happy = Math.max(p.happy || 0, .6); p.o.visible = true; p.drive(dt, now, null); return; } // sitting in Santa's sleigh
         if (p.dig > 0) { p.dig -= dt; p.happy = 1; if (p.st !== 'rest') p.dig = 0; else if ((p.dg = (p.dg || 0) - dt) < 0 && p.o.visible) { p.dg = .11; const q = V(p.pos.x + sin(p.yaw) * .22, .03, p.pos.z + Math.cos(p.yaw) * .22); G.emit('puff', q, 2, { r: .05, sp: .7, up: .8, g: 4, s: [.03, .07], l: [.3, .6], c: '#ffe3ad' }); G.Snd.noise(.07, 1500, .04, .8, .7); } }
         if (p.scr) scratchTick(p, dt, now); p.snd -= dt; p.lov = Math.max(0, (p.lov || 0) - dt); p.love = damp(p.love, p.lov > 0 ? 1 : 0, p.lov > 0 ? 9 : 3, dt); p.happy = Math.max(0, (p.happy || 0) - dt * .22);
         // something was put where it lies
@@ -168,7 +169,7 @@
         // it never stands inside her: it steps aside
         if (!p.bed && !p.hopT && p.st !== 'pet' && !p.star && girl.pos.y < .5) { const dx = p.pos.x - girl.pos.x, dz = p.pos.z - girl.pos.z, d = Math.hypot(dx, dz), R = p.S.len * .5 + .17; if (d < R) { const k = Math.min(1.1 * dt, R - d), x = p.pos.x + (d > .01 ? dx / d : 1) * k, z = p.pos.z + (d > .01 ? dz / d : 0) * k; if (!NAV.hit(x, z, .7)) { p.pos.x = x; p.pos.z = clamp(z, -1, 1.7); } else p.pos.x += Math.sign(dx || 1) * k; if (p.pose !== 'stand' && p.st === 'rest') { p.pose = 'stand'; p.t = Math.min(p.t, .4); } } }
         // in a close-up it goes out of the picture
-        if (view && busy && p.st !== 'pet' && !p.star && !p.bed && !p.hopT && Math.abs(p.pos.x - view.x) < view.w * .5 + .45 && p.pos.z > view.z - .5 && !(p.st === 'walk' && p.away)) { const i = room(view.x), RX = HO.R[i].X, rw = (HO.R[i].w || HO.w) / 2 - .6, s = p.pos.x < view.x ? -1 : 1, x = clamp(view.x + s * (view.w * .5 + 1.1), RX - rw, RX + rw); p.away = 1; if (!goTo(p, x, 1.2, () => { p.away = 0; rest(p, 'lie', 12); }, 1.25)) { p.away = 0; p.t = 1; } } else if (p.st !== 'walk') p.away = 0;
+        if (view && busy && HO.R[room(view.x)] && p.st !== 'pet' && !p.star && !p.bed && !p.hopT && Math.abs(p.pos.x - view.x) < view.w * .5 + .45 && p.pos.z > view.z - .5 && !(p.st === 'walk' && p.away)) { const i = room(view.x), RX = HO.R[i].X, rw = (HO.R[i].w || HO.w) / 2 - .6, s = p.pos.x < view.x ? -1 : 1, x = clamp(view.x + s * (view.w * .5 + 1.1), RX - rw, RX + rw); p.away = 1; if (!goTo(p, x, 1.2, () => { p.away = 0; rest(p, 'lie', 12); }, 1.25)) { p.away = 0; p.t = 1; } } else if (p.st !== 'walk') p.away = 0;
         const c = G.cam.position; p.o.visible = Math.abs(p.pos.x - cx) < hw + .6 && !(view && busy && Math.hypot(c.x - p.pos.x, c.y - .2, c.z - p.pos.z) < 1.15 && p.st !== 'pet' && !p.star); const eye = p.eyeOn ? p.eyeOn : p.st === 'pet' ? girl.headPos().lerp(G.cam.position, .45) : p.st === 'wait' || near(p, 1.8) ? girl.headPos() : p.st === 'walk' ? null : C.eye(); if (p.o.visible || p.st === 'walk') p.drive(dt, now, eye);
       });
     };

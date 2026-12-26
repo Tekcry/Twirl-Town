@@ -153,7 +153,7 @@ The bath has a duck, a boat, a squirting whale and a ball: tap one, carry it abo
 
 Hair, skirts, capes and scarves hang on small chains that swing and rest on her body, and every finger has its own joints that close around whatever she really holds or touches (`3d/soft.js`). She crouches to pick toys up with both hands. After breakfast she always wants her toothbrush.
 
-The front door opens onto a toy-sized town (`3d/town.js`): tap the beach, the salon or home; the school, pool and park are still building sites. The beach (`3d/beach.js`, `3d/sea.js`) has a changing hut, sun cream, sandcastles, swimming, wave jumping, a rubber ring trip that collects litter, snorkelling, shells, beach ball, ice cream and a lifeguard. She only goes in the water in a swimsuit and with sun cream on; tap the sea first and those steps come first by themselves.
+The front door opens onto a toy-sized town (`3d/town.js`): tap a place to go there; the school, pool and park are still building sites. The beach (`3d/beach.js`, `3d/sea.js`) has a changing hut, sun cream, sandcastles, swimming, wave jumping, a rubber ring trip that collects litter, snorkelling, shells, beach ball, ice cream and a lifeguard. She only goes in the water in a swimsuit and with sun cream on; tap the sea first and those steps come first by themselves.
 
 Getting into the sea: press the floating swimmer sign (or the water, or drop her over it). A swimsuit and sun cream come to her if she needs them, then four things bob on the water to choose from: ring, snorkel, waves and buoy. Under water (`3d/reef.js`) is a world of its own to swim through by holding a finger where she should go: a coral garden with gems for a treasure chest, a turtle in a net, a dolphin to ride, five hidden seahorses, an octopus that changes colour, a cave with singing jellyfish, litter to collect and twelve buried treasures that stay on the sunken ship.
 
@@ -162,6 +162,14 @@ Taking clothes off: the round x at the start of every wardrobe row, or press wha
 The hair and nail salon (`3d/salon.js`) has a wash chair (shampoo, rinse, blow-dry), a styling chair and a nail table. Hair colour, coloured tips and glitter are painted on with a brush, and whatever was only half painted goes back to how it was. Every nail has its own colour, picture and gem, and there are four nail shapes. If the dog came along on its leash it can have a bath, and stand on the table to have its fur coloured part by part, get a haircut, and wear hats and clothes (`3d/groom.js`). How the dog looks is saved and kept everywhere.
 
 The grocery shop (`3d/store.js`) has three shelves, a trolley to push and a till: things are dragged or tapped into the trolley, a picture list ticks itself off, everything is slid over the scanner, and the till is paid with counted coins that are always enough. The bags go home and are unpacked into the fridge and the pantry shelves. `3d/stock.js` keeps how much of each food there is: meals and snacks use it up, dishes with something missing look faded, and an empty kitchen makes her think of the shop.
+
+The princess shop (`3d/castle.js`) is a small castle hall: gowns, crowns, capes and shoes of our own design (`3d/gala.js`) to try on in front of the mirrors, a magic wand, a tiara maker, a slipper game, a tea party and a waltz.
+
+The cookie factory (`3d/bakery.js`) bakes sixteen shapes, a princess, an elf and Santa among them: scoop, mix, roll, cut, bake, ice and sprinkle. What is baked goes on the shop's shelves and is served to the friends.
+
+The North Pole is at the top of the map. Santa's sleigh (`3d/sleigh.js`) fetches everybody and is steered through the night sky with a finger. In the village (`3d/north.js`) there are elves, a costume shop, reindeer to feed, hot chocolate, a snowball fight and the workshop (`3d/toys.js`), where toys are built, wrapped and put in the magic sack. On the delivery round the sleigh lands on three roofs: down the chimney, presents under the tree, a cookie and milk, and on to the next house.
+
+These places share `3d/places.js`: rooms, the people in them, treats for everybody and shops with their own clothes drawer. The hair of everyone hangs in strands with their own weight that keep off the body and the clothes (`3d/soft.js`).
 
 Two more children live in the house (`3d/kids.js`). They play, sit, visit and nap by themselves, come along to the beach, and sleep in the bunk bed; press it to tuck them in. The pets have their own things (`3d/petplay.js`): food bowls, a kennel, a scratching post, a fish on a string for the cat, a ball the dog fetches, and a leash by the front door. The other people use lighter models (`K.lod`) so the picture stays smooth.
 
