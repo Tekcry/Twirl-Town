@@ -141,7 +141,7 @@
 
   /* ---------- every frame, after she and the camera have moved ---------- */
   G.phys = dt => {
-    clock += dt; mine.step(dt); if (G.kids) G.kids.list.forEach(k => { if (k.b.group.visible) G.arms(k.b, dt); }); body(); G.soft(dt); W.step(dt); things.forEach(s => s.step(dt)); W.pools.forEach(p => { if (!p.water) return; if (p.swim) { const y = p.y(); CAPS.forEach(q => { const o = q.o || (q.o = q.c.clone()), v = Math.hypot(q.c.x - o.x, q.c.y - o.y, q.c.z - o.z) / Math.max(dt, .001); o.copy(q.c); if (v > .06 && v < 6 && Math.abs(q.c.y - y) < q.r + .03 && inPool(p, q.c.x, q.c.z)) p.water.poke(q.c, clamp(v * .22, 0, .35) * (Math.random() < .5 ? -1 : 1), q.r + .02); }); } p.water.wave(dt); });
+    clock += dt; mine.step(dt); if (G.kids) G.kids.list.forEach(k => { if (k.b.group.visible) G.arms(k.b, dt); }); if (G.moreArms) G.moreArms.forEach(b => G.arms(b, dt)); body(); G.soft(dt); W.step(dt); things.forEach(s => s.step(dt)); W.pools.forEach(p => { if (!p.water) return; if (p.swim) { const y = p.y(); CAPS.forEach(q => { const o = q.o || (q.o = q.c.clone()), v = Math.hypot(q.c.x - o.x, q.c.y - o.y, q.c.z - o.z) / Math.max(dt, .001); o.copy(q.c); if (v > .06 && v < 6 && Math.abs(q.c.y - y) < q.r + .03 && inPool(p, q.c.x, q.c.z)) p.water.poke(q.c, clamp(v * .22, 0, .35) * (Math.random() < .5 ? -1 : 1), q.r + .02); }); } p.water.wave(dt); });
   };
   G.unphys = () => { girl.ik = {}; W.clear(); things.splice(0).forEach(s => { if (s.end) s.end(); if (s.parent) s.parent.remove(s); s.children.forEach(m => m.geometry.dispose()); }); };
 })();

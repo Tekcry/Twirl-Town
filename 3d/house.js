@@ -90,8 +90,18 @@
     ['#ff8fc7', '#ffd24a', '#fff', '#ff8fc7', '#c9a7ff'].forEach((q, i) => { g.fillStyle = q; g.beginPath(); g.arc(50 + i * 62, 440 + (i % 2) * 26, 11, 0, 7); g.fill(); });
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
   }
+  // the same view after dark: moon, stars and sleeping hills
+  function moonSky(w, h) {
+    const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'), s = g.createLinearGradient(0, 0, 0, h); s.addColorStop(0, '#1c2360'); s.addColorStop(.7, '#4a4f9e'); g.fillStyle = s; g.fillRect(0, 0, w, h);
+    g.fillStyle = '#fff6cf'; for (let i = 0; i < 26; i++) { g.beginPath(); g.arc((i * 197 + 31) % w, (i * 113 + 17) % 330, 2.5 + (i % 3) * 1.6, 0, 7); g.fill(); }
+    g.fillStyle = 'rgba(255,246,207,.18)'; g.beginPath(); g.arc(395, 105, 72, 0, 7); g.fill(); g.fillStyle = '#fff3c4'; g.beginPath(); g.arc(395, 105, 48, 0, 7); g.fill(); g.fillStyle = '#ecdca4'; [[380, 92, 9], [410, 118, 12], [402, 82, 6]].forEach(([x, y, r]) => { g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); });
+    g.fillStyle = '#35507a'; g.beginPath(); g.ellipse(120, 520, 300, 170, 0, 0, 7); g.fill(); g.fillStyle = '#2b4469'; g.beginPath(); g.ellipse(430, 540, 270, 160, 0, 0, 7); g.fill();
+    g.fillStyle = '#3a2f4e'; g.fillRect(376, 340, 18, 70); g.fillStyle = '#27475c'; [[385, 310, 48], [355, 335, 34], [415, 335, 34]].forEach(([x, y, r]) => { g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); });
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+  }
+  let moonM = null; const moons = []; H.night = k => { if (!moonM) return; moonM.opacity = k; moons.forEach(m => { m.visible = k > .004; }); };
   function windowIn(S, put, g, wx, wy, s, t, i) {
-    const h = s * .94, z = H.back, c = ['#8cc8ff', '#ff9fd0', '#b79bff', '#ff9a8a', '#ffcf6a', '#7cc8ff'][i], q = s / 2, pane = new THREE.Mesh(new THREE.PlaneGeometry(s, h), new THREE.MeshBasicMaterial({ map: t })); pane.position.set(wx, wy, z + .012); g.add(pane);
+    const h = s * .94, z = H.back, c = ['#8cc8ff', '#ff9fd0', '#b79bff', '#ff9a8a', '#ffcf6a', '#7cc8ff'][i], q = s / 2, pane = new THREE.Mesh(new THREE.PlaneGeometry(s, h), new THREE.MeshBasicMaterial({ map: t })); pane.position.set(wx, wy, z + .012); g.add(pane); { moonM = moonM || new THREE.MeshBasicMaterial({ map: moonSky(512, 512), transparent: true, opacity: 0 }); const m = new THREE.Mesh(pane.geometry, moonM); m.position.set(wx, wy, z + .016); m.visible = false; g.add(m); moons.push(m); }
     [1, -1].forEach(k => put(box(s + .20, .11, .12, .03), W, wx, wy + k * h / 2, z + .06)); [1, -1].forEach(k => put(box(.11, h + .1, .12, .03), W, wx + k * q, wy, z + .06)); put(box(.055, h, .07, .02), W, wx, wy, z + .045); put(box(s, .055, .07, .02), W, wx, wy, z + .045); put(box(s + .40, .08, .24, .03), W, wx, wy - h / 2 - .08, z + .11);
     const y1 = wy + h / 2 + .24, L = h + .56; put(tube([[-q - .56, 0, 0], [q + .56, 0, 0]], .028, { n: 10, m: 4, up: [0, 1, 0] }), G, wx, y1, z + .18); [-1, 1].forEach(k => put(ball(.055), G, wx + k * (q + .60), y1, z + .18));
     if (i === H.BATH || i === H.KITCHEN) { const f = (u, v) => [wx + (u - .5) * (s + .5), y1 - .01 - v * (.40 + .05 * Math.abs(sin(u * PI * 6))), z + .17 + .03 * sin(u * PI * 18)]; [true, false].forEach(fl => S.add(surf(60, 8, f, { open: true, flip: fl }), (p, uv) => uv[1] > .84 ? W : c, { line: 0 })); return; } // short kitchen curtain
