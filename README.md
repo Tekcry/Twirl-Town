@@ -153,7 +153,7 @@ The bath has a duck, a boat, a squirting whale and a ball: tap one, carry it abo
 
 Hair, skirts, capes and scarves hang on small chains that swing and rest on her body, and every finger has its own joints that close around whatever she really holds or touches (`3d/soft.js`). She crouches to pick toys up with both hands. After breakfast she always wants her toothbrush.
 
-The front door opens onto a toy-sized town (`3d/town.js`): tap a place to go there; the pool and park are still building sites. The beach (`3d/beach.js`, `3d/sea.js`) has a changing hut, sun cream, sandcastles, swimming, wave jumping, a rubber ring trip that collects litter, snorkelling, shells, beach ball, ice cream and a lifeguard. She only goes in the water in a swimsuit and with sun cream on; tap the sea first and those steps come first by themselves.
+The front door opens onto a toy-sized town (`3d/town.js`): tap a place to go there. The beach (`3d/beach.js`, `3d/sea.js`) has a changing hut, sun cream, sandcastles, swimming, wave jumping, a rubber ring trip that collects litter, snorkelling, shells, beach ball, ice cream and a lifeguard. She only goes in the water in a swimsuit and with sun cream on; tap the sea first and those steps come first by themselves.
 
 Getting into the sea: press the floating swimmer sign (or the water, or drop her over it). A swimsuit and sun cream come to her if she needs them, then four things bob on the water to choose from: ring, snorkel, waves and buoy. Under water (`3d/reef.js`) is a world of its own to swim through by holding a finger where she should go: a coral garden with gems for a treasure chest, a turtle in a net, a dolphin to ride, five hidden seahorses, an octopus that changes colour, a cave with singing jellyfish, litter to collect and twelve buried treasures that stay on the sunken ship.
 
@@ -168,6 +168,10 @@ The princess shop (`3d/castle.js`) is a small castle hall: gowns, crowns, capes 
 The cookie factory (`3d/bakery.js`) bakes sixteen shapes, a princess, an elf and Santa among them: scoop, mix, roll, cut, bake, ice and sprinkle. What is baked goes on the shop's shelves and is served to the friends.
 
 The school (`3d/school.js`) is a classroom with a teacher and classmates and two lessons that grow with the child: picture cards of everyday jobs put in order on the board (two, then three, then four), and a lunch box packed with as many pieces of fruit as the number card shows (to three, then five, then ten).
+
+The swimming pool (`3d/pool.js`) has a changing cabin, a shower to rinse under first, a springboard with three jumps, a water slide, rings to dive for by colour, ducks to round up and count, towels to dry off with before leaving, and a lifeguard.
+
+The park (`3d/park.js`) has a swing, a slide, a trampoline, monkey bars crossed hand over hand, a seesaw for two, a pond where five ducks are fed and counted, and litter to sort into the paper, bottle and food bins. A park keeper looks after it.
 
 At home (`3d/care.js`) toys are tidied into the toy chest, the bed is made in the morning, and now and then she feels sad, cross or scared and is helped with a cuddle, slow breaths or a warm shawl. A picture strip shows the steps of each routine, the helping hand waits longer the better a job is known, and stars are earned by routines only.
 
