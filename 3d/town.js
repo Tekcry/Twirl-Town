@@ -16,7 +16,8 @@
   let T = null; const part = (pos, idx, uv) => ({ pos, idx, uv: uv || pos.map(() => [0, 0]), flip: false });
   // a roof with two slopes
   const roof = (w, h, d) => { const x = w / 2, z = d / 2, P = [], I = [], q = (...c) => { const n = P.length; P.push(...c); I.push(n, n + 1, n + 2); if (c.length > 3) I.push(n, n + 2, n + 3); }; q([-x, 0, z], [x, 0, z], [0, h, z]); q([x, 0, -z], [-x, 0, -z], [0, h, -z]); q([x, 0, z], [x, 0, -z], [0, h, -z], [0, h, z]); q([-x, 0, -z], [-x, 0, z], [0, h, z], [0, h, -z]); q([-x, 0, z], [-x, 0, -z], [x, 0, -z], [x, 0, z]); return part(P, I); };
-  function build() {
+  function build() { return K.afar(200, build0); } // the map is a miniature: about 160 screen pixels to the metre at most
+  function build0() {
     const g = new THREE.Group(); g.position.set(TX, 0, 0); G.scene.add(g); T = { g, sites: {}, anim: [], t: 0 }; const M = new K.Mesher(), put = (p, c, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, line = 1) => M.add(p, c, { m: mat(x, y, z, rx, ry, rz), line });
     // grass, with rounder and lighter patches; the coast curves in front
     const coast = x => 4.75 + .35 * sin(x * .55 + .6) - Math.min(0, Math.cos(x * .35)) * .3, disc = (r, rz = r, n = 40) => surf(n, [0, 1], (u, v) => [r * (1 - v * .999) * sin(u * TAU), 0, rz * (1 - v * .999) * cos(u * TAU)], { flip: false });

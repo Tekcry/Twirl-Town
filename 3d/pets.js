@@ -40,7 +40,7 @@
     // tail
     { const a = at('t1'), T = S.tail, wt = q => { const d = (a.z - q[2]) / T, i = clamp(Math.floor(d), 0, 2), k = smooth(.70, 1.0, d - i); return i < 2 ? [[ID['t' + (i + 1)], 1 - k * .5], [ID['t' + (i + 2)], k * .5]] : [[ID.t3, 1]]; }; put(tube([[0, a.y, a.z + .02], [0, a.y, a.z - T], [0, a.y, a.z - T * 2], [0, a.y, a.z - T * 2.9]], t => cat ? .018 + .004 * sin(t * PI) : .024 - .010 * t, { n: 10, m: 20, up: [0, 1, 0] }), (q => (a.z - q[2]) / T > 2.25 ? (cat ? B2 : A) : cat ? A : '#a86840'), wt); }
     if (!cat && K.dogExtras) K.dogExtras({ D, S, A, B2, put, H, h, hr, body, at, ID, LEGS });
-    const L2 = NAMES.map(n => bones[n]), g = M.geo(), P = K.pair(), o = new THREE.Group(), body2 = new THREE.Group(); body2.add(bones.hips); o.add(body2); const sk = new THREE.Skeleton(L2); [P.toon, P.ink].forEach((mt, i) => { const m = new THREE.SkinnedMesh(g, mt); m.bind(sk, new THREE.Matrix4()); m.frustumCulled = false; m.castShadow = !i; m.receiveShadow = true; body2.add(m); }); return { o, body: body2, B: bones, S, geo: g, regs, meshes: body2.children.filter(m => m.isSkinnedMesh), PU: P.U };
+    const L2 = NAMES.map(n => bones[n]), g = M.geo(), P = K.pair(), o = new THREE.Group(), body2 = new THREE.Group(); body2.add(bones.hips); o.add(body2); const sk = new THREE.Skeleton(L2); [P.toon, P.ink].forEach((mt, i) => { const m = new THREE.SkinnedMesh(g, mt); m.bind(sk, new THREE.Matrix4()); m.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, .3, 0), 1.3); m.castShadow = !i; m.receiveShadow = true; body2.add(m); }); return { o, body: body2, B: bones, S, geo: g, regs, meshes: body2.children.filter(m => m.isSkinnedMesh), PU: P.U };
   }
 
   /* ---------- haircuts, hats and clothes for the dog ---------- */

@@ -37,6 +37,11 @@
   /* ---------- parts: { pos, idx, uv } ---------- */
   // f(u, v) -> [x, y, z]; u goes round (closed unless open), v along
   K.lod = 0; // below 1: a lighter model with fewer corners, for the people in the background
+  // K.far: screen pixels per metre at the closest a thing is ever seen. While it is set, round shapes are built no finer than
+  // that view can show (the outline stays within half a pixel of the true curve), and never finer than was asked for.
+  K.far = 0;
+  const seg = (n, r, lo = 6) => K.far ? Math.max(lo, Math.min(n, Math.ceil(Math.PI * Math.sqrt(Math.abs(r) * K.far)))) : n;
+  K.afar = (z, fn) => { const was = K.far; K.far = z; try { return fn(); } finally { K.far = was; } };
   K.surf = (nu, nv, f, { open = false, flip = null, raw = 0 } = {}) => {
     if (K.lod && !raw) { if (nu > 12) nu = Math.max(12, Math.round(nu * K.lod)); if (!Array.isArray(nv) && nv > 9) nv = Math.max(9, Math.round(nv * K.lod)); }
     const vs = Array.isArray(nv) ? nv : Array.from({ length: nv + 1 }, (_, i) => i / nv), cols = open ? nu + 1 : nu, pos = [], uv = [], idx = [];
@@ -47,9 +52,10 @@
     }
     return { pos, uv, idx, flip, wide: open ? null : () => K.surf(nu, nv, (u, v) => f(u >= 1 ? 0 : u, v), { open: true, flip, raw: 1 }) };
   };
-  K.ball = (rx, ry = rx, rz = rx, n = 18) => K.surf(n, Math.max(6, Math.round(n * .6)), (u, v) => { const t = v * Math.PI, a = u * TAU; return [rx * Math.sin(t) * Math.sin(a), ry * Math.cos(t), rz * Math.sin(t) * Math.cos(a)]; });
+  K.ball = (rx, ry = rx, rz = rx, n = 18) => (n = seg(n, Math.max(rx, ry, rz)), K.surf(n, Math.max(K.far ? 4 : 6, Math.round(n * .6)), (u, v) => { const t = v * Math.PI, a = u * TAU; return [rx * Math.sin(t) * Math.sin(a), ry * Math.cos(t), rz * Math.sin(t) * Math.cos(a)]; }));
   // a tube along points; r(t) -> radius or [side, depth]; rounded ends; up = which way "depth" faces
   K.tube = (pts, r, { n = 10, m = 12, up = [0, 0, 1], cap0 = true, cap1 = true } = {}) => {
+    if (K.far) { const q = typeof r === 'function' ? [0, .25, .5, .75, 1].map(r).flat() : [r].flat(), same = typeof r !== 'function'; n = seg(n, Math.max(...q), 5); if (same && pts.length === 2) m = 1; }
     if (K.lod) { if (n > 7) n = Math.max(7, Math.round(n * K.lod)); if (m > 7) m = Math.max(7, Math.round(m * K.lod)); }
     const cv = new THREE.CatmullRomCurve3(pts.map(p => new Vector3(...p))), U = new Vector3(...up), R = t => { const q = typeof r === 'function' ? r(t) : r; return Array.isArray(q) ? q : [q, q]; };
     const rows = [];
@@ -64,11 +70,11 @@
     return part;
   };
   K.fromGeo = g => { const p = g.attributes.position, pos = [], idx = []; for (let i = 0; i < p.count; i++) pos.push([p.getX(i), p.getY(i), p.getZ(i)]); if (g.index) for (let i = 0; i < g.index.count; i++) idx.push(g.index.getX(i)); else pos.forEach((_, i) => idx.push(i)); return { pos, idx, uv: pos.map(() => [0, 0]) }; };
-  K.box = (w, h, d, r = .04, seg = 2) => K.fromGeo(new THREE.RoundedBoxGeometry(w, h, d, seg, Math.min(r, w / 2 - .001, h / 2 - .001, d / 2 - .001)));
-  K.cyl = (r0, r1, h, b = .02, n = 24) => K.surf(n, [0, 1, 2, 3, 4, 5, 6, 7], (u, i) => { const [r, y] = [[.001, h / 2], [r0 - b, h / 2], [r0 - b * .3, h / 2 - b * .3], [r0, h / 2 - b], [r1, -h / 2 + b], [r1 - b * .3, -h / 2 + b * .3], [r1 - b, -h / 2], [.001, -h / 2]][i]; return [r * Math.sin(u * TAU), y, r * Math.cos(u * TAU)]; });
+  K.box = (w, h, d, r = .04, seg = 2) => K.fromGeo(new THREE.RoundedBoxGeometry(w, h, d, K.far && r * K.far < 2 ? 1 : seg, Math.min(r, w / 2 - .001, h / 2 - .001, d / 2 - .001)));
+  K.cyl = (r0, r1, h, b = .02, n = 24) => K.surf(seg(n, Math.max(r0, r1)), [0, 1, 2, 3, 4, 5, 6, 7], (u, i) => { const [r, y] = [[.001, h / 2], [r0 - b, h / 2], [r0 - b * .3, h / 2 - b * .3], [r0, h / 2 - b], [r1, -h / 2 + b], [r1 - b * .3, -h / 2 + b * .3], [r1 - b, -h / 2], [.001, -h / 2]][i]; return [r * Math.sin(u * TAU), y, r * Math.cos(u * TAU)]; });
   // a shape turned on a wheel: [[radius, y], ...]
-  K.lathe = (pf, n = 24, sx = 1, sz = 1) => K.surf(n, pf.map((_, i) => i), (u, i) => [Math.max(.0008, pf[i][0]) * sx * Math.sin(u * TAU), pf[i][1], Math.max(.0008, pf[i][0]) * sz * Math.cos(u * TAU)]);
-  K.ring = (R, r, { n = 8, m = 24, sx = 1, sz = 1, y = 0, a0 = 0, a1 = TAU } = {}) => K.tube(Array.from({ length: m + 1 }, (_, i) => { const a = K.lerp(a0, a1, i / m); return [R * sx * Math.sin(a), y, R * sz * Math.cos(a)]; }), r, { n, m, up: [0, 1, 0] });
+  K.lathe = (pf, n = 24, sx = 1, sz = 1) => K.surf(seg(n, Math.max(...pf.map(q => q[0])) * Math.max(sx, sz)), pf.map((_, i) => i), (u, i) => [Math.max(.0008, pf[i][0]) * sx * Math.sin(u * TAU), pf[i][1], Math.max(.0008, pf[i][0]) * sz * Math.cos(u * TAU)]);
+  K.ring = (R, r, { n = 8, m = 24, sx = 1, sz = 1, y = 0, a0 = 0, a1 = TAU } = {}) => (m = Math.max(4, Math.round(seg(m / (a1 - a0) * TAU, R * Math.max(sx, sz), 8) * (a1 - a0) / TAU)), K.tube(Array.from({ length: m + 1 }, (_, i) => { const a = K.lerp(a0, a1, i / m); return [R * sx * Math.sin(a), y, R * sz * Math.cos(a)]; }), r, { n, m, up: [0, 1, 0] }));
   // flat shapes, as points round the edge
   K.SHAPE = {
     dot: Array.from({ length: 14 }, (_, i) => [Math.cos(i / 14 * TAU) * .5, Math.sin(i / 14 * TAU) * .5]),

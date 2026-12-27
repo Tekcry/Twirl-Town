@@ -291,7 +291,7 @@
   const BLANK = new THREE.DataTexture(new Uint8Array(4), 1, 1); BLANK.needsUpdate = true;
   K.Girl = class {
     constructor(lod = 0) {
-      this.lod = lod; this.group = new THREE.Group(); this.group.rotation.order = 'YXZ'; this.root = new THREE.Group(); this.group.add(this.root);
+      this.lod = lod; this.group = new THREE.Group(); this.group.rotation.order = 'YXZ'; this.root = new THREE.Group(); this.group.add(this.root); this.sph = new THREE.Sphere(new Vector3(0, .65, 0), 1.45); // what is off the screen is not drawn: one generous ball around the whole body, kept on the hips
       this.bones = BONES.map(([n, p, l, rz]) => { const b = new Bone(); b.name = n; b.position.set(...l); b.rotation.z = rz || 0; return b; });
       this.B = {}; BONES.forEach(([n, p], i) => { this.B[n] = this.bones[i]; (p ? this.B[p] : this.root).add(this.bones[i]); });
       this.root.updateMatrixWorld(true);
@@ -309,12 +309,27 @@
     // put on / take off one piece. It changes at once
     part(slot, key, make, paint, pair = null) {
       const old = this.parts[slot]; if (old && old.key === key) return false;
-      if (old) { delete this.parts[slot]; old.meshes.forEach(m => this.root.remove(m)); old.geo.users--; }
+      if (old) { delete this.parts[slot]; old.meshes.forEach(m => this.root.remove(m)); for (const k in old.geos) old.geos[k].users--; }
       if (!key) return true;
-      const geo = shape(key.split('|')[0] + '|' + (key.split('|')[1] || '') + (this.lod || ''), () => { K.lod = this.lod; const M = new K.Mesher(); make(M); const g = M.geo(); g.soft = M.soft; K.lod = 0; return g; }), P = pair || K.pair(); geo.users = (geo.users || 0) + 1; P.U.uSkin = this.skin; if (paint) paint(P.U);
-      const meshes = [P.toon, P.ink].map((mt, i) => { const m = new THREE.SkinnedMesh(geo, mt); m.bind(this.skel, new Matrix4()); m.frustumCulled = false; m.castShadow = !i; this.root.add(m); return m; });
-      this.parts[slot] = { key, P, meshes, geo }; return true;
+      const geo = this.geoFor(key, make, this.lod), P = pair || K.pair(); geo.users = (geo.users || 0) + 1; P.U.uSkin = this.skin; if (paint) paint(P.U);
+      const meshes = [P.toon, P.ink].map((mt, i) => { const m = new THREE.SkinnedMesh(geo, mt); m.bind(this.skel, new Matrix4()); m.boundingSphere = this.sph; m.castShadow = !i; this.root.add(m); return m; });
+      this.parts[slot] = { key, P, meshes, geo, make, geos: { [this.lod || 0]: geo } }; return true;
     }
+    shapeKey(key, lod) { return key.split('|')[0] + '|' + (key.split('|')[1] || '') + (lod || ''); }
+    geoFor(key, make, lod) { return shape(this.shapeKey(key, lod), () => { K.lod = lod; const M = new K.Mesher(); make(M); const g = M.geo(); g.soft = M.soft; K.lod = 0; return g; }); }
+    // the same girl with fewer corners while she is small on the screen (what her friends wear all the time), every corner for a close look.
+    // Only the shapes are exchanged: colours, make-up, wet hair and all the rest stay exactly as they are. Each piece keeps both of its shapes
+    // once it has them. make: how many missing shapes may be built in this call (building one takes a moment, so the caller picks a quiet one);
+    // a piece whose shape is not there yet simply keeps the one it has. Answers true when every piece wears the model asked for.
+    detail(lod, make = 99) {
+      this.lod = lod; const L = lod || 0; let all = true;
+      for (const k in this.parts) { const q = this.parts[k]; let geo = q.geos[L]; if (!geo) { if (!shapes.has(this.shapeKey(q.key, lod)) && make-- <= 0) { all = false; continue; } geo = q.geos[L] = this.geoFor(q.key, q.make, lod); geo.users = (geo.users || 0) + 1; } if (geo !== q.geo) { q.geo = geo; q.meshes.forEach(m => { m.geometry = geo; }); } }
+      return all;
+    }
+    // make one missing shape for later, without putting it on. Answers true when there was nothing left to make
+    spare(lod) { const L = lod || 0; for (const k in this.parts) { const q = this.parts[k]; if (!q.geos[L]) { const g = q.geos[L] = this.geoFor(q.key, q.make, lod); g.users = (g.users || 0) + 1; return false; } } return true; }
+    // both shapes of everything she wears, made while nothing is on the screen yet
+    bothShapes() { const was = this.lod; this.detail(was ? 0 : .62); this.detail(was); }
     tint(u, hex, srgb) { u.value.set(hex); if (srgb) u.value.convertLinearToSRGB(); }
     // make her match this.look (plus this.over, clothes worn just for one activity)
     apply() {
@@ -463,7 +478,7 @@
       U.uBlink.value = Math.max(U.uPk.value === 5 ? 0 : clamp(bl), smooth(.1, .9, f.shut), this.shutK || 0); U.uHappy.value = f.shut > .1 && !(this.shutK > .05) ? f.happy : 0; U.uSmile.value = f.smile; U.uOpen.value = f.open; U.uWide.value = f.wide; U.uBrow.value = f.brow; U.uTilt.value = f.tilt; U.uPout.value = f.pout; U.uDizzy.value = damp(U.uDizzy.value, A && A.name === 'dizzy' && A.t < A.d - .4 ? 1 : 0, 12, dt); U.uSpin.value = t * 1.6; U.uGrin.value = damp(U.uGrin.value, this.grin, 9, dt);
     }
     headPos() { return new Vector3(this.pos.x, this.pos.y + HEAD_Y + .36 * HS, this.pos.z); }
-    update(dt) {
+    update(dt) { this.sph.center.copy(this.B.hips.position);
       this.t += dt;
       const x0 = this.pos.x, z0 = this.pos.z;
       // walk to where she is going
